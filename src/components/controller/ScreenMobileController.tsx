@@ -5,6 +5,7 @@ import {
   emitPartyProtocolMessage
 } from '../../utils/partyNetworkEngine';
 import { safeVibrate } from '../../utils/hapticFeedback';
+import { shuffleRoomTeams, switchPlayerTeam } from '../../utils/lobbyTeams';
 import { sounds } from '../../utils/soundEffects';
 import { RetroAvatarModal } from '../RetroAvatarPicker';
 import {
@@ -107,45 +108,13 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
 
   const handleSwitchTeam = () => {
     sounds.playFlip();
-    onUpdateRoom((prev) => {
-      const updatedPlayers = prev.players.map((p) =>
-        p.id === player.id
-          ? { ...p, team: (p.team === 'A' ? 'B' : 'A') as TeamId }
-          : p
-      );
-      const membersA = updatedPlayers.filter((p) => p.team === 'A').map((p) => p.id);
-      const membersB = updatedPlayers.filter((p) => p.team === 'B').map((p) => p.id);
-      return {
-        ...prev,
-        players: updatedPlayers,
-        teams: {
-          A: { ...prev.teams.A, members: membersA },
-          B: { ...prev.teams.B, members: membersB }
-        }
-      };
-    });
+    onUpdateRoom((prev) => switchPlayerTeam(prev, player.id));
   };
 
   const handleShuffleTeams = () => {
     sounds.playPowerup();
     safeVibrate([60, 40, 80]);
-    onUpdateRoom((prev) => {
-      const shuffled = [...prev.players].sort(() => Math.random() - 0.5);
-      const updatedPlayers = shuffled.map((p, index) => ({
-        ...p,
-        team: (index % 2 === 0 ? 'A' : 'B') as TeamId
-      }));
-      const membersA = updatedPlayers.filter((p) => p.team === 'A').map((p) => p.id);
-      const membersB = updatedPlayers.filter((p) => p.team === 'B').map((p) => p.id);
-      return {
-        ...prev,
-        players: updatedPlayers,
-        teams: {
-          A: { ...prev.teams.A, members: membersA },
-          B: { ...prev.teams.B, members: membersB }
-        }
-      };
-    });
+    onUpdateRoom((prev) => shuffleRoomTeams(prev));
   };
 
   const isLobbyOrSetup =
