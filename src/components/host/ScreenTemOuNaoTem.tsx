@@ -17,7 +17,7 @@ import {
   getActiveTeamIds,
   getNextTeamId
 } from '../../utils/teamUtils';
-import { findTemItemMatch } from '../../utils/temGuess';
+import { applyTemGuessToState, findTemItemMatch } from '../../utils/temGuess';
 import { PlayerMark } from '../rdb/PlayerMark';
 
 interface ScreenTemOuNaoTemProps {
@@ -112,94 +112,21 @@ export const ScreenTemOuNaoTem: React.FC<ScreenTemOuNaoTemProps> = ({
     if (!guessText.trim()) return;
 
     const matchedIndex = findTemItemMatch(tem.items, guessText);
-
     if (matchedIndex !== -1) {
-      // Correct!
       sounds.playSuccess();
       sounds.playFlip();
-
-      onUpdateTemOuNaoTemState((prev) => {
-        const updatedItems = [...prev.items];
-        updatedItems[matchedIndex] = {
-          ...updatedItems[matchedIndex],
-          revealed: true,
-          revealedByTeam: team
-        };
-
-        const addedScore = updatedItems[matchedIndex].votos;
-        const newRoundScore = {
-          ...prev.roundScore,
-          [team]: (prev.roundScore[team] || 0) + addedScore
-        };
-
-        // Check if all items revealed
-        const allRevealed = updatedItems.every((item) => item.revealed);
-        if (allRevealed) {
-          confetti({ particleCount: 80, spread: 70 });
-        }
-
-        // Alternate turn unless in Free Domain!
-        const nextActiveTeam = prev.freeDomainTeam
-          ? prev.freeDomainTeam
-          : getNextTeamId(team, activeTeamIds, prev.eliminatedTeams);
-
-        return {
-          ...prev,
-          items: updatedItems,
-          roundScore: newRoundScore,
-          activeTeam: nextActiveTeam,
-          turnStepIndex: (prev.turnStepIndex || 0) + 1,
-          phase: allRevealed ? 'ROUND_END' : 'GUESSING',
-          lastGuessFeedback: {
-            text: guessText,
-            hit: true,
-            itemIndex: matchedIndex,
-            team
-          }
-        };
-      });
     } else {
-      // Strike!
       sounds.playBuzzer();
-
-      onUpdateTemOuNaoTemState((prev) => {
-        const currentStrikes = (prev.strikes[team] || 0) + 1;
-        const updatedStrikes = { ...prev.strikes, [team]: currentStrikes };
-        const updatedEliminated = [...prev.eliminatedTeams];
-        let freeDomain = prev.freeDomainTeam;
-        let nextTeam = prev.activeTeam;
-
-        const maxStrikes = prev.maxStrikes || 2;
-        if (currentStrikes >= maxStrikes && !updatedEliminated.includes(team)) {
-          updatedEliminated.push(team);
-        }
-
-        const survivingTeams = activeTeamIds.filter((t) => !updatedEliminated.includes(t));
-        if (survivingTeams.length === 1) {
-          freeDomain = survivingTeams[0];
-          nextTeam = survivingTeams[0];
-        } else if (survivingTeams.length > 1) {
-          nextTeam = getNextTeamId(team, activeTeamIds, updatedEliminated);
-        }
-
-        const allEliminated = survivingTeams.length === 0;
-
-        return {
-          ...prev,
-          strikes: updatedStrikes,
-          eliminatedTeams: updatedEliminated,
-          freeDomainTeam: freeDomain,
-          activeTeam: nextTeam,
-          turnStepIndex: (prev.turnStepIndex || 0) + 1,
-          phase: allEliminated ? 'ROUND_END' : 'GUESSING',
-          lastGuessFeedback: {
-            text: guessText,
-            hit: false,
-            team
-          }
-        };
-      });
     }
+
+    // mesma regra do celular e da IA (utils/temGuess): nao conta de novo um item ja revelado nem palpite depois do fim
+    onUpdateTemOuNaoTemState((prev) => {
+      const next = applyTemGuessToState(prev, team, guessText, activeTeamIds, matchedIndex);
+      if (next !== prev && next.phase === 'ROUND_END' && next.items.every((item) => item.revealed)) {
+        confetti({ particleCount: 80, spread: 70 });
+      }
+      return next;
+    });
 
     setManualGuessText('');
   };

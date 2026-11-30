@@ -27,86 +27,79 @@ export function findTemItemMatch(items: TemOuNaoTemGameState['items'], guessText
 
 /**
  * Aplica um palpite da equipe no Tem ou Nao Tem (acerto revela o item e passa a vez; erro marca falta e pode eliminar).
- * Mesma regra do celular e do jogador IA.
+ * Mesma regra da TV, do celular e do jogador IA.
+ *
+ * `matchedIndex` costuma vir da tela (calculado antes do clique). Se, quando o palpite e aplicado, a rodada ja acabou
+ * ou aquele item ja foi revelado (clique duplo, outro celular acertou o mesmo item no meio), o palpite nao conta de
+ * novo: antes somava os votos duas vezes e passava a vez de outra equipe.
  */
-export function applyTemGuess(prev: GameRoom, team: TeamId, guessText: string, matchedIndex = findTemMatch(prev, guessText)): GameRoom {
-  if (!prev.temOuNaoTem) return prev;
+export function applyTemGuessToState(
+  prev: TemOuNaoTemGameState,
+  team: TeamId,
+  guessText: string,
+  activeTeams: TeamId[],
+  matchedIndex = findTemItemMatch(prev.items, guessText)
+): TemOuNaoTemGameState {
+  if (prev.phase === 'ROUND_END') return prev;
   if (matchedIndex !== -1) {
-    if (!prev.temOuNaoTem) return prev;
-    const activeTeams = getActiveTeamIds(prev);
-    const updatedItems = [...prev.temOuNaoTem.items];
-    updatedItems[matchedIndex] = {
-      ...updatedItems[matchedIndex],
-      revealed: true,
-      revealedByTeam: team
-    };
-    const addedScore = updatedItems[matchedIndex].votos;
+    const item = prev.items[matchedIndex];
+    if (!item || item.revealed) return prev;
+    const updatedItems = [...prev.items];
+    updatedItems[matchedIndex] = { ...item, revealed: true, revealedByTeam: team };
     const newRoundScore = {
-      ...prev.temOuNaoTem.roundScore,
-      [team]: (prev.temOuNaoTem.roundScore[team] || 0) + addedScore
+      ...prev.roundScore,
+      [team]: (prev.roundScore[team] || 0) + item.votos
     };
     const allRevealed = updatedItems.every((it) => it.revealed);
-    const nextActiveTeam = prev.temOuNaoTem.freeDomainTeam
-      ? prev.temOuNaoTem.freeDomainTeam
-      : getNextTeamId(team, activeTeams, prev.temOuNaoTem.eliminatedTeams);
+    const nextActiveTeam = prev.freeDomainTeam
+      ? prev.freeDomainTeam
+      : getNextTeamId(team, activeTeams, prev.eliminatedTeams);
 
     return {
       ...prev,
-      temOuNaoTem: {
-        ...prev.temOuNaoTem,
-        items: updatedItems,
-        roundScore: newRoundScore,
-        activeTeam: nextActiveTeam,
-        turnStepIndex: (prev.temOuNaoTem.turnStepIndex || 0) + 1,
-        phase: allRevealed ? 'ROUND_END' : 'GUESSING',
-        lastGuessFeedback: {
-          text: guessText,
-          hit: true,
-          itemIndex: matchedIndex,
-          team
-        }
-      }
+      items: updatedItems,
+      roundScore: newRoundScore,
+      activeTeam: nextActiveTeam,
+      turnStepIndex: (prev.turnStepIndex || 0) + 1,
+      phase: allRevealed ? 'ROUND_END' : 'GUESSING',
+      lastGuessFeedback: { text: guessText, hit: true, itemIndex: matchedIndex, team }
     };
   }
 
-    if (!prev.temOuNaoTem) return prev;
-    const activeTeams = getActiveTeamIds(prev);
-    const currentStrikes = (prev.temOuNaoTem.strikes[team] || 0) + 1;
-    const updatedStrikes = { ...prev.temOuNaoTem.strikes, [team]: currentStrikes };
-    const updatedEliminated = [...prev.temOuNaoTem.eliminatedTeams];
-    let freeDomain = prev.temOuNaoTem.freeDomainTeam;
-    let nextTeam = prev.temOuNaoTem.activeTeam;
-    const maxStrikes = prev.temOuNaoTem.maxStrikes || 2;
+  const currentStrikes = (prev.strikes[team] || 0) + 1;
+  const updatedStrikes = { ...prev.strikes, [team]: currentStrikes };
+  const updatedEliminated = [...prev.eliminatedTeams];
+  let freeDomain = prev.freeDomainTeam;
+  let nextTeam = prev.activeTeam;
+  const maxStrikes = prev.maxStrikes || 2;
 
-    if (currentStrikes >= maxStrikes && !updatedEliminated.includes(team)) {
-      updatedEliminated.push(team);
-    }
+  if (currentStrikes >= maxStrikes && !updatedEliminated.includes(team)) {
+    updatedEliminated.push(team);
+  }
 
-    const survivingTeams = activeTeams.filter((t) => !updatedEliminated.includes(t));
-    if (survivingTeams.length === 1) {
-      freeDomain = survivingTeams[0];
-      nextTeam = survivingTeams[0];
-    } else if (survivingTeams.length > 1) {
-      nextTeam = getNextTeamId(team, activeTeams, updatedEliminated);
-    }
+  const survivingTeams = activeTeams.filter((t) => !updatedEliminated.includes(t));
+  if (survivingTeams.length === 1) {
+    freeDomain = survivingTeams[0];
+    nextTeam = survivingTeams[0];
+  } else if (survivingTeams.length > 1) {
+    nextTeam = getNextTeamId(team, activeTeams, updatedEliminated);
+  }
 
-    const allEliminated = survivingTeams.length === 0;
+  return {
+    ...prev,
+    strikes: updatedStrikes,
+    eliminatedTeams: updatedEliminated,
+    freeDomainTeam: freeDomain,
+    activeTeam: nextTeam,
+    turnStepIndex: (prev.turnStepIndex || 0) + 1,
+    phase: survivingTeams.length === 0 ? 'ROUND_END' : 'GUESSING',
+    lastGuessFeedback: { text: guessText, hit: false, team }
+  };
+}
 
-    return {
-      ...prev,
-      temOuNaoTem: {
-        ...prev.temOuNaoTem,
-        strikes: updatedStrikes,
-        eliminatedTeams: updatedEliminated,
-        freeDomainTeam: freeDomain,
-        activeTeam: nextTeam,
-        turnStepIndex: (prev.temOuNaoTem.turnStepIndex || 0) + 1,
-        phase: allEliminated ? 'ROUND_END' : 'GUESSING',
-        lastGuessFeedback: {
-          text: guessText,
-          hit: false,
-          team
-        }
-      }
-    };
+/** Mesmo palpite, aplicado na sala inteira (celular e IA). */
+export function applyTemGuess(prev: GameRoom, team: TeamId, guessText: string, matchedIndex = findTemMatch(prev, guessText)): GameRoom {
+  if (!prev.temOuNaoTem) return prev;
+  const next = applyTemGuessToState(prev.temOuNaoTem, team, guessText, getActiveTeamIds(prev), matchedIndex);
+  return next === prev.temOuNaoTem ? prev : { ...prev, temOuNaoTem: next };
 }
