@@ -67,3 +67,10 @@ export function gauss(): number {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 export const pickOne = <T,>(arr: T[]): T | undefined => (arr.length ? arr[Math.floor(Math.random() * arr.length)] : undefined);
+
+/** Mantém escolhas plausíveis até quando o jogador se afasta da primeira opção. */
+export function pickRanked<T>(ranked: T[], bot: Pick<Player, 'id'>): T | undefined {
+  const { acc } = botParamsOf(bot);
+  if (chance(acc)) return ranked[0];
+  return pickOne(ranked.slice(1, acc >= 0.9 ? 3 : acc >= 0.7 ? 5 : 9)) ?? ranked[0];
+}

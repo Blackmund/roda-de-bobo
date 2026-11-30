@@ -12,6 +12,35 @@ import { MEGA_RESENHA_WORDS } from '../data/megaResenhaWords';
 import { RESPOSTAS_QUESTIONS } from '../data/respostasSemPerguntas';
 import { ONDE_ESTOU_MOMENTS } from '../data/ondeEstouMoments';
 import { PROIBIDO_GOLDEN_CARDS } from '../utils/proibidoGoldenDatabase';
+import { sharesRadical } from '../utils/megaResenhaEngine';
+import { CURATED_PROIBIDO } from '../data/curatedRounds';
+
+/** Exemplos em ordem de saliência para as perguntas mais específicas. */
+const REPETENTE_EXAMPLES: Array<[RegExp, string[]]> = [
+  [/craque brasileiro/, ['Pelé', 'Ronaldo', 'Ronaldinho']],
+  [/clube do rio/, ['Flamengo', 'Vasco', 'Fluminense', 'Botafogo']],
+  [/estadio brasileiro/, ['Maracanã', 'Mineirão', 'Morumbi']],
+  [/posicao de campo/, ['Goleiro', 'Atacante', 'Zagueiro']],
+  [/selecao que ganhou/, ['Brasil', 'Argentina', 'Alemanha']],
+  [/goleiro famoso/, ['Taffarel', 'Alisson', 'Cássio']],
+  [/esporte que usa raquete/, ['Tênis', 'Badminton', 'Squash']],
+  [/esporte de agua/, ['Natação', 'Surfe', 'Remo']],
+  [/piloto de formula/, ['Senna', 'Hamilton', 'Schumacher']],
+  [/sabor de pizza/, ['Calabresa', 'Muçarela', 'Portuguesa']],
+  [/cafe da manha/, ['Pão', 'Café', 'Ovo']],
+  [/doce de festa/, ['Brigadeiro', 'Beijinho', 'Cajuzinho']],
+  [/sabor de sorvete/, ['Chocolate', 'Morango', 'Baunilha']],
+  [/prato tipico brasileiro/, ['Feijoada', 'Acarajé', 'Moqueca']]
+];
+
+// Um termo conhecido em outra categoria é evidência de erro. Um termo
+// desconhecido pode ser uma resposta regional, portanto recebe o benefício da dúvida.
+export function adedanhaFitsCategory(category: string, answer: string): boolean {
+  const normalized = norm(answer);
+  const expected = lexFor(category);
+  if (!expected.length || expected.some((word) => norm(word) === normalized)) return true;
+  return !Object.keys(LEX).some((key) => splitLex(LEX[key]).some((word) => norm(word) === normalized));
+}
 
 export const norm = (s: string) =>
   String(s || '')
@@ -98,8 +127,11 @@ function lexFor(category: string): string[] {
   const c = norm(category);
   const key = CAT_KEYS.find(([re]) => re.test(c))?.[1];
   if (!key) return [];
-  const raw = LEX[key];
-  return raw.includes('|') ? raw.split('|') : raw.split(' ');
+  return splitLex(LEX[key]);
+}
+
+function splitLex(raw: string): string[] {
+  return raw.split(raw.includes('|') ? '|' : ' ');
 }
 
 /** Respostas locais para a Adedanha (uma por categoria; '' quando nao conhece nenhuma com a letra). */
@@ -118,15 +150,20 @@ export function adedanhaLocal(letter: string, categories: string[], used: string
 type Card = { palavra_alvo: string; palavras_proibidas: string[] };
 const ALL_CARDS: Card[] = [
   ...((PROIBIDO_GOLDEN_CARDS as unknown as Card[]) || []),
+  ...CURATED_PROIBIDO.flat(),
   ...Object.entries(CB)
     .filter(([k, v]) => k.endsWith('_PROIBIDO_CARDS') && Array.isArray(v))
     .flatMap(([, v]) => v as Card[])
 ].filter((c) => c && c.palavra_alvo);
+const CARD_BY_WORD = new Map<string, Card>();
+for (const card of ALL_CARDS) {
+  const name = norm(card.palavra_alvo);
+  if (!CARD_BY_WORD.has(name)) CARD_BY_WORD.set(name, card);
+}
 
 /** Palavras que "puxam" a palavra-alvo (das cartas do Proibido: as proibidas sao justamente as dicas obvias). */
 export function associationsFor(word: string): string[] {
-  const n = norm(word);
-  const card = ALL_CARDS.find((c) => norm(c.palavra_alvo) === n);
+  const card = CARD_BY_WORD.get(norm(word));
   return card ? card.palavras_proibidas.slice() : [];
 }
 
@@ -135,10 +172,14 @@ interface Worded {
   categoria: string;
 }
 const WORD_BANKS: Worded[] = [...MIMICA_WORDS, ...DESENHO_WORDS, ...MEGA_RESENHA_WORDS] as Worded[];
+const CATEGORY_BY_WORD = new Map<string, string>();
+for (const word of WORD_BANKS) {
+  const label = norm(word.palavra);
+  if (!CATEGORY_BY_WORD.has(label)) CATEGORY_BY_WORD.set(label, word.categoria);
+}
 
 export function categoryOfWord(word: string): string | null {
-  const n = norm(word);
-  return WORD_BANKS.find((w) => norm(w.palavra) === n)?.categoria || null;
+  return CATEGORY_BY_WORD.get(norm(word)) || null;
 }
 
 /** Outra palavra plausivel (mesma categoria) para um chute errado que faz sentido. */
@@ -149,12 +190,94 @@ export function siblingWord(word: string, exclude: string[] = []): string {
   return pick(pool)?.palavra || pick(WORD_BANKS.filter((w) => !ex.has(norm(w.palavra))))?.palavra || 'Bola';
 }
 
+const MEGA_EXAMPLES: Array<[string, string[]]> = [
+  ['Cachorro', ['Latido', 'Coleira', 'Canil']],
+  ['Gato', ['Miado', 'Bigode', 'Felino']],
+  ['Casa', ['Moradia', 'Telhado', 'Quintal']],
+  ['Bola', ['Esfera', 'Quicar', 'Chute']],
+  ['Avião', ['Asas', 'Pista', 'Piloto']],
+  ['Pizza', ['Fatia', 'Calabresa', 'Muçarela']],
+  ['Bicicleta', ['Pedal', 'Guidão', 'Ciclovia']],
+  ['Sorvete', ['Casquinha', 'Gelado', 'Cobertura']],
+  ['Relógio', ['Ponteiro', 'Pulso', 'Hora']],
+  ['Árvore', ['Tronco', 'Raízes', 'Galhos']],
+  ['Peixe', ['Brânquias', 'Nadadeira', 'Escamas']]
+];
+
 /** Dicas de uma palavra so para a Mega Resenha (sem Gemini). */
 export function megaCluesLocal(word: string): string[] {
-  const out = associationsFor(word).filter((c) => !/\s/.test(c.trim()));
+  const examples = MEGA_EXAMPLES.find(([label]) => norm(label) === norm(word))?.[1] || [];
+  const out = [...examples, ...associationsFor(word).filter((c) => !/\s/.test(c.trim()))];
   const cat = categoryOfWord(word);
   if (cat) out.push(cat.split(/\s+/)[0]);
-  return out;
+  return [...new Set(out)];
+}
+
+export function megaGuessesLocal(clues: string[]): string[] {
+  const given = new Set(clues.map(norm));
+  const labels = new Map([...MEGA_EXAMPLES.map(([word]) => word), ...MEGA_RESENHA_WORDS.map(({ palavra }) => palavra)]
+    .map((word) => [norm(word), word]));
+  return [...labels.values()].map((palavra) => ({
+    palavra,
+    score: megaCluesLocal(palavra).reduce((total, clue, i) => total + (given.has(norm(clue)) ? 1 / (i + 1) : 0), 0)
+  })).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ palavra }) => palavra);
+}
+
+const MIME_EXAMPLES: Record<string, string[]> = {
+  cachorro: ['Fecha as mãos como patas e fica de quatro', 'Abana um rabo imaginário e fareja o chão'],
+  gato: ['Passa as mãos pelas bochechas como se alisasse bigodes', 'Lampeja a língua e limpa uma pata imaginária'],
+  aviao: ['Estende os braços para os lados', 'Inclina o corpo de um lado para outro como numa curva'],
+  futebol: ['Corre no lugar e chuta uma bola imaginária', 'Ergue os braços e desliza de joelhos'],
+  telefone: ['Leva a mão à orelha', 'Toca numa tela imaginária com o polegar'],
+  escovar: ['Finge espremer um tubo sobre a outra mão', 'Move a mão para lá e para cá diante da boca']
+};
+
+const TABOO_EXAMPLES: Record<string, string> = {
+  abacaxi: 'Tem casca áspera, polpa doce e costuma ir na churrasqueira',
+  tubarao: 'A barbatana aparece antes do susto no filme do Spielberg',
+  deserto: 'Um lugar seco onde viajar sem cantil é uma péssima ideia',
+  titanic: 'Um romance de cinema com um colar perdido no fundo do mar',
+  'pao de queijo': 'Salgadinho redondo que estica por dentro quando sai quentinho',
+  'homem aranha': 'O rapaz que escala prédios depois de levar uma picada',
+  soluco: 'Aquele pulinho involuntário que interrompe sua fala',
+  chuveiro: 'Fica instalado lá no alto e espalha gotinhas',
+  ressaca: 'A manhã em que levantar da cama pesa o dobro',
+  'michael jackson': 'O cantor de Beat It, que dançava inclinado para a frente',
+  instagram: 'Rede social com reels, mensagens no direct e ícone de câmera',
+  chocolate: 'Derrete na boca e deixa a língua marrom',
+  fantasia: 'Você veste para fingir que virou um pirata ou um super-herói',
+  relogio: 'Acessório com mostrador, pode ficar na parede ou no braço',
+  circo: 'Lugar de acrobatas, malabaristas e equilibristas',
+  flamengo: 'O clube da Gávea que levantou a Libertadores em 1981',
+  correios: 'Empresa que usa CEP e oferece o serviço Sedex',
+  'big brother brasil': 'Programa em que participantes isolados disputam provas pela liderança',
+  hidratacao: 'O que se faz para repor os líquidos perdidos no exercício',
+  'ayrton senna': 'Brasileiro que venceu em Mônaco seis vezes e corria pela McLaren',
+  whatsapp: 'Aquele aplicativo verde em que a família manda bom dia',
+  maracana: 'O palco da final do Mundial de 2014 no Rio',
+  futebol: 'Disputa de onze contra onze em dois tempos de quarenta e cinco',
+  batman: 'O milionário mascarado de Gotham que sai à noite'
+};
+
+export function tabooClueAllowed(clue: string, banned: string[]): boolean {
+  const text = norm(clue);
+  return banned.map(norm).filter(Boolean).every((word) =>
+    !(` ${text} `).includes(` ${word} `) &&
+    !word.split(' ').some((part) => text.split(' ').some((token) => sharesRadical(part, token)))
+  );
+}
+
+export function tabooGuessesFor(clues: string): string[] {
+  const match = Object.entries(TABOO_EXAMPLES).find(([, clue]) => norm(clues).includes(norm(clue)));
+  const length = Number(clues.match(/tem (\d+) letras/)?.[1]);
+  const initial = norm(clues.match(/letra (\p{L})/u)?.[1] || '');
+  const category = norm(clues.split(' · ').find((part) => part.includes('É da categoria'))?.split('É da categoria ')[1] || '');
+  if (!length && !initial && !category) return match ? [match[0]] : [];
+  const pool = [...CARD_BY_WORD].filter(([normalized, { palavra_alvo: word }]) => {
+    return (!length || normalized.replace(/\s/g, '').length === length) &&
+      (!initial || normalized.startsWith(initial)) && (!category || norm(categoryOfWord(word) || '') === category);
+  }).map(([, { palavra_alvo }]) => palavra_alvo);
+  return [...new Set([...(match ? [match[0]] : []), ...pool])];
 }
 
 /** Gestos descritos para a Mimica (sem Gemini): partem da categoria e das associacoes. */
@@ -163,6 +286,7 @@ export function mimicaActsLocal(word: string): string[] {
   const assoc = associationsFor(word).slice(0, 2);
   const syl = Math.max(1, (norm(word).match(/[aeiou]+/g) || []).length);
   return [
+    ...(MIME_EXAMPLES[norm(word)] || MIME_EXAMPLES[norm(word).split(' ')[0]] || []),
     cat ? `Faz o sinal de "${cat.toLowerCase()}" com as mãos` : 'Aponta para algo do dia a dia',
     `Mostra ${syl} ${syl === 1 ? 'dedo' : 'dedos'}: são ${syl} sílabas`,
     ...assoc.map((a) => `Encena "${a.toLowerCase()}" com o corpo todo`),
@@ -173,10 +297,10 @@ export function mimicaActsLocal(word: string): string[] {
 /** Dicas do Proibido sem Gemini: categoria, tamanho e um uso concreto, sem usar palavra proibida. */
 export function proibidoCluesLocal(word: string, forbidden: string[]): string[] {
   const cat = categoryOfWord(word);
-  const banned = [word, ...forbidden].map(norm);
-  const clean = (t: string) => !banned.some((b) => b.length > 2 && norm(t).includes(b));
+  const banned = [word, ...forbidden];
   const n = norm(word).replace(/\s/g, '').length;
-  return [cat ? `É da categoria ${cat.toLowerCase()}` : 'Todo mundo conhece isso', `A palavra tem ${n} letras`, `Começa com a letra ${norm(word)[0].toUpperCase()}`].filter(clean);
+  return [TABOO_EXAMPLES[norm(word)], cat && `É da categoria ${cat.toLowerCase()}`, `A palavra tem ${n} letras`, `Começa com a letra ${norm(word)[0]?.toUpperCase()}`]
+    .filter((clue): clue is string => !!clue && tabooClueAllowed(clue, banned));
 }
 
 // ------------------------------------------------------------------ PERGUNTAS COM RESPOSTA
@@ -208,10 +332,29 @@ export function respostasPlausibleWrong(category: string, answer: string): strin
 
 /** Palavras do Repetente sem Gemini: a categoria e palavras de bancos com a mesma categoria. */
 export function repetenteLocal(theme: string, category: string): string[] {
+  const examples = REPETENTE_EXAMPLES.find(([pattern]) => pattern.test(norm(theme)))?.[1];
+  if (examples) return examples;
+  const listed = theme.match(/\(([^)]+)\)/)?.[1].split(',').map((value) => value.replace(/\.+$/, '').trim()).filter(Boolean);
+  if (listed?.length) return listed;
   const tw = new Set(words(theme + ' ' + category));
   const related = WORD_BANKS.filter((w) => words(w.categoria + ' ' + w.palavra).some((x) => tw.has(x))).map((w) => w.palavra);
-  const fromLex = lexFor(category).concat(lexFor(theme));
+  const fromLex = lexFor(theme).concat(lexFor(category));
   return Array.from(new Set([...fromLex.slice(0, 3), ...related.slice(0, 3), (theme.split(/\s+/).pop() || theme)])).filter(Boolean);
+}
+
+/** Reconstrói perguntas do banco usando só as posições abertas pelo jogador. */
+export function respostasCandidates(tokens: string[], visible: boolean[], category: string): string[] {
+  const opened = tokens.filter((_, i) => visible[i]).map(norm);
+  return RESPOSTAS_QUESTIONS
+    .filter((q) => q.categoria === category)
+    .map((q) => {
+      const question = q.pergunta.trim().split(/\s+/).map(norm);
+      const exact = tokens.reduce((count, token, i) => count + Number(visible[i] && norm(token) === question[i]), 0);
+      const wordsFound = opened.filter((token) => token.length > 2 && question.includes(token)).length;
+      return { answer: q.resposta, score: wordsFound + (question.length === tokens.length ? exact * 2 : 0) };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ answer }) => answer);
 }
 
 // ------------------------------------------------------------------ IDENTIDADES / ESTADIOS
@@ -241,9 +384,20 @@ export function stadiumSibling(name: string, country: string): string {
 }
 
 /** Escala da Nota em palavras (para dicas sem Gemini). */
+const NOTA_ANALOGIES = [
+  'um pão queimado', 'um miojo sem tempero', 'um biscoito murcho',
+  'um misto frio', 'um pão na chapa', 'um prato feito honesto',
+  'um arroz com feijão caprichado', 'uma lasanha de domingo', 'um churrasco com os amigos', 'o prato principal da festa'
+];
+
 export function notaClueLocal(score: number, min: number, max: number, question: string): string[] {
   const f = (score - min) / Math.max(1, max - min);
   const nivel = f < 0.15 ? 'bem fraquinho, quase nada' : f < 0.35 ? 'abaixo da média' : f < 0.55 ? 'bem no meio, mediano' : f < 0.75 ? 'acima da média, bom' : f < 0.92 ? 'muito bom, quase no topo' : 'o melhor que existe, nota máxima';
   const tema = words(question).slice(0, 3).join(' ');
-  return [`Pensando em ${tema || 'isso'}: é ${nivel}.`, `Se fosse comida, seria ${f < 0.35 ? 'um miojo sem tempero' : f < 0.65 ? 'um arroz com feijão honesto' : 'um churrasco de domingo'}.`];
+  return [`Pensando em ${tema || 'isso'}: é ${nivel}.`, `Se fosse comida, seria ${NOTA_ANALOGIES[Math.round(f * (NOTA_ANALOGIES.length - 1))]}.`];
+}
+
+export function notaFromClue(clue: string, min: number, max: number): number | undefined {
+  const index = NOTA_ANALOGIES.findIndex((analogy) => clue.includes(analogy));
+  return index < 0 ? undefined : Math.round(min + (max - min) * index / (NOTA_ANALOGIES.length - 1));
 }

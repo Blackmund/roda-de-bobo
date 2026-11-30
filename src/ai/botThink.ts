@@ -17,27 +17,30 @@ export type BotThinkKind =
   | 'pinto-guess'; // olhar um desenho (imagem) e chutar a palavra
 
 const cache = new Map<string, Promise<string[]>>();
+export const botLlmEnabled = () => import.meta.env?.VITE_BOT_LLM === 'true';
 
 export function botThink(kind: BotThinkKind, input: Record<string, unknown>, timeoutMs = 7000): Promise<string[]> {
+  if (!botLlmEnabled()) return Promise.resolve([]);
   const key = kind + '|' + JSON.stringify(input);
   const hit = cache.get(key);
   if (hit) return hit;
   const p = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
       const res = await fetch('/api/bot-think', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kind, input }),
-        signal: ctrl?.signal
+        signal: ctrl.signal
       });
-      if (timer) clearTimeout(timer);
       if (!res.ok) return [];
       const data = await res.json();
       return Array.isArray(data?.items) ? data.items.map((s: unknown) => String(s || '').trim()).filter(Boolean) : [];
     } catch {
       return [];
+    } finally {
+      clearTimeout(timer);
     }
   })();
   cache.set(key, p);

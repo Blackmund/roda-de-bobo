@@ -4,13 +4,14 @@
  * atualizacao da sala (a mesma que o celular do jogador faria). O nivel controla acerto, precisao e risco.
  */
 import type { GameRoom, Player, TeamId } from '../types/game';
-import { botParamsOf, between, chance, gauss, pickOne, isBot } from './bots';
+import { botParamsOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
 import { botThink } from './botThink';
-import { adedanhaLocal, notaClueLocal, proibidoCluesLocal, repetenteLocal, respostasPlausibleWrong, temPlausibleWrong } from './knowledge';
+import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
 import { resolveCurrentTurnSpotlight, getActiveTeamIds, getNextTeamId } from '../utils/teamUtils';
 import { applyTemGuess, findTemMatch } from '../utils/temGuess';
 import { submitRepetenteAnswer, repetenteWriters } from '../utils/repetenteEngine';
 import { pickPosition, judgeGuess } from '../utils/respostasEngine';
+import { applyProibidoCardOutcome, getProibidoPlayerRole } from '../utils/proibidoRound';
 import { submitAnswers, requestStop, castVote, startsWithLetter, voteKey, answerOf, playerCanStop } from '../utils/adedanhaEngine';
 
 export interface BotMove {
@@ -41,10 +42,13 @@ const limite: Adapter = (room, bot) => {
       const pl = prev.limite;
       if (!pl || pl.phase !== 'SECRET_GUESS' || pl.submittedPlayers.includes(bot.id)) return prev;
       // fica abaixo do valor com um erro proporcional ao nivel; os niveis baixos as vezes estouram
-      let g = v * (1 - Math.abs(gauss()) * pr.spread);
-      if (chance((1 - pr.acc) * 0.35)) g = v * (1 + Math.abs(gauss()) * pr.spread * 0.6);
+      const uncertainty = Math.abs(v) * Math.min(0.95, Math.abs(gauss()) * pr.spread);
+      const overshoot = chance((1 - pr.acc) * 0.35);
+      let g = overshoot ? v + uncertainty * 0.6 : v - uncertainty;
       if (pr.spread <= 0.01) g = v;
-      const guess = Math.abs(v) >= 20 ? Math.round(g) : Math.round(g * 10) / 10;
+      const units = Math.abs(v) >= 20 ? 1 : 10;
+      const rounded = Math.round(g * units) / units;
+      const guess = pr.spread <= 0.01 ? v : overshoot ? rounded : Math.min(Math.floor(v * units) / units, rounded);
       return say(
         { ...prev, limite: { ...pl, guesses: { ...pl.guesses, [bot.id]: guess }, submittedPlayers: Array.from(new Set([...pl.submittedPlayers, bot.id])) } },
         bot,
@@ -82,11 +86,11 @@ const tem: Adapter = (room, bot) => {
         const total = sorted.reduce((a, x) => a + Math.max(1, x.it.votos), 0);
         let r = Math.random() * total;
         const weighted = sorted.find((x) => (r -= Math.max(1, x.it.votos)) <= 0) || sorted[0];
-        const pick = pr.acc > 0.7 ? sorted[0] : weighted;
+        const pick = chance(pr.acc) ? sorted[0] : weighted;
         text = pick.it.texto;
       } else {
         const wrong = (Array.isArray(data) ? (data as string[]) : []).filter((w) => findTemMatch(prev, w) === -1);
-        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, pt.items.map((i) => i.texto));
+        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, pt.items.flatMap((i) => [i.texto, ...(i.sinonimos_aceitos || [])]));
       }
       return say(applyTemGuess(prev, bot.team, text), bot, text);
     }
@@ -138,18 +142,17 @@ const respostas: Adapter = (room, bot) => {
       }
     };
   }
-  const frac = revealedCount / Math.max(1, r.words.length);
-  const correct = chance(Math.min(0.99, pr.acc * (0.25 + 0.75 * frac) + (pr.acc > 0.9 ? 0.25 : 0)));
   const masked = r.words.map((w, i) => (r.revealed[i] ? w : '___')).join(' ');
   return {
     key: `rsp|${r.answer}|guess|${revealedCount}|${bot.id}`,
     delay: thinkMs(bot, 800),
-    think: () => (correct ? Promise.resolve(null) : botThink('respostas', { category: r.category, masked })),
+    think: () => botThink('respostas', { category: r.category, masked }),
     apply: (prev, data) => {
       const p = prev.respostasSemPerguntas;
       if (!p || p.turnPlayerId !== bot.id || p.step !== 'guess') return prev;
-      const chutes = (Array.isArray(data) ? (data as string[]) : []).filter((c) => norm(c) !== norm(p.answer));
-      const text = correct ? p.answer : chutes[0] || respostasPlausibleWrong(p.category, p.answer);
+      const chutes = [...(Array.isArray(data) ? (data as string[]) : []), ...respostasCandidates(p.words, p.revealed, p.category)];
+      const text = pickRanked([...new Set(chutes)], bot) || respostasPlausibleWrong(p.category, p.answer);
+      const correct = norm(p.answer) === norm(text);
       const ids = prev.players.map((pl) => pl.id);
       return say({ ...prev, respostasSemPerguntas: judgeGuess(p, correct, ids) }, bot, text);
     }
@@ -172,11 +175,10 @@ const adedanha: Adapter = (room, bot) => {
         const s = prev.adedanha;
         if (!s || s.submitted[bot.id] || (s.phase !== 'WRITING' && s.phase !== 'STOPPING')) return prev;
         const list = Array.isArray(data) ? (data as string[]) : [];
-        const others = Object.entries(s.answers).filter(([pid]) => pid !== bot.id).flatMap(([, a]) => a);
-        const local = adedanhaLocal(s.letter, s.categories, others);
+        const local = adedanhaLocal(s.letter, s.categories);
         const answers = s.categories.map((_, i) => {
           const ai = list[i] || '';
-          const w = ai && startsWithLetter(ai, s.letter) ? ai : local[i] || '';
+          const w = ai && startsWithLetter(ai, s.letter) && adedanhaFitsCategory(s.categories[i], ai) ? ai : local[i] || '';
           if (!w || !startsWithLetter(w, s.letter)) return '';
           return chance(pr.acc + 0.1) ? w : '';
         });
@@ -200,9 +202,9 @@ const adedanha: Adapter = (room, bot) => {
         if (!s || s.phase !== 'VOTING' || s.voteIndex !== ci) return prev;
         for (const pid of pending) {
           const ans = answerOf(s, ci, pid);
-          // a IA vota com honestidade: vale se comeca com a letra (os niveis baixos erram as vezes)
-          const fair = startsWithLetter(ans, s.letter) && ans.trim().length > 1;
-          s = castVote(s, ci, pid, bot.id, chance(pr.acc) ? fair : !fair);
+          const validLetter = startsWithLetter(ans, s.letter) && ans.trim().length > 1;
+          const fair = adedanhaFitsCategory(s.categories[ci], ans);
+          s = castVote(s, ci, pid, bot.id, validLetter && (fair || chance((1 - pr.acc) * 0.3)));
         }
         return { ...prev, adedanha: s };
       }
@@ -232,19 +234,27 @@ const nota: Adapter = (room, bot) => {
         if (prev.nota?.phase !== n.phase) return prev;
         const clues = Array.isArray(data) ? (data as string[]) : [];
         const local = notaClueLocal(target, min, max, q);
-        return say(prev, bot, clues[which] || clues[0] || local[which] || local[0]);
+        const clue = clues[which] || clues[0] || local[which] || local[0];
+        return say(prev, bot, which ? `Segunda dica: ${clue}` : clue);
       }
     };
   }
   if (n.speakerPlayerId !== bot.id && n.phase === 'STEP_3_CLUE_2' && n.votes?.[bot.id] === undefined) {
+    const speaker = room.players.find((player) => player.id === n.speakerPlayerId);
+    if (isBot(speaker) && (room.botSay?.playerId !== speaker?.id || !room.botSay?.text.startsWith('Segunda dica: '))) return null;
     return {
       key: `nota|${q}|${n.secretScore}|vote|${bot.id}`,
       delay: thinkMs(bot, 1500),
       apply: (prev) => {
         const pn = prev.nota;
         if (!pn || pn.phase !== 'STEP_3_CLUE_2' || pn.votes?.[bot.id] !== undefined) return prev;
-        const guess = chance(pr.acc) ? pn.secretScore : Math.min(max, Math.max(min, pn.secretScore + (chance(0.5) ? 1 : -1) * Math.max(1, Math.round(Math.abs(gauss()) * 2.5))));
-        return say({ ...prev, nota: { ...pn, votes: { ...(pn.votes || {}), [bot.id]: guess } } }, bot, `Eu chuto ${guess}.`);
+        const clue = prev.botSay?.playerId === pn.speakerPlayerId ? prev.botSay.text : '';
+        const estimate = notaFromClue(clue, min, max) ?? pn.secretScore;
+        const error = chance(pr.acc) ? 0 : (chance(0.5) ? 1 : -1) * Math.max(1, Math.round(Math.abs(gauss()) * (max - min) * 0.2));
+        const guess = Math.min(max, Math.max(min, estimate + error));
+        // Mantém a dica visível para os demais bots que ainda vão votar.
+        const next = { ...prev, nota: { ...pn, votes: { ...(pn.votes || {}), [bot.id]: guess } } };
+        return clue ? next : say(next, bot, `Eu chuto ${guess}.`);
       }
     };
   }
@@ -271,8 +281,8 @@ const duvido: Adapter = (room, bot) => {
   const total = Math.max(1, Number(d.roundData.total_itens_possiveis) || d.roundData.exemplos_validos.length || 5);
   const isNegotiator = Object.values(d.negotiators || {}).includes(bot.id) || !Object.values(d.blindfoldedPlayers || {}).includes(bot.id);
   // quanto a IA acha que consegue listar (os niveis altos conhecem bem a categoria)
-  const known = Math.max(d.roundData.exemplos_validos.length, Math.round(total * (0.5 + 0.5 * pr.acc)));
-  const capacity = Math.max(1, Math.min(total, Math.round(known * (0.55 + 0.45 * pr.acc))));
+  const known = new Map(d.roundData.exemplos_validos.filter((item) => item.trim()).map((item) => [norm(item), item]));
+  const capacity = Math.max(1, Math.min(total, Math.round(known.size * (0.55 + 0.45 * pr.acc))));
   if (d.phase === 'AUCTION' && d.activeTurnTeam === bot.team && isNegotiator) {
     const myTeamHasHuman = room.players.some((p) => p.team === bot.team && !isBot(p) && Object.values(d.negotiators || {}).includes(p.id));
     if (myTeamHasHuman) return null;
@@ -285,7 +295,10 @@ const duvido: Adapter = (room, bot) => {
         const teams = getActiveTeamIds(prev);
         const canRaise = pd.currentBid + 1 <= capacity + (chance(pr.risk * 0.4) ? 1 : 0);
         if (pd.currentBidTeam && pd.currentBidTeam !== bot.team && !canRaise) {
-          return say({ ...prev, duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, timerActive: prev.timerConfig > 0 } }, bot, 'DUVIDO!');
+          return say({
+            ...prev,
+            duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, challengedPlayerId: pd.blindfoldedPlayers?.[pd.currentBidTeam] || null, timerActive: prev.timerConfig > 0 }
+          }, bot, 'DUVIDO!');
         }
         const step = pd.currentBid < capacity - 2 && chance(pr.risk) ? 2 : 1;
         const bid = pd.currentBid + step;
@@ -294,20 +307,19 @@ const duvido: Adapter = (room, bot) => {
     };
   }
   if (d.phase === 'EXECUTION' && d.challengedTeam === bot.team) {
-    const humanOnTeam = room.players.some((p) => p.team === bot.team && !isBot(p));
-    if (humanOnTeam) return null;
+    const executorId = d.challengedPlayerId || d.blindfoldedPlayers?.[bot.team] || room.players.find((p) => p.team === bot.team)?.id;
+    if (executorId !== bot.id) return null;
     const i = d.validCount;
     return {
       key: `duv|${d.roundData.categoria_secreta}|exec|${i}|${bot.id}`,
       delay: Math.round(thinkMs(bot) * 0.6),
-      think: () => botThink('list', { category: d.roundData.categoria_secreta, rule: d.roundData.dica_arbitro, count: Math.min(25, total) }),
-      apply: (prev, data) => {
+      apply: (prev) => {
         const pd = prev.duvido;
         if (!pd || pd.phase !== 'EXECUTION' || pd.validCount !== i) return prev;
-        const pool = Array.from(new Set([...(Array.isArray(data) ? (data as string[]) : []), ...pd.roundData.exemplos_validos]));
+        const pool = [...known.values()];
         const item = pool[i];
         // esgotou o que sabe (ou errou): desiste; o time que duvidou ganha
-        if (!item || i >= capacity || !chance(Math.min(0.995, pr.acc + 0.15))) {
+        if (!item || i >= capacity || !chance(1 - (1 - pr.acc) * 0.16)) {
           const winningTeam = getNextTeamId(bot.team, getActiveTeamIds(prev));
           const blefe = temPlausibleWrong(pd.roundData.categoria_secreta, pool);
           return say({ ...prev, duvido: { ...pd, phase: 'RESULT', timerActive: false, resultWinnerTeam: winningTeam, resultReason: `"${blefe}" não vale! Ponto para quem duvidou.` } }, bot, blefe);
@@ -331,22 +343,45 @@ const duvido: Adapter = (room, bot) => {
 // ---------------- JOGO DO PROIBIDO: a IA da as dicas da carta (quando e a vez dela de falar) ----------------
 const proibido: Adapter = (room, bot) => {
   const p = room.proibido;
-  if (!p || p.phase !== 'PLAYING' || p.speakerPlayerId !== bot.id) return null;
+  if (!p || p.phase !== 'PLAYING') return null;
   const card = p.cards[p.currentCardIndex];
   if (!card) return null;
+  const visit = p.cardOutcomes[p.currentCardIndex] || 'pending';
+  const pr = botParamsOf(bot);
+  const { isGuesser, isSpeaker, speakerPlayer } = getProibidoPlayerRole(p, bot, room.players);
+  const clue = room.botSay?.playerId === speakerPlayer?.id ? room.botSay?.text : undefined;
+  if (isGuesser && isBot(speakerPlayer) && clue?.startsWith('Dica: ')) {
+    return {
+      key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|guess|${bot.id}`,
+      delay: thinkMs(bot),
+      apply: (prev) => {
+        const current = prev.proibido;
+        if (!current || current.phase !== 'PLAYING' || current.currentCardIndex !== p.currentCardIndex) return prev;
+        const guess = pickRanked(tabooGuessesFor(clue), bot) || siblingWord(card.palavra_alvo);
+        if (norm(guess) !== norm(card.palavra_alvo)) {
+          const remaining = current.cardOutcomes.filter((outcome) => outcome === 'pending' || outcome === 'skipped').length;
+          if (remaining <= 1) return say(prev, bot, `É ${guess}?`);
+          const { nextState } = applyProibidoCardOutcome(current, 'skipped');
+          return say({ ...prev, proibido: nextState }, bot, `Pensei em ${guess}. Vamos para a próxima.`);
+        }
+        const { nextState } = applyProibidoCardOutcome(current, 'correct');
+        return say({ ...prev, proibido: nextState }, bot, `É ${card.palavra_alvo}!`);
+      }
+    };
+  }
+  if (!isSpeaker) return null;
   return {
-    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${bot.id}`,
+    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|${bot.id}`,
     delay: thinkMs(bot, -600),
     think: () => botThink('proibido-clues', { word: card.palavra_alvo, forbidden: card.palavras_proibidas }),
     apply: (prev, data) => {
       const pp = prev.proibido;
       if (!pp || pp.phase !== 'PLAYING' || pp.currentCardIndex !== p.currentCardIndex) return prev;
-      const banned = [card.palavra_alvo, ...card.palavras_proibidas].map(norm);
-      const clean = (Array.isArray(data) ? (data as string[]) : []).filter((c) => !banned.some((b) => b.length > 2 && norm(c).includes(b)));
-      const pr = botParamsOf(bot);
-      const n = Math.max(1, Math.round(clean.length * (0.4 + 0.6 * pr.acc)));
+      const banned = [card.palavra_alvo, ...card.palavras_proibidas];
+      const clean = (Array.isArray(data) ? (data as string[]) : []).filter((c) => tabooClueAllowed(c, banned));
       const dicas = clean.length ? clean : proibidoCluesLocal(card.palavra_alvo, card.palavras_proibidas);
-      return say(prev, bot, dicas.slice(0, Math.max(1, Math.min(dicas.length, n))).join(' · '));
+      const n = Math.max(1, Math.round(dicas.length * (0.4 + 0.6 * pr.acc)));
+      return dicas.length ? say(prev, bot, 'Dica: ' + dicas.slice(0, n).join(' · ')) : prev;
     }
   };
 };
