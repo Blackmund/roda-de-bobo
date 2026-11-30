@@ -47,6 +47,7 @@ import {
 } from './teamUtils';
 import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
+import { mergeConcurrentSubmissions } from './concurrentSubmissions';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -188,6 +189,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     fixedPlayerId?: string;
   } | null>(null);
 
+  const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
+
   const applyRemoteState = useCallback((newState: GameRoom) => {
     if (!newState) return;
     setRoom((prev) => {
@@ -211,8 +214,14 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       if (isNewerTimestamp || isClientSyncFromHost) {
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
-        saveRoomStateToStorage(newState);
-        return newState;
+        // Host: um celular que entregou junto com outro (ou com uma IA) nao apaga a entrega alheia.
+        const accepted = isHost && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
+        saveRoomStateToStorage(accepted);
+        if (accepted !== newState) {
+          // devolve a sala completa para os celulares e para o servidor
+          window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
+        }
+        return accepted;
       }
       return prev;
     });
@@ -274,6 +283,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       return updated;
     });
   }, []);
+
+  rebroadcastRef.current = broadcastState;
 
   const activeRoomCode = (room?.roomId || roomId || 'RODA').toUpperCase();
 
