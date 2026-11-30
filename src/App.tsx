@@ -598,7 +598,7 @@ export default function App() {
         }}
         title={`Room Connection: ${connectionStatus} (${presenceCount} online)`}
         aria-label={`Room Connection Status: ${connectionStatus}`}
-        className={`px-2.5 py-1 border font-mono-code text-[11px] font-bold flex items-center gap-1.5 transition-all ${
+        className={`min-h-[44px] px-2.5 py-1.5 border font-mono-code text-[11px] font-bold flex items-center gap-1.5 transition-all ${
           isConnected
             ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-300'
             : isReconnecting
@@ -671,16 +671,25 @@ export default function App() {
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={() => setViewMode('host')}
-                className="px-2 py-0.5 border border-cyan-400 bg-cyan-950 text-cyan-200 font-mono-code flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] px-3 py-2 border border-cyan-400 bg-cyan-950 text-cyan-200 font-mono-code flex items-center gap-1.5 cursor-pointer"
               >
-                <Tv size={12} />
+                <Tv size={14} />
                 Ver Tela da TV
               </button>
             </div>
           )}
         </div>
 
-        <Suspense fallback={<p role="status">Carregando controle...</p>}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="min-h-[60dvh] flex items-center justify-center p-6 font-mono-code text-xs uppercase tracking-wider text-cyan-300"
+            >
+              Carregando controle...
+            </div>
+          }
+        >
           <ControllerView
             room={room}
             currentPlayerId={currentUserId}

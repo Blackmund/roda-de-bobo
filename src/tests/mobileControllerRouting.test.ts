@@ -4,7 +4,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { resolveControllerViewTarget } from '../components/controller/controllerRouting.ts';
 import { ScreenMobileController } from '../components/controller/ScreenMobileController.tsx';
-import type { GameRoom, Player } from '../types/game.ts';
+import { MobileGameOverView } from '../components/controller/MobileGameOverView.tsx';
+import { MobileStandaloneGameView } from '../components/controller/MobileStandaloneGameView.tsx';
+import type { GameId, GameRoom, Player } from '../types/game.ts';
 
 function makePlayer(overrides: Partial<Player> = {}): Player {
   return {
@@ -138,4 +140,123 @@ test('ScreenMobileController renders VIP Host lobby controls when role is master
   assert.ok(html.includes('data-testid="master-remote-start-match-btn"'));
   assert.ok(html.includes('data-testid="master-remote-theme-select"'));
   assert.ok(html.includes('data-testid="master-remote-shuffle-teams-btn"'));
+});
+
+test('ScreenMobileController lists all 16 games and renders on mode-select screen', () => {
+  const player = makePlayer();
+  const room = makeRoom({ screen: 'mode-select' });
+  const html = renderToStaticMarkup(
+    React.createElement(ScreenMobileController, {
+      room,
+      player,
+      role: 'master',
+      onChangeRole: () => {},
+      onSyncState: () => {},
+      onLeaveOrSwitchPlayer: () => {},
+      onBuzzReady: () => {},
+      onUpdateRoom: () => {},
+      onStartMatchFromController: () => {}
+    })
+  );
+
+  const all16Games: GameId[] = [
+    'limite',
+    'duvido',
+    'proibido',
+    'nota',
+    'tem-ou-nao-tem',
+    'perguntas-e-verdades',
+    'mimica',
+    'quem-sou-eu',
+    'mega-resenha',
+    'repetente',
+    'respostas-sem-perguntas',
+    'estadios',
+    'pontinhos',
+    'como-eu-pinto',
+    'com-terra',
+    'adedanha'
+  ];
+
+  for (const g of all16Games) {
+    assert.ok(
+      html.includes(`data-testid="master-remote-select-game-${g}"`),
+      `Expected ScreenMobileController to list game ${g}`
+    );
+  }
+});
+
+test('resolveControllerViewTarget routes game-over to game-over screen for both player and master', () => {
+  for (const isMasterRemoteMode of [false, true]) {
+    assert.equal(
+      resolveControllerViewTarget({
+        isPadMode: false,
+        hasPlayer: true,
+        forceJoinScreen: false,
+        roomScreen: 'game-over',
+        isMasterRemoteMode
+      }),
+      'game-over'
+    );
+  }
+});
+
+test('MobileGameOverView renders champion, ranking and host vs player actions', () => {
+  const p1 = makePlayer({ id: 'p1', name: 'Marco', score: 120, isVip: true });
+  const p2 = makePlayer({ id: 'p2', name: 'Ana', score: 80, isVip: false, isMasterControl: false });
+  const room = makeRoom({
+    screen: 'game-over',
+    activeGame: 'limite',
+    players: [p1, p2]
+  });
+
+  const hostHtml = renderToStaticMarkup(
+    React.createElement(MobileGameOverView, {
+      room,
+      player: p1,
+      isMasterOrLeader: true,
+      onSyncState: () => {},
+      onLeaveOrSwitchPlayer: () => {},
+      onRematch: () => {},
+      onReturnToLobby: () => {}
+    })
+  );
+  assert.ok(hostHtml.includes('data-testid="mobile-game-over-view"'));
+  assert.ok(hostHtml.includes('data-testid="mobile-gameover-rematch-btn"'));
+  assert.ok(hostHtml.includes('data-testid="mobile-gameover-lobby-btn"'));
+  assert.ok(hostHtml.includes('Marco'));
+
+  const guestHtml = renderToStaticMarkup(
+    React.createElement(MobileGameOverView, {
+      room,
+      player: p2,
+      isMasterOrLeader: false,
+      onSyncState: () => {},
+      onLeaveOrSwitchPlayer: () => {},
+      onReturnToLobby: () => {}
+    })
+  );
+  assert.ok(guestHtml.includes('data-testid="mobile-gameover-waiting-host"'));
+});
+
+test('MobileStandaloneGameView renders titles for newer games like adedanha and com-terra', () => {
+  const player = makePlayer();
+  const room = makeRoom({ screen: 'playing', activeGame: 'com-terra' });
+  const html = renderToStaticMarkup(
+    React.createElement(
+      MobileStandaloneGameView,
+      {
+        room,
+        player,
+        isLeader: true,
+        activeTimerSeconds: null,
+        isInfiniteTimer: true,
+        onSyncState: () => {},
+        onLeaveRoom: () => {},
+        onUpdateRoom: () => {},
+        children: React.createElement('div', null, 'child')
+      }
+    )
+  );
+  assert.ok(html.includes('COM TERRA'));
 });
