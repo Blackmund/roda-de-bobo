@@ -14,6 +14,8 @@ import {
   LogOut
 } from 'lucide-react';
 import { PlayerMark } from '../rdb/PlayerMark';
+import { GAME_NAMES } from '../../app/gameNames';
+import { isIndividualGame } from '../../app/victory/victoryModel';
 
 export interface MobileStandaloneGameViewProps {
   room: GameRoom;
@@ -28,14 +30,7 @@ export interface MobileStandaloneGameViewProps {
   children: React.ReactNode;
 }
 
-const GAME_TITLES: Record<string, string> = {
-  limite: 'JOGO DO LIMITE',
-  duvido: 'JOGO DO DUVIDO',
-  proibido: 'JOGO DO PROIBIDO',
-  nota: 'JOGO DA NOTA',
-  'tem-ou-nao-tem': 'TEM OU NÃO TEM',
-  'perguntas-e-verdades': 'PERGUNTAS E VERDADES'
-};
+const GAME_TITLES: Record<string, string> = GAME_NAMES;
 
 export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> = React.memo(({
   room,
@@ -50,9 +45,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
   children
 }) => {
   const isIndividual =
-    room.activeGame === 'limite' ||
-    room.activeGame === 'nota' ||
-    room.activeGame === 'perguntas-e-verdades';
+    isIndividualGame(room.activeGame) || room.activeGame === 'adedanha';
 
   const currentQuestionHeadline = (() => {
     if (room.activeGame === 'limite' && room.limite?.roundData) {
@@ -77,6 +70,36 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
     }
     if (room.activeGame === 'perguntas-e-verdades') {
       return 'Deduza os 8 números secretos da mão do oponente!';
+    }
+    if (room.activeGame === 'adedanha' && room.adedanha) {
+      return `Letra ${room.adedanha.letter || '?'} · Preencha as categorias!`;
+    }
+    if (room.activeGame === 'estadios') {
+      return 'Que lugar é esse? Envie seu palpite pelas pistas na TV.';
+    }
+    if (room.activeGame === 'pontinhos') {
+      return 'Descubra a resposta com o menor número de dicas!';
+    }
+    if (room.activeGame === 'mimica') {
+      return 'Faça a mímica sem falar para sua equipe acertar!';
+    }
+    if (room.activeGame === 'quem-sou-eu' || room.activeGame === 'onde-estou') {
+      return 'Descubra quem você é (ou onde está) fazendo perguntas!';
+    }
+    if (room.activeGame === 'mega-resenha') {
+      return 'Dê dicas de uma palavra só para o parceiro acertar!';
+    }
+    if (room.activeGame === 'repetente') {
+      return 'Escreva a mesma palavra que sua dupla sem combinar!';
+    }
+    if (room.activeGame === 'respostas-sem-perguntas') {
+      return 'Adivinhe a resposta da pergunta oculta!';
+    }
+    if (room.activeGame === 'como-eu-pinto') {
+      return 'Desenhe a palavra na tela para a equipe adivinhar!';
+    }
+    if (room.activeGame === 'com-terra') {
+      return 'Encaixe peças no seu parque e pontue mais!';
     }
     return room.theme;
   })();
@@ -115,19 +138,19 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
             <button aria-label="Sincronizar"
               type="button"
               onClick={onSyncState}
-              className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 flex items-center justify-center cursor-pointer"
               title="Sincronizar"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={14} />
             </button>
 
             <button aria-label="Sair"
               type="button"
               onClick={onLeaveRoom}
-              className="p-1.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-rose-950/80 border border-rose-500/50 text-rose-300 flex items-center justify-center cursor-pointer"
               title="Sair"
             >
-              <LogOut size={12} />
+              <LogOut size={14} />
             </button>
           </div>
         </div>
@@ -295,7 +318,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
                         : prev
                     );
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-cyan-400 text-black font-anton text-xs uppercase cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 rounded-lg bg-cyan-400 text-black font-anton text-xs uppercase cursor-pointer"
                 >
                   Revelar Resposta
                 </button>
@@ -309,7 +332,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
                   sounds.playPowerup();
                   onLeaderNextRound();
                 }}
-                className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-anton text-xs uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-anton text-xs uppercase tracking-wider flex items-center gap-1 cursor-pointer"
               >
                 <Trophy size={12} />
                 <span>Próxima Rodada</span>

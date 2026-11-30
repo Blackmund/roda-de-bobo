@@ -44,7 +44,17 @@ const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [
   { id: 'proibido', name: 'JOGO DO PROIBIDO', badge: 'Em Equipe' },
   { id: 'nota', name: 'JOGO DA NOTA', badge: 'Individual' },
   { id: 'tem-ou-nao-tem', name: 'TEM OU NÃO TEM', badge: 'Em Equipe' },
-  { id: 'perguntas-e-verdades', name: 'PERGUNTAS E VERDADES', badge: '2 a 6 Jogadores' }
+  { id: 'perguntas-e-verdades', name: 'PERGUNTAS E VERDADES', badge: '2 a 6 Jogadores' },
+  { id: 'mimica', name: 'JOGO DA MÍMICA', badge: 'Em Equipe' },
+  { id: 'quem-sou-eu', name: 'QUEM SOU EU', badge: 'Individual' },
+  { id: 'mega-resenha', name: 'MEGA RESENHA', badge: 'Em Equipe' },
+  { id: 'repetente', name: 'REPETENTE', badge: 'Em Equipe' },
+  { id: 'respostas-sem-perguntas', name: 'RESPOSTAS SEM PERGUNTAS', badge: 'Individual' },
+  { id: 'estadios', name: 'GEOGUESS', badge: 'Individual' },
+  { id: 'pontinhos', name: 'JOGO DOS PONTINHOS', badge: 'Individual' },
+  { id: 'como-eu-pinto', name: 'COMO EU PINTO', badge: 'Em Equipe' },
+  { id: 'com-terra', name: 'COM TERRA', badge: 'Individual' },
+  { id: 'adedanha', name: 'ADEDANHA', badge: 'Individual' }
 ];
 
 export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
@@ -149,7 +159,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
   };
 
   const isLobbyOrSetup =
-    room.screen === 'lobby' || room.screen === 'game-setup' || room.screen === 'rules';
+    room.screen === 'mode-select' ||
+    room.screen === 'lobby' ||
+    room.screen === 'game-setup' ||
+    room.screen === 'rules';
   const isMasterMode = role === 'master' || Boolean(player.isMasterControl);
 
   return (
@@ -175,7 +188,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               type="button"
               data-testid="mobile-controller-avatar-btn"
               onClick={() => setShowAvatarModal(true)}
-              className="w-9 h-9 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 flex items-center justify-center text-lg shrink-0 cursor-pointer"
+              className="w-11 h-11 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 flex items-center justify-center text-lg shrink-0 cursor-pointer"
               title="Trocar Avatar"
             >
               <PlayerMark p={player} />
@@ -202,14 +215,14 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               type="button"
               data-testid="mobile-controller-sync-btn"
               onClick={handleRequestFullState}
-              className={`px-2.5 py-1.5 rounded-lg border font-mono-code text-[10px] font-bold uppercase flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] px-3 py-2 rounded-lg border font-mono-code text-[11px] font-bold uppercase flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 syncFlash
                   ? 'border-emerald-400 bg-emerald-500 text-slate-950'
                   : 'border-cyan-500/50 bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-200'
               }`}
               title="Forçar sincronização imediata com a TV"
             >
-              <RefreshCw size={11} className={syncFlash ? 'animate-spin shrink-0' : 'shrink-0'} />
+              <RefreshCw size={12} className={syncFlash ? 'animate-spin shrink-0' : 'shrink-0'} />
               <span>Sincronizar</span>
             </button>
 
@@ -220,10 +233,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                 sounds.playFlip();
                 onLeaveOrSwitchPlayer();
               }}
-              className="px-2.5 py-1.5 rounded-lg border border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 font-mono-code text-[10px] font-bold uppercase flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer"
+              className="min-h-[44px] px-3 py-2 rounded-lg border border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 font-mono-code text-[11px] font-bold uppercase flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
               title="Trocar de jogador ou voltar ao portal de entrada"
             >
-              <LogOut size={11} className="shrink-0" />
+              <LogOut size={12} className="shrink-0" />
               <span>Trocar / Sair</span>
             </button>
           </div>
@@ -238,7 +251,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               sounds.playTick();
               onChangeRole('player');
             }}
-            className={`py-1.5 px-2 rounded-lg border text-[11px] font-mono-code font-bold uppercase transition-all cursor-pointer ${
+            className={`min-h-[44px] py-2 px-2.5 rounded-lg border text-[11px] font-mono-code font-bold uppercase transition-all cursor-pointer ${
               !isMasterMode
                 ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                 : 'border-slate-800 bg-slate-950/60 text-slate-400'
@@ -253,7 +266,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               sounds.playTick();
               onChangeRole('master');
             }}
-            className={`py-1.5 px-2 rounded-lg border text-[11px] font-mono-code font-bold uppercase transition-all cursor-pointer ${
+            className={`min-h-[44px] py-2 px-2.5 rounded-lg border text-[11px] font-mono-code font-bold uppercase transition-all cursor-pointer ${
               isMasterMode
                 ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                 : 'border-slate-800 bg-slate-950/60 text-slate-400'
@@ -326,7 +339,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                   type="button"
                   data-testid="mobile-controller-switch-team-btn"
                   onClick={handleSwitchTeam}
-                  className="px-3 py-2 rounded-xl border border-slate-700 hover:border-cyan-400 bg-slate-900 text-xs font-mono-code font-bold uppercase text-slate-200 cursor-pointer shrink-0"
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-700 hover:border-cyan-400 bg-slate-900 text-xs font-mono-code font-bold uppercase text-slate-200 cursor-pointer shrink-0"
                 >
                   Trocar Equipe
                 </button>
@@ -411,7 +424,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                   type="button"
                   data-testid="master-remote-shuffle-teams-btn"
                   onClick={handleShuffleTeams}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 font-mono-code text-[11px] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 font-mono-code text-[11px] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
                 >
                   <Shuffle size={12} />
                   <span>Sortear Equipes</span>
@@ -420,10 +433,11 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
 
               {/* 1. Escolher o Jogo */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-mono-code text-cyan-300 font-bold uppercase block">
-                  1. ESCOLHER O JOGO NA TV:
+                <label className="text-[11px] font-mono-code text-cyan-300 font-bold uppercase flex items-center justify-between">
+                  <span>1. ESCOLHER O JOGO NA TV:</span>
+                  <span className="text-slate-400">{GAME_OPTIONS.length} jogos</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[260px] overflow-y-auto pr-1">
                   {GAME_OPTIONS.map((g) => {
                     const isSelected = (room.activeGame || 'limite') === g.id;
                     return (
@@ -440,7 +454,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                             roundNumber: 1
                           }));
                         }}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        className={`min-h-[48px] p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                           isSelected
                             ? 'border-amber-400 bg-amber-400 text-slate-950 font-black shadow-[0_0_15px_rgba(251,191,36,0.3)]'
                             : 'border-slate-800 bg-slate-950/80 text-white hover:border-cyan-400'
@@ -448,7 +462,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                       >
                         <div className="font-anton text-xs uppercase tracking-wider">{g.name}</div>
                         <div
-                          className={`text-[9px] font-mono-code ${
+                          className={`text-[10px] font-mono-code ${
                             isSelected ? 'text-slate-900 font-bold' : 'text-slate-400'
                           }`}
                         >
@@ -485,7 +499,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                       theme: nextTheme
                     }));
                   }}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 px-3 py-2.5 text-xs font-mono-code font-bold text-white"
+                  className="min-h-[44px] w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 px-3 py-2.5 text-xs font-mono-code font-bold text-white"
                 >
                   {PRESET_THEMES.map((th) => (
                     <option key={th} value={th}>

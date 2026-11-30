@@ -156,13 +156,13 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     >
       {/* 1. Header Compacto do Portal */}
       <div className="space-y-2.5">
-        <header className="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-lg">
-          <div className="flex items-center gap-2 min-w-0">
+        <header className="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+          <div className="flex items-center gap-2 min-w-0 shrink-0">
             <span className="flex items-center gap-2 min-w-0 font-anton text-sm sm:text-base tracking-wider uppercase text-cyan-300 drop-shadow-[0_0_10px_rgba(6,182,212,0.5)]">
-              <RdbLogo variant="inline" className="h-5 w-24 shrink-0" />
+              <RdbLogo variant="inline" className="h-5 w-auto max-w-[116px] shrink-0" />
             </span>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
             {onForceSync && (
               <button
                 type="button"
@@ -171,7 +171,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                   sounds.playTick();
                   onForceSync();
                 }}
-                className="px-2 py-0.5 rounded-full border border-cyan-400/50 bg-cyan-950/60 hover:bg-cyan-400 hover:text-black text-cyan-300 text-[10px] font-mono-code font-bold uppercase cursor-pointer transition-colors"
+                className="min-h-[44px] px-3 py-2 rounded-full border border-cyan-400/50 bg-cyan-950/60 hover:bg-cyan-400 hover:text-black text-cyan-300 text-[11px] font-mono-code font-bold uppercase cursor-pointer transition-colors"
                 title="Forçar sincronização com a TV"
               >
                 Sincronizar
@@ -179,13 +179,13 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
             )}
             <span
               data-testid="mobile-join-network-status"
-              className={`px-2.5 py-1 rounded-full text-[11px] font-mono-code font-bold shrink-0 border ${
+              className={`px-2.5 py-1.5 rounded-full text-[11px] font-mono-code font-bold shrink-0 border ${
                 isOnline
                   ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
                   : 'bg-amber-950/70 border-amber-500/50 text-amber-300 animate-pulse'
               }`}
             >
-              {isOnline ? `Conectado à Sala ${roomCode}!` : `Buscando sala ${roomCode}...`}
+              {isOnline ? `Sala ${roomCode} OK` : `Buscando ${roomCode}...`}
             </span>
           </div>
         </header>
@@ -214,7 +214,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               type="button"
               data-testid="mobile-join-paste-code-btn"
               onClick={handlePasteCode}
-              className="text-xs font-mono-code font-bold text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer flex items-center gap-1"
+              className="min-h-[44px] px-2.5 py-2 text-xs font-mono-code font-bold text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>{pasteFeedback || 'Colar código'}</span>
             </button>
@@ -283,7 +283,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                   type="button"
                   data-testid={`mobile-join-seat-pill-${seat.id}`}
                   onClick={() => handleSelectQuickSeat(seat)}
-                  className={`rounded-full px-3 py-1.5 border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`min-h-[44px] rounded-full px-3.5 py-2 border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.35)]'
                       : 'bg-slate-800/80 border-slate-700 hover:border-cyan-400 text-slate-200'
@@ -348,7 +348,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                 sounds.playTick();
                 setSelectedRole('player');
               }}
-              className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[44px] py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 selectedRole === 'player'
                   ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200 shadow-[0_0_12px_rgba(6,182,212,0.25)]'
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'
@@ -364,7 +364,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                 sounds.playTick();
                 setSelectedRole('master');
               }}
-              className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[44px] py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 selectedRole === 'master'
                   ? 'border-amber-400 bg-amber-950/60 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.25)]'
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'

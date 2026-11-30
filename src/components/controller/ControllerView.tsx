@@ -100,6 +100,7 @@ import { LimiteController } from './games/LimiteController';
 import { MasterRemoteController } from './games/MasterRemoteController';
 import { PlayerMark } from '../rdb/PlayerMark';
 import { resolveControllerViewTarget } from './controllerRouting';
+import { MobileGameOverView } from './MobileGameOverView';
 
 interface ControllerViewProps {
   room: GameRoom;
@@ -576,6 +577,40 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         }}
         onUpdateRoom={onUpdateRoom}
         onStartMatchFromController={onStartMatchFromController}
+      />
+    );
+  }
+
+  // --- TELA DE FIM DE JOGO (GAME OVER) NO CELULAR ---
+  if (viewTarget === 'game-over') {
+    const isMasterOrLeader =
+      isMasterRemoteMode ||
+      Boolean(player.isVip) ||
+      Boolean(player.isMasterControl) ||
+      room.players[0]?.id === player.id;
+
+    return (
+      <MobileGameOverView
+        room={room}
+        player={player}
+        isMasterOrLeader={isMasterOrLeader}
+        onSyncState={() => onUpdateRoom((prev) => ({ ...prev }))}
+        onLeaveOrSwitchPlayer={() => {
+          clearLastPartySession();
+          setForceJoinScreen(true);
+        }}
+        onRematch={
+          onStartMatchFromController && room.activeGame
+            ? () => onStartMatchFromController(room.activeGame!, room.theme)
+            : undefined
+        }
+        onReturnToLobby={() => {
+          onUpdateRoom((prev) => ({
+            ...prev,
+            screen: 'lobby',
+            activeGame: null
+          }));
+        }}
       />
     );
   }

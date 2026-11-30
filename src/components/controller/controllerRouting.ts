@@ -5,6 +5,7 @@ export type ControllerViewTarget =
   | 'join'
   | 'lobby-controller'
   | 'master-remote'
+  | 'game-over'
   | 'game-controller';
 
 export interface ResolveControllerViewInput {
@@ -33,6 +34,9 @@ export function resolveControllerViewTarget(
     input.roomScreen === 'rules'
   ) {
     return 'lobby-controller';
+  }
+  if (input.roomScreen === 'game-over') {
+    return 'game-over';
   }
   if (input.isMasterRemoteMode && input.roomScreen === 'playing') {
     return 'master-remote';
