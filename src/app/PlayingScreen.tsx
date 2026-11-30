@@ -2,11 +2,10 @@ import React from 'react';
 import { Suspense } from 'react';
 import { useDevMode } from './devMode';
 import { motion } from 'motion/react';
-import { GameId, GameRoom, GameHistoryEntry } from '../types/game';
+import { GameId, GameRoom } from '../types/game';
 import { ScreenLimite, ScreenDuvido, ScreenComoEuPinto, ScreenGeoGuess, ScreenPontinhos, ScreenAdedanha, ScreenComTerra, ScreenRespostasSemPerguntas, ScreenRepetente, ScreenMegaResenha, ScreenQuemSouEu, ScreenMimica, ScreenProibido, ScreenNota, ScreenTemOuNaoTem, ScreenPerguntasEVerdades } from './lazyScreens';
 import { updateFixedPlayersAfterMatch } from '../utils/fixedPlayers';
-import { buildMatchMVPSnapshot } from '../utils/sessionPersistence';
-import { applyPVMatchResult } from '../utils/perguntasEVerdadesEngine';
+import { applyPVMatchWinner } from './pvMatchWinner';
 import { PhaseStinger } from '../components/art/PhaseStinger';
 import { ActiveTurnBanner } from '../components/ActiveTurnBanner';
 import { useBotDriver } from '../ai/useBotDriver';
@@ -277,100 +276,7 @@ export const PlayingScreen: React.FC<PlayingScreenProps> = ({
                   }
                   onDeclareMatchWinner={(winnerPlayerId, reason) => {
                     broadcastState((prev) => {
-                      const winPlayer = prev.players.find((pl) => pl.id === winnerPlayerId);
-                      const bonusA = winPlayer?.team === 'A' ? 100 : 0;
-                      const bonusB = winPlayer?.team === 'B' ? 100 : 0;
-                      const newScoreA = prev.teams.A.score + bonusA;
-                      const newScoreB = prev.teams.B.score + bonusB;
-                      // UX-19: estatisticas da partida a partir da propria serie, sem somar sobre valores antigos.
-                      const pvPrev = prev.perguntasEVerdades;
-                      const pvMatchRounds = Math.max(1, pvPrev?.matchRoundNumber || 1);
-                      const pvWins = {
-                        ...(pvPrev?.roundWinsByPlayer || {}),
-                        [winnerPlayerId]: (pvPrev?.roundWinsByPlayer?.[winnerPlayerId] || 0) + 1
-                      };
-                      const updatedPlayers = applyPVMatchResult(prev.players, winnerPlayerId, pvMatchRounds, pvWins);
-
-                      const winnerTeam: 'A' | 'B' | 'EMPATE' =
-                        newScoreA > newScoreB ? 'A' : newScoreB > newScoreA ? 'B' : 'EMPATE';
-
-                      const updatedRoundLog = [
-                        ...(prev.roundLog || []),
-                        {
-                          id: 'pv_win_' + Date.now(),
-                          roundNumber: prev.perguntasEVerdades?.auctionRound || 1,
-                          gameId: 'perguntas-e-verdades' as GameId,
-                          gameName: 'PERGUNTAS E VERDADES',
-                          winnerTeam,
-                          pointsA: bonusA,
-                          pointsB: bonusB,
-                          cumulativeScoreA: newScoreA,
-                          cumulativeScoreB: newScoreB,
-                          headline: `👑 ${winPlayer?.name || 'Jogador'} venceu em Perguntas e Verdades!`,
-                          subheadline: reason,
-                          topPlayerName: winPlayer?.name,
-                          timestamp: Date.now()
-                        }
-                      ];
-
-                      const historyItem: GameHistoryEntry = {
-                        id: 'match_' + Date.now(),
-                        gameId: 'perguntas-e-verdades',
-                        gameName: 'PERGUNTAS E VERDADES',
-                        timestamp: Date.now(),
-                        winnerTeam,
-                        scoreA: newScoreA,
-                        scoreB: newScoreB,
-                        roundsPlayed: pvMatchRounds,
-                        theme: 'O Jogo do Diabo: Perguntas e Verdades',
-                        playerScores: updatedPlayers.map((p) => ({
-                          id: p.id,
-                          name: p.name,
-                          avatar: p.avatar,
-                          team: p.team,
-                          score: p.score,
-                          roundsPlayed: p.roundsPlayed,
-                          roundsWon: p.roundsWon,
-                          accuracy: p.accuracy
-                        })),
-                        mvp: buildMatchMVPSnapshot(
-                          updatedPlayers,
-                          newScoreA,
-                          newScoreB,
-                          pvMatchRounds,
-                          prev.teams.A.name,
-                          prev.teams.B.name
-                        ),
-                        roundLog: updatedRoundLog
-                      };
-
-                      const updatedMatchRoom = {
-                        ...prev,
-                        screen: 'game-over' as const,
-                        players: updatedPlayers,
-                        roundLog: updatedRoundLog,
-                        perguntasEVerdades: prev.perguntasEVerdades
-                          ? {
-                              ...prev.perguntasEVerdades,
-                              phase: 'FINISHED' as const,
-                              winnerPlayerId,
-                              winReason: reason
-                            }
-                          : undefined,
-                        teams: {
-                          A: { ...prev.teams.A, score: newScoreA },
-                          B: { ...prev.teams.B, score: newScoreB }
-                        },
-                        sessionStats: {
-                          totalMatches: prev.sessionStats.totalMatches + 1,
-                          victoriesA: prev.sessionStats.victoriesA + (winnerTeam === 'A' ? 1 : 0),
-                          victoriesB: prev.sessionStats.victoriesB + (winnerTeam === 'B' ? 1 : 0),
-                          totalPointsA: prev.sessionStats.totalPointsA + newScoreA,
-                          totalPointsB: prev.sessionStats.totalPointsB + newScoreB,
-                          history: [...prev.sessionStats.history, historyItem]
-                        }
-                      };
-
+                      const updatedMatchRoom = applyPVMatchWinner(prev, winnerPlayerId, reason);
                       updateFixedPlayersAfterMatch(updatedMatchRoom);
                       return updatedMatchRoom;
                     });
