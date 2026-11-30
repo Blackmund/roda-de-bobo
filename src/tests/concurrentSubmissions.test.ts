@@ -59,6 +59,19 @@ test('Limite: nao mistura rodadas nem mexe depois da revelacao', () => {
   assert.equal(mergeConcurrentSubmissions(host, lobby), lobby);
 });
 
+test('Limite: entrega de celular com relogio atrasado (estado "mais velho") e aproveitada sem voltar o cronometro', () => {
+  // TV ja transmitiu o tick seguinte (timer 41); o celular mandou o palpite sobre o tick anterior (timer 42)
+  const host = limiteRoom({ timerSeconds: 41, guesses: { bot: 5 }, submittedPlayers: ['bot'] });
+  const stalePhone = limiteRoom({ timerSeconds: 42, guesses: { p1: 3 }, submittedPlayers: ['p1'] });
+  const rescued = mergeConcurrentSubmissions(stalePhone, host);
+  assert.equal(rescued.limite!.timerSeconds, 41);
+  assert.deepEqual(rescued.limite!.guesses, { bot: 5, p1: 3 });
+  assert.deepEqual([...rescued.limite!.submittedPlayers].sort(), ['bot', 'p1']);
+  // ja revelou: chegou tarde, nao entra
+  const revealed = limiteRoom({ phase: 'REVEAL', guesses: { bot: 5 }, submittedPlayers: ['bot'] });
+  assert.equal(mergeConcurrentSubmissions(stalePhone, revealed), revealed);
+});
+
 test('Repetente: palavras escritas ao mesmo tempo em dois celulares ficam as duas', () => {
   const rep = (answers: Record<string, string>) =>
     base({ activeGame: 'repetente', repetente: { phase: 'WRITING', theme: 'Frutas', category: 'c', groups: [], answers, timerSeconds: 0, timerActive: false, overrides: {} } });

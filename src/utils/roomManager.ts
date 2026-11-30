@@ -223,6 +223,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
         return accepted;
       }
+      // Host: estado "mais velho" que o daqui (relogio do celular atrasado e a TV transmitindo o cronometro a cada
+      // segundo). O resto dele fica para tras, mas a entrega do jogador nesta rodada ainda aberta e aproveitada.
+      if (isHost && prev && mergeConcurrentSubmissions(newState, prev) !== prev) {
+        window.setTimeout(() => rebroadcastRef.current?.((cur) => mergeConcurrentSubmissions(newState, cur)), 0);
+      }
       return prev;
     });
   }, [isHost]);
