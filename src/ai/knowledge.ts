@@ -30,8 +30,22 @@ const REPETENTE_EXAMPLES: Array<[RegExp, string[]]> = [
   [/cafe da manha/, ['Pão', 'Café', 'Ovo']],
   [/doce de festa/, ['Brigadeiro', 'Beijinho', 'Cajuzinho']],
   [/sabor de sorvete/, ['Chocolate', 'Morango', 'Baunilha']],
-  [/prato tipico brasileiro/, ['Feijoada', 'Acarajé', 'Moqueca']]
+  [/prato tipico brasileiro/, ['Feijoada', 'Acarajé', 'Moqueca']],
+  [/super heroi/, ['Batman', 'Superman', 'Homem-Aranha']],
+  [/vilao de cinema/, ['Coringa', 'Voldemort', 'Thanos']],
+  [/ator brasileiro/, ['Selton', 'Wagner', 'Lázaro']],
+  [/jogo de videogame/, ['Mario', 'Minecraft', 'FIFA']],
+  [/apresentador de tv/, ['Faustão', 'Silvio', 'Huck']]
 ];
+
+// Artigos e preposições não servem como "a palavra" do Repetente ("O Mágico de Oz" virava "O").
+const REPETENTE_FILLER = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'e']);
+
+/** A palavra que a IA escreve no Repetente a partir de um candidato (que pode ter várias palavras). */
+export function repetenteWord(candidate: string): string {
+  const tokens = String(candidate || '').split(/\s+/).filter(Boolean);
+  return tokens.find((t) => !REPETENTE_FILLER.has(norm(t))) || tokens[0] || '';
+}
 
 // Um termo conhecido em outra categoria é evidência de erro. Um termo
 // desconhecido pode ser uma resposta regional, portanto recebe o benefício da dúvida.

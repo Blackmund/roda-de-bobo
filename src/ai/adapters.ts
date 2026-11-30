@@ -6,7 +6,7 @@
 import type { GameRoom, Player, TeamId } from '../types/game';
 import { botParamsOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
 import { botThink } from './botThink';
-import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
+import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, repetenteWord, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
 import { resolveCurrentTurnSpotlight, getActiveTeamIds, getNextTeamId } from '../utils/teamUtils';
 import { applyTemGuess, findTemMatch } from '../utils/temGuess';
 import { submitRepetenteAnswer, repetenteWriters } from '../utils/repetenteEngine';
@@ -113,7 +113,7 @@ const repetente: Adapter = (room, bot) => {
       const list = fromAi.length ? fromAi : repetenteLocal(pr2.theme, pr2.category);
       // niveis altos escrevem a mais obvia (a que o parceiro humano tende a escrever)
       const idx = chance(pr.acc) ? 0 : Math.min(list.length - 1, 1 + Math.floor(Math.random() * 3));
-      const word = (list[Math.max(0, idx)] || r.category || r.theme).split(/\s+/)[0];
+      const word = repetenteWord(list[Math.max(0, idx)] || r.category || r.theme);
       return say({ ...prev, repetente: submitRepetenteAnswer(pr2, bot.id, word) }, bot, 'Escrevi a minha palavra.');
     }
   };
