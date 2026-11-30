@@ -217,18 +217,14 @@ export const buildStartedRoundUpdater = ({
             resolvedRefereeTeam = guesserMember?.team || 'B';
             refereeMember = undefined;
           } else {
-            const speakerTeamPlayers = prev.players.filter((p) => p.team === startingTeam);
-            const teamRoundTurn = Math.floor((Math.max(1, prev.roundNumber) - 1) / activeTeamIds.length);
-            speakerMember =
-              speakerTeamPlayers.length > 0
-                ? speakerTeamPlayers[teamRoundTurn % speakerTeamPlayers.length]
-                : prev.players[0];
-            const otherTeamPlayers = speakerTeamPlayers.filter((p) => p.id !== speakerMember?.id);
+            // Orador e adivinhador revezam dentro da equipe (o mesmo rodizio da Mimica). Antes o adivinhador era
+            // sempre o primeiro colega, e em equipes de 3 ou mais alguns nunca adivinhavam.
+            const pair = pickMimicaPair(nextMatchPlayers, startingTeam, prev.roundNumber, activeTeamIds.length);
+            speakerMember = nextMatchPlayers.find((p) => p.id === pair.mimePlayerId) || nextMatchPlayers[0];
             guesserMember =
-              otherTeamPlayers.length > 0
-                ? otherTeamPlayers[0]
-                : prev.players.find((p) => p.id !== speakerMember?.id);
-            const refereeTeamPlayers = prev.players.filter((p) => p.team === opposingTeam);
+              nextMatchPlayers.find((p) => p.id === pair.guesserPlayerId) ||
+              nextMatchPlayers.find((p) => p.id !== speakerMember?.id);
+            const refereeTeamPlayers = nextMatchPlayers.filter((p) => p.team === opposingTeam);
             refereeMember = refereeTeamPlayers[0];
           }
 

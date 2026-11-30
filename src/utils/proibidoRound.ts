@@ -1,5 +1,6 @@
 import type { GameRoom, Player, ProibidoGameState, TeamId } from '../types/game';
 import { getActiveTeamIds, getNextTeamId } from './teamUtils';
+import { pickMimicaPair } from './mimicaEngine';
 
 export type ProibidoRole = 'SPEAKER' | 'GUESSER' | 'REFEREE' | 'SPECTATOR';
 
@@ -74,15 +75,14 @@ export function getNextProibidoTurnInfo(room: GameRoom): {
   }
 
   const nextTeamId = getNextTeamId(currentProibido?.speakerTeam || 'A', activeTeamIds);
-  const nextTeamPlayers = room.players.filter((p) => p.team === nextTeamId);
-  const teamRoundTurn = Math.floor(nextRoundNum / activeTeamIds.length);
-  const nextSpeaker =
-    nextTeamPlayers.length > 0
-      ? nextTeamPlayers[teamRoundTurn % nextTeamPlayers.length]
-      : room.players[0];
-  const otherPlayers = nextTeamPlayers.filter((p) => p.id !== nextSpeaker?.id);
+  // mesmo rodizio do inicio da rodada (buildStartedRoundUpdater); antes a previa contava a rodada com 1 a mais
+  // e anunciava o orador errado em metade das rodadas
+  const pair = pickMimicaPair(room.players, nextTeamId, nextRoundNum, activeTeamIds.length);
+  const nextSpeaker = room.players.find((p) => p.id === pair.mimePlayerId) || room.players[0];
   const nextGuesser =
-    otherPlayers[0] || room.players.find((p) => p.id !== nextSpeaker?.id) || room.players[0];
+    room.players.find((p) => p.id === pair.guesserPlayerId) ||
+    room.players.find((p) => p.id !== nextSpeaker?.id) ||
+    room.players[0];
 
   const teamName = room.teams[nextTeamId]?.name || `Equipe ${nextTeamId}`;
   return {
