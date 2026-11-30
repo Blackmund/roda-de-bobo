@@ -1,5 +1,6 @@
 import { GameRoom, Player, TeamId } from '../types/game';
 import { FIXED_PLAYERS } from './fixedPlayers';
+import { getActiveTeamIds, pickLeastPopulatedTeam } from './teamUtils';
 import {
   RETRO_AVATARS,
   resolvePlayerAvatar,
@@ -352,6 +353,20 @@ export function getUnclaimedQuickSelectPlayers(
  * (e.g. added locally on the TV), this binds the mobile device to that exact seat
  * without throwing a duplicate error or creating a duplicate entry!
  */
+/**
+ * Atualiza os membros das equipes que a sala ja tem, sem perder nome, cor e placar.
+ * (Antes a entrada de um celular reescrevia a sala so com as equipes A e B, apagando C e D.)
+ */
+function withTeamMembers(teams: GameRoom['teams'], players: ReadonlyArray<Player>): GameRoom['teams'] {
+  const next: GameRoom['teams'] = { ...teams };
+  (['A', 'B', 'C', 'D'] as TeamId[]).forEach((tid) => {
+    const existing = teams?.[tid];
+    if (!existing) return;
+    next[tid] = { ...existing, members: players.filter((p) => p.team === tid).map((p) => p.id) };
+  });
+  return next;
+}
+
 export function claimOrRegisterPlayerInRoom(
   room: GameRoom,
   request: JoinRequestPayload
@@ -424,17 +439,12 @@ export function claimOrRegisterPlayerInRoom(
     const updatedPlayers = room.players.map((p) =>
       p.id === existingSeat.id ? claimedPlayer : p
     );
-    const membersA = updatedPlayers.filter((p) => p.team === 'A').map((p) => p.id);
-    const membersB = updatedPlayers.filter((p) => p.team === 'B').map((p) => p.id);
 
     return {
       nextRoom: {
         ...room,
         players: updatedPlayers,
-        teams: {
-          A: { ...room.teams.A, members: membersA },
-          B: { ...room.teams.B, members: membersB }
-        },
+        teams: withTeamMembers(room.teams, updatedPlayers),
         lastUpdated: Date.now()
       },
       claimedPlayer,
@@ -443,13 +453,10 @@ export function claimOrRegisterPlayerInRoom(
   }
 
   // Create a brand new player seat in the room
-  const teamACount = room.players.filter((p) => p.team === 'A').length;
-  const teamBCount = room.players.filter((p) => p.team === 'B').length;
+  // com 3 ou 4 equipes, quem entra vai para a menor delas (antes so A ou B)
   const assignedTeam: TeamId = fixedDef
     ? fixedDef.defaultTeam
-    : teamACount <= teamBCount
-    ? 'A'
-    : 'B';
+    : pickLeastPopulatedTeam(room.players, getActiveTeamIds(room));
 
   const newPlayer: Player = {
     id: request.clientId,
@@ -473,17 +480,12 @@ export function claimOrRegisterPlayerInRoom(
   };
 
   const updatedPlayers = [...room.players, newPlayer];
-  const membersA = updatedPlayers.filter((p) => p.team === 'A').map((p) => p.id);
-  const membersB = updatedPlayers.filter((p) => p.team === 'B').map((p) => p.id);
 
   return {
     nextRoom: {
       ...room,
       players: updatedPlayers,
-      teams: {
-        A: { ...room.teams.A, members: membersA },
-        B: { ...room.teams.B, members: membersB }
-      },
+      teams: withTeamMembers(room.teams, updatedPlayers),
       lastUpdated: Date.now()
     },
     claimedPlayer: newPlayer,
