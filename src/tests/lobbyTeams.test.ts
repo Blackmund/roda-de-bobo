@@ -13,7 +13,7 @@ const lobby3 = (): GameRoom => {
     ...r,
     screen: 'lobby',
     teamCount: 3,
-    customConfig: { ...r.customConfig, teamCount: 3 },
+    customConfig: { ...r.customConfig!, teamCount: 3 } as GameRoom['customConfig'],
     players: [P('a', 'A'), P('b', 'B'), P('c', 'C'), P('d', 'A'), P('e', 'B'), P('f', 'C')],
     teams: { ...r.teams, C: { id: 'C', name: 'Os Cs', color: '#0f0', score: 0, members: ['c', 'f'] } }
   };

@@ -14,7 +14,7 @@ const fourTeams = (): GameRoom => {
     screen: 'playing',
     activeGame: 'tem-ou-nao-tem',
     teamCount: 4,
-    customConfig: { ...r.customConfig, teamCount: 4 },
+    customConfig: { ...r.customConfig!, teamCount: 4 } as GameRoom['customConfig'],
     players: [P('a', 'Ana', 'A'), P('b', 'Beto', 'B'), P('c', 'Caio', 'C', 7), P('d', 'Duda', 'D')],
     teams: {
       A: { id: 'A', name: 'Alfa', score: 3, members: ['a'] },
