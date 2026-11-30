@@ -42,7 +42,7 @@ test('Proibido com 8 jogadores: em 8 rodadas todos da equipe falam e todos adivi
   for (let round = 1; round <= 8; round++) {
     room = startRound({ ...room, roundNumber: round });
     speakers.push(room.proibido!.speakerPlayerId);
-    guessers.push(room.proibido!.guesserPlayerId);
+    guessers.push(room.proibido!.guesserPlayerId!);
     const spk = room.players.find((p) => p.id === room.proibido!.speakerPlayerId)!;
     const gsr = room.players.find((p) => p.id === room.proibido!.guesserPlayerId)!;
     assert.notEqual(spk.id, gsr.id);
@@ -60,6 +60,6 @@ test('Proibido: a previa "proxima rodada" anuncia quem de fato fala na rodada se
     const next = startRound({ ...room, roundNumber: round + 1 });
     const name = (id: string) => next.players.find((p) => p.id === id)!.name;
     assert.equal(preview.nextSpeakerName, name(next.proibido!.speakerPlayerId), `rodada ${round + 1}: orador`);
-    assert.equal(preview.nextGuesserName, name(next.proibido!.guesserPlayerId), `rodada ${round + 1}: adivinhador`);
+    assert.equal(preview.nextGuesserName, name(next.proibido!.guesserPlayerId!), `rodada ${round + 1}: adivinhador`);
   }
 });
