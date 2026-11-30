@@ -5,9 +5,9 @@
 import type { BotMove } from './adapters';
 import { say } from './adapters';
 import type { BPState, ComTerraState, GameRoom, Player } from '../types/game';
-import { botParamsOf, between, chance, pickOne } from './bots';
+import { botParamsOf, between, chance, pickOne, pickRanked } from './bots';
 import { botThink } from './botThink';
-import { megaCluesLocal, siblingWord, stadiumSibling } from './knowledge';
+import { megaCluesLocal, megaGuessesLocal, siblingWord, stadiumSibling } from './knowledge';
 import { estadiosCluesShown, judgeEstadio } from '../utils/estadiosEngine';
 import { PONTINHOS } from '../data/pontinhosBank';
 import { GEO_LOCAIS } from '../data/geoguessBank';
@@ -19,6 +19,7 @@ import {
   areaSpots,
   bpCanPlace,
   bpCurrent,
+  bpHasPlacement,
   bpPass,
   bpPlace,
   bpPlaceArea,
@@ -52,7 +53,7 @@ const pontinhos: Adapter = (room, bot) => {
   const pr = botParamsOf(bot);
   const shown = estadiosCluesShown(e);
   // cada dica a mais deixa mais facil; o Impossivel sabe quase sempre ja na primeira
-  const p = Math.min(0.99, pr.acc * (0.3 + 0.7 * (shown / Math.max(1, e.pistas.length))) + (pr.acc > 0.9 ? 0.3 : 0));
+  const p = Math.min(0.98, pr.acc * (0.22 + 0.78 * (shown / Math.max(1, e.pistas.length))) + (pr.acc > 0.9 ? 0.25 : 0));
   const correct = chance(p);
   return {
     key: `pon|${e.nome}|${e.attempts.length}|${bot.id}`,
@@ -60,8 +61,13 @@ const pontinhos: Adapter = (room, bot) => {
     apply: (prev) => {
       const s = prev.pontinhos;
       if (!s || s.phase !== 'PLAYING' || s.turnPlayerId !== bot.id || s.attempts.length !== e.attempts.length) return prev;
-      const sameTheme = PONTINHOS.filter((x) => x.tema === (s.tema || 'Estádios') && norm(x.nome) !== norm(s.nome));
-      const wrong = s.tema && s.tema !== 'Estádios' ? pickOne(sameTheme)?.nome || 'Não sei' : stadiumSibling(s.nome, s.pais);
+      const visible = new Set(s.pistas.slice(0, shown).join(' ').split(/\W+/).map(norm).filter((w) => w.length > 3));
+      const sameTheme = PONTINHOS.filter((x) => x.tema === (s.tema || 'Estádios') && norm(x.nome) !== norm(s.nome))
+        .map((x) => ({ name: x.nome, overlap: x.pistas.join(' ').split(/\W+/).filter((w) => visible.has(norm(w))).length }))
+        .sort((a, b) => b.overlap - a.overlap);
+      const wrong = s.tema && s.tema !== 'Estádios'
+        ? pickRanked(sameTheme, bot)?.name || 'Ainda estou juntando as pistas.'
+        : stadiumSibling(s.nome, s.pais);
       const ids = prev.players.map((pl) => pl.id);
       return say({ ...prev, pontinhos: judgeEstadio(s, correct, ids) }, bot, correct ? s.nome : wrong);
     }
@@ -83,12 +89,20 @@ const geoguess: Adapter = (room, bot) => {
     delay: thinkMs(bot, 2500),
     apply: (prev) => {
       const s = prev.geoguess;
-      if (!s || s.phase !== 'PLAYING' || s.stage !== g.stage || geoSolved(s, bot.id)) return prev;
-      const others = GEO_LOCAIS.filter((l) => l.id !== s.localId && l.pergunta === s.pergunta);
-      const text = correct ? s.nome : pickOne(others)?.nome || 'Não sei';
+      if (!s || s.phase !== 'PLAYING' || s.localId !== g.localId || s.stage !== g.stage || geoSolved(s, bot.id) || s.guesses[bot.id]?.stage === s.stage) return prev;
+      const local = GEO_LOCAIS.find((l) => l.id === s.localId);
+      const tried = new Set(s.history.filter((guess) => guess.playerId === bot.id).map((guess) => norm(guess.text)));
+      const accepted = new Set([s.nome, ...(local?.aceitas || [])].map(norm));
+      const others = GEO_LOCAIS.filter((l) => l.pergunta === s.pergunta && !accepted.has(norm(l.nome)) && !tried.has(norm(l.nome)))
+        .map((l) => ({
+          name: l.nome,
+          distance: Math.hypot(l.lat - s.lat, l.lon - s.lon) + (l.categorias.some((category) => local?.categorias.includes(category)) ? 0 : 20)
+        })).sort((a, b) => a.distance - b.distance);
+      const wrong = pickRanked(others, bot)?.name;
+      const text = correct || !wrong ? s.nome : wrong;
       const ids = prev.players.map((pl) => pl.id);
       const sent = submitGeoGuess(s, bot.id, text);
-      return say({ ...prev, geoguess: judgeGeoGuess(sent, bot.id, correct, ids) }, bot, text);
+      return say({ ...prev, geoguess: judgeGeoGuess(sent, bot.id, accepted.has(norm(text)), ids) }, bot, text);
     }
   };
 };
@@ -119,7 +133,7 @@ const mega: Adapter = (room, bot) => {
         // os niveis baixos pegam dicas mais fracas (do fim da lista)
         const clue = chance(pr.acc) ? options[0] : options[options.length - 1] || options[0];
         const fallback = siblingWord(word).split(/\s+/)[0];
-        const finalClue = clue || (validateClue(word, fallback).ok ? fallback : '');
+        const finalClue = clue || (!used.has(norm(fallback)) && validateClue(word, fallback).ok ? fallback : '');
         if (!finalClue) return prev;
         if (!clue) return say({ ...prev, megaResenha: addClue(s, finalClue) }, bot, finalClue);
         return say({ ...prev, megaResenha: addClue(s, clue) }, bot, clue);
@@ -127,18 +141,16 @@ const mega: Adapter = (room, bot) => {
     };
   }
   if (m.guesserPlayerId === bot.id && validClues.length > 0) {
-    // chance de acertar cresce com o numero de dicas validas
-    const p = Math.min(0.97, pr.acc * (0.35 + 0.22 * validClues.length));
-    const correct = chance(p);
     return {
       key: `mega|${word}|${m.currentIndex}|guess${validClues.length}|${bot.id}`,
       delay: thinkMs(bot, -300),
-      think: () => (correct ? Promise.resolve(null) : botThink('mega-guess', { clues: validClues })),
+      think: () => botThink('mega-guess', { clues: validClues }),
       apply: (prev, data) => {
         const s = prev.megaResenha;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== m.currentIndex) return prev;
-        if (correct) return say({ ...prev, megaResenha: applyMegaOutcome(s, 'correct') }, bot, word);
-        const guess = (Array.isArray(data) ? (data as string[]) : []).find((g) => norm(g) !== norm(word)) || siblingWord(word);
+        const options = [...(Array.isArray(data) ? data as string[] : []), ...megaGuessesLocal(validClues)];
+        const guess = pickRanked([...new Set(options)], bot) || siblingWord(word);
+        if (norm(guess) === norm(word)) return say({ ...prev, megaResenha: applyMegaOutcome(s, 'correct') }, bot, word);
         return say(prev, bot, guess);
       }
     };
@@ -241,7 +253,14 @@ const comTerra: Adapter = (room, bot) => {
         withBPRoom(prev, (b) => {
           const opts = rewardOptions(b, b.pending[0]?.kind || pending.kind);
           // melhor = vale mais agora; desempata pela peca maior
-          const sorted = [...opts].sort((a, c) => rewardValue(b, c) - rewardValue(b, a) || tileShape(c).flat().filter(Boolean).length - tileShape(a).flat().filter(Boolean).length);
+          const park = b.parks[bot.id];
+          const score = (tile: typeof opts[number]) => {
+            const size = shapeCells(tileShape(tile)).length;
+            const fits = bpHasPlacement(park, tile);
+            const redundancy = park.supply.filter((held) => held.type === tile).length;
+            return rewardValue(b, tile) + (fits ? 3 : 0) + size * 0.35 - redundancy * 0.6;
+          };
+          const sorted = opts.map((tile) => ({ tile, value: score(tile) })).sort((a, c) => c.value - a.value).map(({ tile }) => tile);
           const choice = pickByLevel(sorted, bot);
           return choice ? bpTakeReward(b, bot.id, choice) : b;
         })
@@ -298,8 +317,10 @@ const pv: Adapter = (room, bot) => {
         if (!p || p.phase !== 'TOKEN_AUCTION' || p.bidSubmitted?.[bot.id]) return prev;
         // lance secreto: guarda fichas no comeco, aperta quando sabe mais (os niveis altos dosam melhor)
         const asked = (p.questionHistory || []).filter((q) => q.askerPlayerId === bot.id).length;
-        const urge = Math.min(1, 0.25 + asked * 0.1);
-        const bid = Math.max(0, Math.min(tokens, Math.round(tokens * (chance(pr.acc) ? urge * pr.risk : Math.random() * 0.8))));
+        const strongest = Math.max(0, ...Object.entries(p.tokens || {}).filter(([id]) => id !== bot.id).map(([, value]) => value));
+        const urge = Math.min(0.85, 0.24 + asked * 0.05 + (strongest > tokens ? 0.14 : 0));
+        const planned = Math.min(strongest + 1, Math.max(1, Math.round(tokens * urge * pr.risk)));
+        const bid = Math.min(tokens, chance(pr.acc) ? planned : Math.max(0, planned + (chance(0.5) ? 1 : -1)));
         return say(
           { ...prev, perguntasEVerdades: { ...p, currentBids: { ...p.currentBids, [bot.id]: bid }, bidSubmitted: { ...p.bidSubmitted, [bot.id]: true } } },
           bot,
@@ -321,21 +342,23 @@ const pv: Adapter = (room, bot) => {
         const p = prev.perguntasEVerdades;
         if (!p || p.phase !== 'PLAYER_ACTION' || p.activeTurnPlayerId !== bot.id) return prev;
         const hand = p.playerHands?.[target.id] || [];
-        const askedAbout = (p.questionHistory || []).filter((q) => q.askerPlayerId === bot.id && q.targetPlayerId === target.id).length;
-        // ja sabe o bastante sobre o alvo? declara a verdade (o diretor confirma na tela)
-        if (askedAbout >= 3 && chance(pr.acc * Math.min(1, askedAbout / 7))) {
-          const slots = { ...(p.savedTruthSlotsByTarget || {}), [target.id]: hand.map((c) => ({ ...c })) };
+        const visible = p.revealedCards?.[target.id] || [];
+        const saved = p.savedTruthSlotsByTarget?.[target.id] || [];
+        const known = hand.map((card, index) => visible[index] ? card : saved[index] || null);
+        if (known.length === 8 && known.every((card) => card !== null)) {
+          const slots = { ...(p.savedTruthSlotsByTarget || {}), [target.id]: known };
           return say({ ...prev, perguntasEVerdades: { ...p, targetOpponentId: target.id, savedTruthSlotsByTarget: slots } }, bot, `Eu sei as 8 cartas de ${target.name}! Diretor, confirme a verdade.`);
         }
         // pergunta: os niveis altos variam as perguntas para cruzar informacao
         const done = new Set((p.questionHistory || []).filter((q) => q.askerPlayerId === bot.id && q.targetPlayerId === target.id).map((q) => q.questionNumber));
-        const fresh = Array.from({ length: 11 }, (_, i) => i + 1).filter((n) => !done.has(n));
-        const qn = chance(pr.acc) ? fresh[0] || 1 : pickOne(fresh.length ? fresh : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) || 1;
+        const priorities = [9, 10, 11, 8, 2, 5, 1, 7, 3, 4, 6];
+        const fresh = priorities.filter((n) => !done.has(n));
+        const qn = pickRanked(fresh, bot) || 8;
         const suits = ['spades', 'hearts', 'clubs', 'diamonds'] as const;
         const params = {
-          positions1Based: [1, 4, 7] as [number, number, number],
-          targetValue: (hand[Math.floor(Math.random() * hand.length)]?.value as number) || 7,
-          targetSuit: pickOne([...suits]) || 'hearts'
+          positions1Based: [...known.keys()].sort((a, b) => Number(!!known[a]) - Number(!!known[b])).slice(0, 3).map((i) => i + 1) as [number, number, number],
+          targetValue: pickOne([7, 8, 6, 9, 5]) || 7,
+          targetSuit: suits[(p.questionHistory || []).filter((q) => q.targetPlayerId === target.id && q.questionNumber === 8).length % suits.length]
         };
         const question = formatOfficialQuestionText(qn, params);
         const answer = hand.length === 8 ? computeOfficialQuestionAnswer(qn, hand, params).summaryText : 'Respondido na mesa';

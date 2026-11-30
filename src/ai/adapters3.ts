@@ -7,8 +7,8 @@ import type { BotMove } from './adapters';
 import { say } from './adapters';
 import { ADAPTERS_PHASE2 } from './adapters2';
 import type { ComTerraState, DrawStroke, GameRoom, Player } from '../types/game';
-import { botParamsOf, between, chance, pickOne, isBot } from './bots';
-import { botThink } from './botThink';
+import { botParamsOf, between, chance, pickRanked, isBot } from './bots';
+import { botLlmEnabled, botThink } from './botThink';
 import { identitySibling, mimicaActsLocal, questionsFor, siblingWord } from './knowledge';
 import { applyMimicaOutcome } from '../utils/mimicaEngine';
 import { recordCorrectGuess, recordQuestion, recordWrongGuess } from '../utils/quemSouEuEngine';
@@ -72,7 +72,12 @@ const mimica: Adapter = (room, bot) => {
   if (m.guesserPlayerId === bot.id || (!m.guesserPlayerId && room.players.find((p) => p.team === m.mimeTeam && p.id === bot.id))) {
     // a IA nao ve a mimica humana: a cada tentativa tem uma chance pelo nivel
     const tick = slot(5500);
-    const correct = chance(pr.acc * 0.7);
+    const mime = room.players.find((p) => p.id === m.mimePlayerId);
+    const sawGesture = room.botSay?.playerId === m.mimePlayerId && room.botSay.text.startsWith('Mímica: ');
+    const retry = room.botSay?.playerId === bot.id && room.botSay.text.endsWith('?');
+    if (isBot(mime) && !sawGesture && !retry) return null;
+    const specific = sawGesture && mimicaActsLocal(word).some((act) => room.botSay!.text.includes(act) && /imaginári|bigodes|inclina/i.test(act));
+    const correct = chance(pr.acc * (specific ? 0.95 : sawGesture || retry ? 0.72 : 0.35));
     return {
       key: `mim|${word}|${m.currentIndex}|guess|${tick}|${bot.id}`,
       delay: thinkMs(bot, -600),
@@ -82,7 +87,7 @@ const mimica: Adapter = (room, bot) => {
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== m.currentIndex) return prev;
         if (correct) return say({ ...prev, mimica: applyMimicaOutcome(s, 'correct') }, bot, word);
         const g = (Array.isArray(data) ? (data as string[]) : [])[0] || siblingWord(word);
-        return say(prev, bot, g);
+        return say(prev, bot, `É ${g}?`);
       }
     };
   }
@@ -111,7 +116,9 @@ const quemSouEu: Adapter = (room, bot) => {
   if (!me || me.status !== 'searching') return null;
   const pr = botParamsOf(bot);
   // chance de saber cresce com as perguntas feitas; o Impossivel deduz rapido
-  const knows = chance(Math.min(0.98, pr.acc * Math.min(1, (me.questions + 1) / Math.max(3, q.maxQuestions * (pr.acc > 0.9 ? 0.25 : 0.55)))));
+  const moment = room.activeGame === 'onde-estou';
+  const evidence = Math.max(0, me.questions - me.wrongGuesses);
+  const knows = evidence > 0 && chance(pr.acc * Math.min(1, evidence / Math.max(2, q.maxQuestions * (1 - pr.acc * 0.65))));
   const lastChance = me.questions >= q.maxQuestions - 1;
   return {
     key: `qse|${me.identity}|${me.questions}|${me.wrongGuesses}|${bot.id}`,
@@ -121,13 +128,17 @@ const quemSouEu: Adapter = (room, bot) => {
       if (!s || s.phase !== 'PLAYING' || s.turnPlayerId !== bot.id) return prev;
       const entry = s.entries.find((e) => e.playerId === bot.id);
       if (!entry || entry.questions !== me.questions || entry.wrongGuesses !== me.wrongGuesses) return prev;
-      if (knows) return say({ ...prev, quemSouEu: recordCorrectGuess(s) }, bot, `Eu sou ${entry.identity}!`);
+      const prefix = moment ? 'É' : 'Eu sou';
+      if (knows) return say({ ...prev, quemSouEu: recordCorrectGuess(s) }, bot, `${prefix} ${entry.identity}!`);
       if (lastChance || (entry.questions >= 3 && chance(0.3))) {
         const other = identitySibling(entry.identity, entry.category, s.entries.map((e) => e.identity));
-        return say({ ...prev, quemSouEu: recordWrongGuess(s) }, bot, `Eu sou ${other}?`);
+        return say({ ...prev, quemSouEu: recordWrongGuess(s) }, bot, `${prefix} ${other}?`);
       }
-      const qs = questionsFor(entry.category);
-      return say({ ...prev, quemSouEu: recordQuestion(s) }, bot, qs[entry.questions % qs.length] || QUESTIONS[entry.questions % QUESTIONS.length]);
+      const qs = moment
+        ? ['A cena aconteceu no Brasil?', 'Aconteceu depois de 2010?', 'Foi durante uma competição esportiva?', 'Aparece algum jogador brasileiro?', 'A cena mostra uma comemoração?', 'O momento virou meme?']
+        : questionsFor(entry.category);
+      const ask = [...new Set([...qs, ...QUESTIONS])][entry.questions];
+      return say({ ...prev, quemSouEu: recordQuestion(s) }, bot, ask || qs[entry.questions % qs.length]);
     }
   };
 };
@@ -159,11 +170,38 @@ const SKETCHES: Array<[RegExp, string[]]> = [
   [/lua|noite/, ['55,20 45,25 40,40 45,55 55,60 48,52 46,40 48,28 55,20']],
   [/oculos/, ['25,45 35,40 45,45 35,52 25,45', '55,45 65,40 75,45 65,52 55,45', '45,45 55,45']],
   [/copo|bebida|suco/, ['38,30 42,75 58,75 62,30', '38,30 62,30', '40,45 60,45']],
-  [/livro|escola|ler/, ['25,35 50,40 75,35 75,70 50,75 25,70 25,35', '50,40 50,75']]
+  [/livro|escola|ler/, ['25,35 50,40 75,35 75,70 50,75 25,70 25,35', '50,40 50,75']],
+  [/aviao/, ['15,54 43,50 52,24 61,24 58,49 81,45 90,50 80,56 58,63 59,80 52,83 43,65 20,65 15,54', '20,54 17,43 23,43 32,52']],
+  [/guarda chuva|guarda-chuva/, ['20,50 29,35 44,27 57,27 72,36 80,50 20,50', '50,50 50,75 55,80 60,75', '50,27 50,21']],
+  [/pizza/, ['28,25 71,60 35,83 28,25', '28,25 49,32 66,48 71,60', '39,41 43,44 39,48 36,44 39,41', '48,55 53,59 49,63 45,60 48,55']],
+  [/relogio/, ['50,23 68,29 77,45 77,59 65,73 50,78 33,72 23,56 24,42 35,29 50,23', '50,34 50,51 64,57']],
+  [/bicicleta/, ['24,60 34,64 37,74 30,82 18,82 11,74 14,64 24,60', '76,60 86,64 89,74 82,82 70,82 63,74 66,64 76,60', '24,72 42,49 59,72 24,72 50,72 68,48 76,72', '37,48 46,48', '68,48 64,37 73,37']],
+  [/sorvete/, ['36,51 50,86 64,51 36,51', '36,51 31,42 35,33 43,30 47,22 56,23 61,31 68,36 68,46 64,51']]
 ];
 function sketchFor(word: string): string[] {
   const n = word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return SKETCHES.find(([re]) => re.test(n))?.[1] || [];
+}
+
+const DRAW_LABELS = ['Casa', 'Sol', 'Árvore', 'Gato', 'Cachorro', 'Carro', 'Bola', 'Peixe', 'Coração', 'Estrela', 'Lua', 'Óculos', 'Copo', 'Livro', 'Avião', 'Guarda-chuva', 'Pizza', 'Relógio', 'Bicicleta', 'Sorvete'];
+
+/** Compara começo e fim de cada traço com os mesmos modelos usados na prancheta. */
+function sketchGuesses(strokes: DrawStroke[]): string[] {
+  if (!strokes.length) return [];
+  return DRAW_LABELS.map((label, i) => {
+    const model = SKETCHES[i][1];
+    let error = Math.max(0, strokes.length - model.length);
+    for (const [index, stroke] of strokes.slice(0, model.length).entries()) {
+      const points = model[index].split(' ');
+      const endpoints = [points[0], points[points.length - 1]];
+      for (const [end, raw] of endpoints.entries()) {
+        const [x, y] = raw.split(',').map(Number);
+        const actual = stroke.points[end === 0 ? 0 : stroke.points.length - 1];
+        error += actual ? Math.hypot(actual[0] - x / 100, actual[1] - y / 100) : 1;
+      }
+    }
+    return { label, error: error / strokes.length };
+  }).filter(({ error }) => error < 0.3).sort((a, b) => a.error - b.error).map(({ label }) => label);
 }
 
 /** Desenho -> PNG pequeno (para o Gemini olhar). So no navegador. */
@@ -212,6 +250,9 @@ const pinto: Adapter = (room, bot) => {
       };
     }
     const n = p.strokes.length;
+    const local = sketchFor(word);
+    const fraction = 0.5 + 0.5 * pr.acc;
+    if (!botLlmEnabled() && n > 0 && n >= Math.round(local.length * fraction)) return null;
     return {
       key: `pin|${word}|${p.currentIndex}|stroke${n}|${bot.id}`,
       delay: n === 0 ? thinkMs(bot, -600) : Math.round(between([650, 1100])),
@@ -220,9 +261,9 @@ const pinto: Adapter = (room, bot) => {
         const s = prev.comoEuPinto;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== p.currentIndex || s.strokes.length !== n) return prev;
         const fromAi = Array.isArray(data) ? (data as string[]) : [];
-        const raw = fromAi.length ? fromAi : sketchFor(word);
+        const raw = fromAi.length ? fromAi : local;
         // o nivel muda a firmeza do traco e quanto do desenho sai
-        const total = Math.max(1, Math.round(raw.length * (0.5 + 0.5 * pr.acc)));
+        const total = Math.max(1, Math.round(raw.length * fraction));
         if (!raw.length) {
           if (n === 0) return say({ ...prev, comoEuPinto: skipWord(s) }, bot, 'Vou começar pela próxima, essa eu volto depois!');
           return prev;
@@ -234,15 +275,16 @@ const pinto: Adapter = (room, bot) => {
       }
     };
   }
-  // IA que adivinha: olha o desenho a cada 2 tracos novos
+  // Inclui desenhos de outros bots e também esboços com um único traço.
   const isGuesser = p.phase === 'PLAYING' && word && (p.guesserPlayerId === bot.id || (!p.guesserPlayerId && bot.team === p.drawTeam && p.drawerPlayerId !== bot.id));
-  if (isGuesser && p.strokes.length >= 2 && !isBot(room.players.find((x) => x.id === p.drawerPlayerId))) {
-    const n = p.strokes.length - (p.strokes.length % 2);
+  if (isGuesser && p.strokes.length >= 1) {
+    const n = p.strokes.length;
     const strokes = p.strokes;
     return {
       key: `pin|${word}|${p.currentIndex}|look${n}|${bot.id}`,
       delay: thinkMs(bot, -400),
       think: () => {
+        if (!botLlmEnabled()) return Promise.resolve([]);
         const img = renderStrokes(strokes);
         return img ? botThink('pinto-guess', { image: img }, 12000) : Promise.resolve([]);
       },
@@ -250,11 +292,14 @@ const pinto: Adapter = (room, bot) => {
         const s = prev.comoEuPinto;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== p.currentIndex) return prev;
         const guesses = Array.isArray(data) ? (data as string[]) : [];
-        const hit = guesses.find((g) => pintoGuessMatches(g, word));
-        // viu certo: o nivel decide se ele "fala" a tempo; sem Gemini, chance pelo tamanho do desenho
-        const right = hit ? chance(Math.min(0.99, pr.acc + 0.2)) : !guesses.length && chance(pr.acc * Math.min(1, s.strokes.length / 10) * 0.6);
+        const options = [...guesses, ...sketchGuesses(s.strokes)];
+        const guess = pickRanked([...new Set(options)], bot) || siblingWord(word);
+        const right = pintoGuessMatches(guess, word) || (
+          isBot(prev.players.find((x) => x.id === s.drawerPlayerId)) &&
+          options[0] && sketchFor(guess) === sketchFor(word) && chance(pr.acc * Math.min(1, s.strokes.length / 2))
+        );
         if (right) return say({ ...prev, comoEuPinto: markDrawn(s) }, bot, word);
-        return say(prev, bot, `É ${guesses[0] || siblingWord(word, [word])}?`);
+        return say(prev, bot, `É ${guess}?`);
       }
     };
   }
@@ -268,8 +313,9 @@ const pinto: Adapter = (room, bot) => {
       apply: (prev) => {
         const s = prev.comoEuPinto;
         if (!s || s.phase !== 'STEAL' || s.outcomes[idx] !== 'pending') return prev;
-        if (chance(pr.acc * 0.8)) return say({ ...prev, comoEuPinto: setPintoOutcome(s, idx, 'stolen') }, bot, `Roubei! É ${s.words[idx]}!`);
-        return say(prev, bot, `É ${siblingWord(s.words[idx])}?`);
+        const guess = pickRanked(sketchGuesses(s.drawings[idx] || []), bot) || siblingWord(s.words[idx]);
+        if (pintoGuessMatches(guess, s.words[idx])) return say({ ...prev, comoEuPinto: setPintoOutcome(s, idx, 'stolen') }, bot, `Roubei! É ${s.words[idx]}!`);
+        return say(prev, bot, `É ${guess}?`);
       }
     };
   }
@@ -353,6 +399,7 @@ const comTerraOther: Adapter = (room, bot) => {
     apply: (prev) =>
       ctWith(prev, (s) => {
         const st = playerStage(s, bot.id);
+        if (`${s.round}|${s.phase}|${s.turnIdx}|${s.seq}|${st}` !== stamp) return s;
         if (st === 'pick') {
           // diabinho: so de vez em quando, e mais quando esta perdendo
           if (canSabotage(s, bot.id) && botParamsOf(bot).acc >= 0.4) {
@@ -364,9 +411,10 @@ const comTerraOther: Adapter = (room, bot) => {
           }
           // peca maior costuma render mais area; a Peca do Diabo fica por ultimo; so pecas que cabem
           const fits = s.shop.filter((p) => s.mode !== 'diabo' || hasAnyPlacement(s, bot.id, p));
-          const shop = [...(fits.length ? fits : s.shop)].sort(
-            (a, b) => (b.devil ? -1 : b.shape.flat().filter(Boolean).length) - (a.devil ? -1 : a.shape.flat().filter(Boolean).length)
-          );
+          const shop = (fits.length ? fits : s.shop).map((piece) => ({
+            piece,
+            value: piece.devil ? -1 : shapeCells(piece.shape).length + (s.mode === 'fronteiras' ? piece.shape.flat().filter((cell) => cell === 0).length * 0.2 : 0)
+          })).sort((a, b) => b.value - a.value).map(({ piece }) => piece);
           const choice = pickByLevel(shop, bot);
           return choice ? pickPiece(s, bot.id, choice.uid) : s;
         }
