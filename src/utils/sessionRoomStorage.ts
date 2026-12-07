@@ -1,5 +1,6 @@
 import type { GameRoom, GameId } from '../types/game';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
+import { syncTeamsRecordFromPlayers } from './teamUtils';
 
 export const ROOM_STORAGE_PREFIX = 'rb_room_state_';
 
@@ -165,6 +166,16 @@ export function loadRoomStateFromStorage(
     if (!parsed || typeof parsed !== 'object' || !parsed.roomId) return null;
     if (!hasValidRoomShape(parsed)) return null;
     if (parsed.roomId.toUpperCase() !== normalizedId) return null;
+
+    parsed.activeGame ??= null;
+    if (!parsed.teams?.A || !parsed.teams.B) {
+      const defaults = syncTeamsRecordFromPlayers(parsed.teams, parsed.players);
+      parsed.teams = {
+        ...parsed.teams,
+        A: parsed.teams?.A ?? defaults.A,
+        B: parsed.teams?.B ?? defaults.B
+      };
+    }
     if (!isRoomWorthSaving(parsed)) return null;
 
     return publicFaixaRoom(parsed);

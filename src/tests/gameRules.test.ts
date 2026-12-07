@@ -306,6 +306,35 @@ test('Host refresh keeps a saved room setup open without offering to resume a ma
   renderToString(createElement(ReloadedHost));
 });
 
+test('Persistence Layer: restores required teams in legacy rooms', () => {
+  const room = createMockRoom({
+    screen: 'playing',
+    activeGame: 'nota',
+    players: [
+      { id: 'a', team: 'A' },
+      { id: 'b', team: 'B' }
+    ] as GameRoom['players']
+  });
+  const restore = (state: object) => loadRoomStateFromStorage(room.roomId, {
+    getItem: () => JSON.stringify(state)
+  });
+
+  const oldMatch = restore({ ...room, teams: undefined });
+  assert.ok(oldMatch);
+  assert.equal(isResumableGame(oldMatch), true);
+  assert.deepEqual(oldMatch.teams.A, { id: 'A', name: 'Equipe Alfa', score: 0, members: ['a'] });
+  assert.deepEqual(oldMatch.teams.B, { id: 'B', name: 'Equipe Bravo', score: 0, members: ['b'] });
+
+  const savedTeamA = { id: 'A', name: 'Time da casa', score: 7, members: ['a'] };
+  const partial = restore({ ...room, teams: { A: savedTeamA } });
+  assert.deepEqual(partial?.teams.A, savedTeamA);
+  assert.deepEqual(partial?.teams.B, oldMatch.teams.B);
+
+  const oldLobby = restore({ ...room, screen: 'lobby', activeGame: undefined, teams: undefined });
+  assert.ok(oldLobby);
+  assert.equal(isResumableGame(oldLobby), false);
+});
+
 test('Persistence Layer: saves, loads, and clears active room state in localStorage', () => {
   const store = new Map<string, string>();
   const mockStorage = {
