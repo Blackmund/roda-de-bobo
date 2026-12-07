@@ -55,7 +55,8 @@ const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [
   { id: 'pontinhos', name: 'JOGO DOS PONTINHOS', badge: 'Individual' },
   { id: 'como-eu-pinto', name: 'COMO EU PINTO', badge: 'Em Equipe' },
   { id: 'com-terra', name: 'COM TERRA', badge: 'Individual' },
-  { id: 'adedanha', name: 'ADEDANHA', badge: 'Individual' }
+  { id: 'adedanha', name: 'ADEDANHA', badge: 'Individual' },
+  { id: 'na-sua-faixa', name: 'NA SUA FAIXA', badge: 'Individual' }
 ];
 
 export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
@@ -506,7 +507,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
           )}
         </div>
       ) : (
-        /* Quando a TV está em qualquer um dos 16 jogos (playing / game-over), renderiza o controle do jogo */
+        /* Durante a partida e no resultado, renderiza o controle do jogo. */
         <div className="flex-1 flex flex-col justify-between gap-3">{children}</div>
       )}
 

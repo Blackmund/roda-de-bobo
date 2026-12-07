@@ -1,4 +1,6 @@
 import type { GenerateRoundResponse } from '../utils/aiGameGenerator';
+import { drawFaixaCard } from '../data/naSuaFaixaBank';
+import { buildFaixaState } from '../utils/naSuaFaixaEngine';
 import type { GameRoom } from '../types/game';
 import { GameId, GameCustomConfig, DEFAULT_GAME_CUSTOM_CONFIG, LimiteGameState, DuvidoGameState, ProibidoGameState, MimicaGameState, QuemSouEuGameState, MegaResenhaGameState, RepetenteGameState, RespostasSemPerguntasState, EstadiosGameState, GeoGuessGameState, AdedanhaState, ComTerraState, ComoEuPintoState, NotaGameState, TemOuNaoTemGameState, PerguntasEVerdadesGameState, TeamId, Player } from '../types/game';
 import { getActiveTeamIds, getTeamCount, getNextTeamId, normalizePlayersToTeamCount } from '../utils/teamUtils';
@@ -70,6 +72,7 @@ export const buildStartedRoundUpdater = ({
         let comTerraState: ComTerraState | undefined = undefined;
         let pintoState: ComoEuPintoState | undefined = undefined;
         let extraSignature = '';
+        let faixaState: GameRoom['naSuaFaixa'];
         let notaState: NotaGameState | undefined = undefined;
         let temOuNaoTemState: TemOuNaoTemGameState | undefined = undefined;
         let perguntasEVerdadesState: PerguntasEVerdadesGameState | undefined = undefined;
@@ -425,6 +428,13 @@ export const buildStartedRoundUpdater = ({
           };
         }
 
+        if (gameId === 'na-sua-faixa') {
+          const previous = prev.roundNumber === 1 ? undefined : prev.naSuaFaixa;
+          const card = drawFaixaCard(prev.usedRoundSignatures || [], previous?.usedCards || []);
+          faixaState = buildFaixaState(card, nextMatchPlayers.map((p) => p.id), prev.roundNumber, previous);
+          extraSignature = 'faixa:' + card.id;
+        }
+
         if (gameId === 'adedanha') {
           // Uma letra por rodada, sem repetir as ja usadas na partida; categorias e letras excluidas vem da configuracao.
           const usedLetters = (prev.usedRoundSignatures || [])
@@ -560,7 +570,9 @@ export const buildStartedRoundUpdater = ({
           },
           teamCount: effectiveTeamCount,
           timerConfig: effectiveTimer,
-          maxRounds: effectiveMaxRounds,
+          maxRounds: faixaState && faixaState.playerIds.length
+            ? Math.ceil(effectiveMaxRounds / faixaState.playerIds.length) * faixaState.playerIds.length
+            : effectiveMaxRounds,
           roundLog: prev.roundNumber === 1 ? [] : prev.roundLog || [],
           matchExtras: prev.roundNumber === 1 ? {} : prev.matchExtras || {},
           baseMaxRounds: prev.roundNumber === 1 ? effectiveMaxRounds : prev.baseMaxRounds ?? effectiveMaxRounds,
@@ -576,6 +588,7 @@ export const buildStartedRoundUpdater = ({
           pontinhos: pontinhosState,
           geoguess: geoguessState,
           adedanha: adedanhaState,
+          naSuaFaixa: faixaState,
           comTerra: comTerraState,
           comoEuPinto: pintoState,
           nota: notaState,

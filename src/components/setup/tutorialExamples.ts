@@ -83,6 +83,10 @@ export const TUTORIAL_EXAMPLES: Record<GameId, TutorialExample> = {
     texto: 'O cabelo "Cascão" de Ronaldo na Copa (2002)',
     detalhe: 'Cada um recebe um grande momento colado na testa (todos veem menos você) e descobre qual é com perguntas de sim ou não.'
   },
+  'na-sua-faixa': {
+    texto: 'Quanto você gosta de receber visitas sem aviso? De 1 (prefiro combinar) a 7 (a porta está aberta).',
+    detalhe: 'Se a resposta for 5, a faixa de 3 a 5 rende 2 pontos. Cravar 5 rende 4 pontos.'
+  },
   adedanha: {
     texto: 'Letra P: Nome Paula, Animal Pato, Cor Preto, Fruta Pera',
     detalhe: 'Resposta só sua vale 10; se alguém escreveu a mesma, vale 5; sem resposta ou recusada pela mesa, 0.'

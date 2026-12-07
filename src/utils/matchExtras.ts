@@ -59,6 +59,7 @@ export const GAME_EXTRAS: Record<GameId, ExtraDef[]> = {
     { key: 'roubadas', label: 'Roubadas', agg: 'sum', owner: 'team' }
   ],
   'com-terra': [{ key: 'maiorJogada', label: 'Maior jogada', agg: 'max', owner: 'player' }],
+  'na-sua-faixa': [{ key: 'cravadas', label: 'Palpites cravados', agg: 'sum', owner: 'player' }],
   adedanha: [{ key: 'stops', label: 'Stops pedidos', agg: 'sum', owner: 'player' }]
 };
 
@@ -194,6 +195,12 @@ export function collectRoundExtras(room: GameRoom): Entry[] {
       if (!s) break;
       (s.log || []).forEach((l) => {
         if (l.delta > 0) add(l.playerId, 'maiorJogada', l.delta);
+      });
+      break;
+    }
+    case 'na-sua-faixa': {
+      Object.entries(room.naSuaFaixa?.pointsAwarded ?? {}).forEach(([id, pts]) => {
+        if (pts === 4) add(id, 'cravadas', 1);
       });
       break;
     }

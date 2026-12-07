@@ -79,6 +79,7 @@ import {
 import { repetenteWriters, submitRepetenteAnswer } from '../../utils/repetenteEngine';
 import { currentValue as respostasValue, pickPosition as respostasPick } from '../../utils/respostasEngine';
 import { AdedanhaController } from './games/AdedanhaController';
+import { NaSuaFaixaController } from './games/NaSuaFaixaController';
 import { estadiosCluesShown, estadiosValue } from '../../utils/estadiosEngine';
 import { DrawingCanvas } from '../DrawingCanvas';
 import { PINTO_COLORS, addStroke as pintoAddStroke, clearDrawing as pintoClear, undoStroke as pintoUndo } from '../../utils/comoEuPintoEngine';
@@ -696,6 +697,10 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   // Com Terra no celular: loja, pre-escolha, posicionamento e confirmacao em dois passos.
   if (room.activeGame === 'com-terra' && room.comTerra) {
     return <ComTerraController room={room} player={player} onUpdateRoom={onUpdateRoom} onNextRound={onNextRound} />;
+  }
+
+  if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
+    return wrapIfMultiMode(<NaSuaFaixaController key={room.naSuaFaixa.id} room={room} player={player} onUpdateRoom={onUpdateRoom} />);
   }
 
   // Adedanha no celular: escrever, STOP e votar.

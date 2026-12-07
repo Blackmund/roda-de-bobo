@@ -2097,6 +2097,10 @@ async function generateRoundContentCore(
     };
   }
 
+  if (gameId === 'na-sua-faixa') {
+    return { source: 'curated', data: {}, themeUsed: 'Na Sua Faixa', subthemeUsed: '', signature: '' };
+  }
+
   // Adedanha: a letra e as categorias sao sorteadas no proprio App; aqui so um marcador.
   if (gameId === 'adedanha') {
     return { source: 'curated', data: {}, themeUsed: 'Adedanha', subthemeUsed: 'Uma letra, várias categorias', signature: `ad-round-${Date.now()}` };

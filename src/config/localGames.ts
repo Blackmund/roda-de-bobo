@@ -17,6 +17,7 @@ export const LOCAL_CONTENT_GAMES: readonly GameId[] = [
   'como-eu-pinto',
   'onde-estou',
   'com-terra',
+  'na-sua-faixa',
   'adedanha'
 ];
 

@@ -273,9 +273,10 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   const usesTags = isGeo || isPon;
   const isPV = activeGame === 'perguntas-e-verdades';
   const isCT = activeGame === 'com-terra';
+  const isFaixa = activeGame === 'na-sua-faixa';
   const ctMode: CTMode = customConfig.ctMode || 'arquiteto';
   const isIndividualMode =
-    isCT ||
+    isCT || isFaixa ||
     activeGame === 'limite' ||
     activeGame === 'nota' ||
     activeGame === 'quem-sou-eu' ||
@@ -554,7 +555,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             />
           )}
 
-          {!isPV && !isCT && !usesTags && activeGame !== 'adedanha' && (
+          {!isPV && !isCT && !isFaixa && !usesTags && activeGame !== 'adedanha' && (
             <div className="rdb-opt" data-testid="setup-theme-row">
               <span className="rdb-opt-label">Tema</span>
               <div className="rdb-opt-choices">
@@ -576,7 +577,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {!isPV && !isCT && !usesTags && activeGame !== 'adedanha' && (
+          {!isPV && !isCT && !isFaixa && !usesTags && activeGame !== 'adedanha' && (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Dificuldade</span>
               <div className="rdb-opt-choices">
@@ -595,7 +596,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {!isCT && (
+          {!isCT && !isFaixa && (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Tempo por rodada</span>
               <div className="rdb-opt-choices">

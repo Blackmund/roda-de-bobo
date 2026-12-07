@@ -620,6 +620,9 @@ export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
                 {duplicateWarning && (
                   <p id="remote-guest-error" role="alert" className="text-[10px] font-mono-code text-rose-400">{duplicateWarning}</p>
                 )}
+                {activeMode === 'host' && (
+                  <BotRosterPanel players={room.players} onAddPlayer={onAddPlayer} onRemovePlayer={onRemovePlayer} />
+                )}
               </div>
             </div>
           </div>

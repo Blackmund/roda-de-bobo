@@ -111,6 +111,7 @@ export const GAME_FRIENDLY_NAMES: Record<GameId, string> = {
   'como-eu-pinto': 'Como Eu Pinto',
   'onde-estou': 'Onde Estou',
   'com-terra': 'Com Terra',
+  'na-sua-faixa': 'Na Sua Faixa',
   adedanha: 'Adedanha'
 };
 

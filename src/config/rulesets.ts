@@ -73,6 +73,12 @@ const SHOW_PRESETS: Partial<Record<GameId, RulesetPreset>> = {
       'Acabou o tempo: a dupla rival tenta adivinhar as palavras que faltam (1 ponto cada, a confirmar)'
     ]
   },
+  'na-sua-faixa': {
+    rounds: 8,
+    timer: 0,
+    config: {},
+    notes: ['Resposta secreta de 1 a 7', 'Faixas de 5, 3 e 1 posições valem 1, 2 e 4 pontos', 'O total de rodadas fecha um ciclo completo de jogadores']
+  },
   adedanha: {
     rounds: 5,
     timer: 90,

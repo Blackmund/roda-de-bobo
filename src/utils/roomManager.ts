@@ -200,6 +200,13 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
 
       const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
+      const remoteFaixa = newState.activeGame === 'na-sua-faixa' && newState.screen === 'playing'
+        ? newState.naSuaFaixa : undefined;
+      if (isHost && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
+          prev.roundNumber !== newState.roundNumber)) {
+        window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
+        return prev;
+      }
       const isNewerTimestamp = (newState.lastUpdated || 0) > currentTs;
       // Mobile controllers (!isHost) accept authoritative state updates from the Host/Server
       // even if there is wall-clock skew between the phone and the TV/PC.

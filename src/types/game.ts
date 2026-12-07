@@ -20,7 +20,8 @@ export type GameId =
   | 'como-eu-pinto'
   | 'onde-estou'
   | 'com-terra'
-  | 'adedanha';
+  | 'adedanha'
+  | 'na-sua-faixa';
 
 export type TeamId = 'A' | 'B' | 'C' | 'D';
 
@@ -968,6 +969,7 @@ export interface GameRoom {
   comoEuPinto?: ComoEuPintoState;
   comTerra?: ComTerraState;
   adedanha?: AdedanhaState;
+  naSuaFaixa?: import('../utils/naSuaFaixaEngine').FaixaState;
   nota?: NotaGameState;
   temOuNaoTem?: TemOuNaoTemGameState;
   perguntasEVerdades?: PerguntasEVerdadesGameState;

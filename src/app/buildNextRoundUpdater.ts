@@ -19,6 +19,8 @@ export const buildNextRoundUpdater = ({
   duvidoEndsEarly
 }: buildNextRoundUpdaterDeps): ((prev: GameRoom) => GameRoom) =>
 (prev) => {
+      if (prev.activeGame === 'na-sua-faixa' && (prev.screen !== 'playing' ||
+          prev.naSuaFaixa?.phase !== 'REVEAL' || prev.naSuaFaixa.usedCards.length !== prev.roundNumber)) return prev;
       // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts)
       const roundPts = computeRoundTeamPoints(prev);
 
@@ -85,6 +87,7 @@ export const buildNextRoundUpdater = ({
         prev.activeGame === 'respostas-sem-perguntas' ||
         prev.activeGame === 'estadios' ||
         prev.activeGame === 'pontinhos' ||
+        prev.activeGame === 'na-sua-faixa' ||
         prev.activeGame === 'com-terra' ||
         prev.activeGame === 'perguntas-e-verdades';
 
@@ -101,7 +104,7 @@ export const buildNextRoundUpdater = ({
       const topTeams = activeTeamScores.filter((t) => t.score === maxTeamScore);
 
       const isTiedAtEnd =
-        !duvidoEndsEarly &&
+        !duvidoEndsEarly && prev.activeGame !== 'na-sua-faixa' &&
         // dupla cooperativa (2 jogadores) soma igual para as duas equipes: o empate e regra, nao disputa
         !isCooperativeMatch(prev) &&
         nextRoundNum > prev.maxRounds &&

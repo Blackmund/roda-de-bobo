@@ -12,6 +12,7 @@ export const INDIVIDUAL_GAMES: GameId[] = [
   'respostas-sem-perguntas',
   'estadios',
   'pontinhos',
+  'na-sua-faixa',
   'com-terra',
   'perguntas-e-verdades'
 ];

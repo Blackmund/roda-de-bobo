@@ -58,7 +58,8 @@ const ALL_GAME_IDS: { id: GameId; label: string; color: string }[] = [
   { id: 'pontinhos', label: 'Pontinhos', color: '#17B8B8' },
   { id: 'como-eu-pinto', label: 'Como Eu Pinto', color: '#A855F7' },
   { id: 'onde-estou', label: 'Onde Estou', color: '#22C55E' },
-  { id: 'com-terra', label: 'Com Terra', color: '#17B8B8' }
+  { id: 'com-terra', label: 'Com Terra', color: '#17B8B8' },
+  { id: 'na-sua-faixa', label: 'Na Sua Faixa', color: '#E2AE4A' }
 ];
 
 export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({

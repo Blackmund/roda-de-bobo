@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_ADAPTERS, BOT_READY_GAMES } from '../ai/registry';
+import { FAIXA_CARDS } from '../data/naSuaFaixaBank';
+import { answerFaixa, buildFaixaState, guessFaixa, revealFaixa, POSITIONS } from '../utils/naSuaFaixaEngine';
 import { bpPlacements } from '../ai/adapters2';
 import { DEFAULT_GAME_CUSTOM_CONFIG, type GameId, type GameRoom, type Player } from '../types/game';
 import { CURATED_DUVIDO, CURATED_LIMITE, CURATED_NOTA, CURATED_TEM_OU_NAO_TEM } from '../data/curatedRounds';
@@ -67,6 +69,14 @@ async function match(game: GameId, index: number, level: string, random: boolean
   const from = <T,>(bank: readonly T[]) => bank[index % bank.length];
 
   switch (game) {
+    case 'na-sua-faixa': {
+      room.roundNumber = 1;
+      room.naSuaFaixa = buildFaixaState(from(FAIXA_CARDS), ids, 1);
+      await step(a, () => ({ ...room, naSuaFaixa: answerFaixa(room.naSuaFaixa!, a.id, sample(POSITIONS)) }));
+      await step(b, () => ({ ...room, naSuaFaixa: guessFaixa(room.naSuaFaixa!, b.id, { start: sample(POSITIONS), value: 4 }) }));
+      const submitted = Object.keys(room.naSuaFaixa.guesses).length === 1;
+      return result(collect(revealFaixa(room.naSuaFaixa).pointsAwarded, ids), submitted);
+    }
     case 'limite': {
       const roundData = from(CURATED_LIMITE);
       const exact = roundData.valor_exato;

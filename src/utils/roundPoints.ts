@@ -35,6 +35,11 @@ export function computeRoundTeamPoints(room: GameRoom): Record<TeamId, number> {
       const p = room.players.find((pl) => pl.id === pid);
       if (p?.team) roundPts[p.team] = (roundPts[p.team] || 0) + pts;
     });
+  } else if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
+    Object.entries(room.naSuaFaixa.pointsAwarded).forEach(([pid, pts]) => {
+      const player = room.players.find((p) => p.id === pid);
+      if (player) roundPts[player.team] += pts;
+    });
   } else if (room.activeGame === 'adedanha' && room.adedanha) {
     Object.entries(room.adedanha.pointsAwarded || {}).forEach(([pid, pts]) => {
       const p = room.players.find((pl) => pl.id === pid);

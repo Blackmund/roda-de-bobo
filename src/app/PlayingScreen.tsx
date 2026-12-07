@@ -11,6 +11,7 @@ import { ActiveTurnBanner } from '../components/ActiveTurnBanner';
 import { useBotDriver } from '../ai/useBotDriver';
 import { BotSpeech } from '../components/ai/BotSpeech';
 import { updateActiveRound } from './updateActiveRound';
+import { ScreenNaSuaFaixa } from './lazyScreens';
 
 /** Jogos que ainda nao desenham a propria faixa "Vez de": ela entra aqui, acima do jogo. */
 const TURN_BAR_GAMES: GameId[] = [
@@ -136,6 +137,9 @@ export const PlayingScreen: React.FC<PlayingScreenProps> = ({
                   }
                   onNextRound={handleNextRound}
                 />
+              )}
+              {room.activeGame === 'na-sua-faixa' && (
+                <ScreenNaSuaFaixa room={room} onUpdateRoom={broadcastState} onNextRound={handleNextRound} />
               )}
               {room.activeGame === 'adedanha' && (
                 <ScreenAdedanha

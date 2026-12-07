@@ -768,6 +768,19 @@ export const GAME_TUTORIALS: Record<GameId, GameTutorialDefinition> = {
       'No Arquiteto, linha ou coluna cheia vale +2. No Plano do Diabo, cada bloco vale 1 e quadrado da sua cor dá bônus: 2×2 +3, 3×3 +8, 4×4 +15.'
     ]
   },
+  'na-sua-faixa': {
+    gameId: 'na-sua-faixa', icon: '🎚️', name: 'NA SUA FAIXA',
+    welcomeTitle: 'Na Sua Faixa',
+    welcomeSubtitle: 'Cada rodada põe um jogador na mira. Quanto você conhece essa pessoa?',
+    steps: [
+      { stepNumber: 1, icon: '🤫', headline: 'Escolha em segredo', description: 'Quem está na mira usa o celular para responder de 1 a 7. A TV mostra os extremos da escala.', accentTag: 'Uma pessoa na mira' },
+      { stepNumber: 2, icon: '🎯', headline: 'Marque sua faixa', description: 'Os outros escolhem o valor do palpite e a primeira posição da faixa. Vale arriscar ou cobrir mais opções.', accentTag: '1, 2 ou 4 pontos' },
+      { stepNumber: 3, icon: '🔎', headline: 'Revele a resposta', description: 'O diretor revela a posição e os palpites. A vez muda a cada rodada. O maior placar ao fim vence.', accentTag: 'Todos passam pela mira' }
+    ],
+    proibido: ['REVELAR SUA RESPOSTA ANTES DA HORA'],
+    permitido: ['ESCOLHER QUALQUER FAIXA QUE CAIBA NA ESCALA'],
+    scoringSummary: ['Faixas de 5, 3 e 1 posições valem 1, 2 e 4 pontos, respectivamente.', 'Cada palpite que cobre a resposta pontua. Quem respondeu não pontua na rodada.']
+  },
   adedanha: {
     gameId: 'adedanha',
     icon: '🔤',

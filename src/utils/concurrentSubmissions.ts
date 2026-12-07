@@ -30,6 +30,8 @@ export function mergeConcurrentSubmissions(local: GameRoom, incoming: GameRoom):
       return mergePerguntasEVerdades(local, incoming);
     case 'adedanha':
       return mergeAdedanhaStopVotes(local, incoming);
+    case 'na-sua-faixa':
+      return mergeFaixa(local, incoming);
     default:
       return incoming;
   }
@@ -133,4 +135,16 @@ function mergeAdedanhaStopVotes(local: GameRoom, incoming: GameRoom): GameRoom {
   const stopVotes = fillMissing(b.stopVotes, a.stopVotes);
   if (stopVotes === b.stopVotes) return incoming;
   return { ...incoming, adedanha: { ...b, stopVotes } };
+}
+
+function mergeFaixa(local: GameRoom, incoming: GameRoom): GameRoom {
+  const a = local.naSuaFaixa;
+  const b = incoming.naSuaFaixa;
+  if (!a || !b || a.id !== b.id) return incoming;
+  if (b.phase === 'REVEAL') return incoming;
+  if (a.phase === 'REVEAL' || b.phase === 'ANSWER') {
+    return a.phase === 'ANSWER' ? incoming : { ...incoming, naSuaFaixa: a };
+  }
+  const guesses = fillMissing(b.guesses, a.guesses);
+  return guesses === b.guesses ? incoming : { ...incoming, naSuaFaixa: { ...b, guesses: guesses || {} } };
 }

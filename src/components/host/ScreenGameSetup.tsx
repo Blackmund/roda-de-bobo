@@ -271,6 +271,8 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
         return 'QUEM SOU EU';
       case 'com-terra':
         return 'COM TERRA';
+      case 'na-sua-faixa':
+        return 'NA SUA FAIXA';
       case 'adedanha':
         return 'ADEDANHA';
       default:
@@ -287,6 +289,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
     room.activeGame === 'estadios' ||
     room.activeGame === 'pontinhos' ||
     room.activeGame === 'adedanha' ||
+    room.activeGame === 'na-sua-faixa' ||
     room.activeGame === 'com-terra' ||
     room.activeGame === 'perguntas-e-verdades';
 

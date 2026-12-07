@@ -408,7 +408,18 @@ const Adedanha = () => (
   </Svg>
 );
 
+const NaSuaFaixa = () => (
+  <Svg label="Na Sua Faixa">
+    <text x="160" y="83" textAnchor="middle" fontFamily={ANTON} fontSize="54" fill={CREAM}>NA SUA</text>
+    <text x="160" y="139" textAnchor="middle" fontFamily={ANTON} fontSize="64" fill={TEAL}>FAIXA</text>
+    {Array.from({ length: 7 }, (_, i) => (
+      <rect key={i} x={42 + 35 * i} y="157" width="27" height="22" rx="4" fill={i === 4 ? '#E2AE4A' : CREAM} />
+    ))}
+  </Svg>
+);
+
 const VIGNETTES: Partial<Record<GameId, React.FC>> = {
+  'na-sua-faixa': NaSuaFaixa,
   limite: Limite,
   duvido: Duvido,
   proibido: Proibido,

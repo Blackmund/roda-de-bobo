@@ -6,6 +6,7 @@ import { buildStartedRoundUpdater } from '../app/buildStartedRoundUpdater.ts';
 import { buildNextRoundUpdater } from '../app/buildNextRoundUpdater.ts';
 import { computeRoundTeamPoints } from '../utils/roundPoints.ts';
 import { ALL_ADAPTERS } from '../ai/registry.ts';
+import { revealFaixa } from '../utils/naSuaFaixaEngine.ts';
 import { newBotPlayer, type BotLevel } from '../ai/bots.ts';
 import { applyMimicaOutcome, finishMimicaRound } from '../utils/mimicaEngine.ts';
 import { applyMegaOutcome, finishMegaRound } from '../utils/megaResenhaEngine.ts';
@@ -36,6 +37,13 @@ function makeRoom(n: number, teamCount: 2 | 3 | 4): GameRoom {
 /** um passo do diretor (TV); devolve true quando a rodada acabou */
 function hostStep(room: GameRoom): { room: GameRoom; done: boolean } {
   switch (room.activeGame) {
+    case 'na-sua-faixa': {
+      const round = room.naSuaFaixa!;
+      if (round.phase === 'REVEAL') return { room, done: true };
+      return Object.keys(round.guesses).length === round.playerIds.length - 1
+        ? { room: { ...room, naSuaFaixa: revealFaixa(round) }, done: false }
+        : { room, done: false };
+    }
     case 'mimica': {
       const m = room.mimica!;
       if (m.phase === 'READY') return { room: { ...room, mimica: { ...m, phase: 'PLAYING' } }, done: false };
@@ -177,6 +185,7 @@ export async function simulate(gameId: GameId, n: number, teamCount: 2 | 3 | 4 =
 
 function roleOf(r: GameRoom): string {
   switch (r.activeGame) {
+    case 'na-sua-faixa': return r.naSuaFaixa!.subjectId;
     case 'mimica': return `${r.mimica!.mimeTeam}:${r.mimica!.mimePlayerId}>${r.mimica!.guesserPlayerId}`;
     case 'mega-resenha': return `${r.megaResenha!.team}:${r.megaResenha!.giverPlayerId}>${r.megaResenha!.guesserPlayerId}`;
     case 'como-eu-pinto': return `${r.comoEuPinto!.drawTeam}:${r.comoEuPinto!.drawerPlayerId}>${r.comoEuPinto!.guesserPlayerId}`;

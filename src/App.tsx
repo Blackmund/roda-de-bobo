@@ -480,6 +480,7 @@ export default function App() {
 
   const handleNextRound = () => {
     if (pendingRoundAdvance.current || isLoadingRound) return;
+    if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa?.phase !== 'REVEAL') return;
     sounds.playPowerup();
     // REG-01: no Duvido do programa a partida acaba quando uma equipe chega a 5 temas (decidido aqui, fora do
     // updater, para também impedir o disparo da próxima rodada logo abaixo).
@@ -531,6 +532,7 @@ export default function App() {
     comoEuPinto: undefined,
     comTerra: undefined,
     adedanha: undefined,
+    naSuaFaixa: undefined,
     roundSource: undefined,
     teams: {
       ...prev.teams,
@@ -729,7 +731,8 @@ export default function App() {
       'pontinhos',
       'como-eu-pinto',
       'com-terra',
-      'adedanha'
+      'adedanha',
+      'na-sua-faixa'
     ];
     const randomChoice = allGames[Math.floor(Math.random() * allGames.length)];
     selectGame(randomChoice);

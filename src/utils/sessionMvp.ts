@@ -23,6 +23,8 @@ export function accumulateRoundPlayerScores(room: GameRoom): Player[] {
     Object.entries(room.comTerra.pointsAwarded || {}).forEach(([pid, pts]) => {
       deltas[pid] = (deltas[pid] || 0) + pts;
     });
+  } else if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
+    Object.assign(deltas, room.naSuaFaixa.pointsAwarded);
   } else if (room.activeGame === 'adedanha' && room.adedanha) {
     Object.entries(room.adedanha.pointsAwarded || {}).forEach(([pid, pts]) => {
       deltas[pid] = (deltas[pid] || 0) + pts;

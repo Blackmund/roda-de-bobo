@@ -74,6 +74,9 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
     if (room.activeGame === 'adedanha' && room.adedanha) {
       return `Letra ${room.adedanha.letter || '?'} · Preencha as categorias!`;
     }
+    if (room.activeGame === 'na-sua-faixa') {
+      return '';
+    }
     if (room.activeGame === 'estadios') {
       return 'Que lugar é esse? Envie seu palpite pelas pistas na TV.';
     }
@@ -324,7 +327,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
                 </button>
               )}
 
-            {onLeaderNextRound && (
+            {onLeaderNextRound && (room.activeGame !== 'na-sua-faixa' || room.naSuaFaixa?.phase === 'REVEAL') && (
               <button
                 type="button"
                 data-testid="leader-next-round-btn"
