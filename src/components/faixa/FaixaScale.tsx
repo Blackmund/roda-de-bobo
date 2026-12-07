@@ -1,36 +1,66 @@
 import type { FaixaFace } from '../../data/naSuaFaixaBank';
 import { faixaPercent, faixaWidth } from '../../utils/naSuaFaixaEngine';
 import type { FaixaGuess } from '../../utils/naSuaFaixaEngine';
+import { RdbLogo } from '../rdb/RdbLogo';
+import './faixa.css';
 
-const COLORS = ['#54a5f5', '#ef527d', '#eac24f', '#96d752', '#b073df', '#ecabc9', '#f28b43', '#41cbbd'];
+const PLAYER_COLORS = ['#5597ff', '#ff3b73', '#ffdc32', '#b5e044', '#c675ed', '#ffb5d6', '#ffa036', '#42d9cc'];
+const RULER_COLORS = ['#ed851c', '#f3c725', '#a8c74b', '#359aa0', '#8468b3', '#dc529e'];
+const RULER_TICKS = Array.from({ length: 50 }, (_, index) => (index + 0.5) * 2)
+  .filter((position) => ![9, 11, 29, 31, 49, 51, 69, 71, 89, 91].includes(position));
 
-export const faixaColor = (ids: string[], id: string) => COLORS[Math.max(0, ids.indexOf(id)) % COLORS.length];
+function rulerTick(position: number) {
+  const segment = Math.floor(position / 20);
+  const mix = (position % 20) * 5;
+  return {
+    left: position + '%',
+    backgroundColor: `color-mix(in srgb, ${RULER_COLORS[segment]}, ${RULER_COLORS[segment + 1]} ${mix}%)`,
+  };
+}
 
-export function FaixaTrack({ guess, color, hit }: { guess?: FaixaGuess; color: string; hit?: boolean }) {
+export const faixaColor = (ids: string[], id: string) => PLAYER_COLORS[Math.max(0, ids.indexOf(id)) % PLAYER_COLORS.length];
+
+export function FaixaTrack({ guess, color, hit, preview }: {
+  guess?: FaixaGuess;
+  color: string;
+  hit?: boolean;
+  preview?: boolean;
+}) {
   return (
-    <div className="relative h-5 rounded-sm border border-white/15 bg-[#0c1420]">
-      {guess && <span className={'absolute inset-y-0 rounded-sm ' + (hit ? 'ring-2 ring-white z-[1]' : '')}
-        style={{ left: faixaPercent(guess.start) + '%', width: faixaPercent(faixaWidth(guess.value)) + '%',
-          backgroundColor: color }} />}
+    <div className="faixa-track" aria-hidden="true">
+      {guess && <span className="faixa-bar" data-hit={hit} data-preview={preview}
+        style={{
+          left: faixaPercent(guess.start) + '%',
+          width: faixaPercent(faixaWidth(guess.value)) + '%',
+          backgroundColor: color,
+        }} />}
     </div>
   );
 }
 
 export function FaixaScale({ face }: { face: FaixaFace }) {
   return (
-    <div className="rounded-sm border border-slate-200 bg-[#f5f2eb] text-[#182433]">
-      <div aria-hidden="true" className="h-3 border-b border-slate-400"
-        style={{ backgroundImage: 'repeating-linear-gradient(to right, #687a8a 0 1px, transparent 1px 5%)' }} />
-      <ol aria-label="Respostas da carta" className="grid grid-cols-5 gap-1.5 px-1.5 pb-2 text-center text-[10px] font-bold leading-tight md:px-2 md:text-xs">
-        {face.respostas.map((text) => <li key={text} className="min-w-0 break-words">
-          <span aria-hidden="true" className="mx-auto mb-1 block h-2 w-px bg-slate-600" />{text}
-        </li>)}
+    <div className="faixa-card">
+      <div className="faixa-ticks" aria-hidden="true">
+        {RULER_TICKS.map((position) => <span key={position} style={rulerTick(position)} />)}
+        {face.respostas.map((_, index) => <span key={index} className="faixa-tick-major"
+          style={rulerTick(10 + index * 20)} />)}
+      </div>
+      <ol aria-label="Respostas da carta" className="faixa-answers">
+        {face.respostas.map((answer, index) => <li key={index}>{answer}</li>)}
       </ol>
+      <div className="faixa-card-footer">
+        <span>{face.pergunta}</span>
+        <RdbLogo variant="inline" className="faixa-card-logo" />
+      </div>
     </div>
   );
 }
 
 export function FaixaLine({ value }: { value: number }) {
-  return <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_6px_#fff]"
-    style={{ left: faixaPercent(value) + '%' }} />;
+  return (
+    <div aria-hidden="true" className="faixa-line" style={{ left: faixaPercent(value) + '%' }}>
+      <span className="faixa-line-handle" />
+    </div>
+  );
 }

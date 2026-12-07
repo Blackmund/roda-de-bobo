@@ -26,6 +26,7 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
   const face = faixaFace(round);
   const revealed = phase === 'REVEAL';
   const players = round.playerIds.flatMap((id) => room.players.filter((p) => p.id === id));
+  const bettors = round.playerIds.filter((id) => id !== subjectId);
   const subject = players.find((p) => p.id === subjectId);
   const current = players.find((p) => p.id === faixaTurn(round));
   const localPlayer = handoff?.round === round.id && players.find((p) => p.id === handoff.player);
@@ -35,75 +36,77 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
   const hasHit = Object.values(round.pointsAwarded).some((points) => points > 0);
 
   return (
-    <main data-testid="faixa-tv" data-phase={phase} className="h-full overflow-auto border border-slate-600 bg-[#172432] text-[#f5f2eb]">
-      <div className="mx-auto max-w-7xl px-4 py-4 md:px-7">
-        <header className="flex items-center justify-between gap-4 border-b border-slate-500/60 pb-3">
-          <h1 className="font-anton text-2xl uppercase tracking-wide text-amber-200">Na Sua Faixa</h1>
-          <span className="font-mono text-sm">Rodada {room.roundNumber} · Meta {FAIXA_TARGET} pts</span>
-        </header>
+    <main data-testid="faixa-tv" data-phase={phase} className="faixa-tv">
+      <div className="faixa-tv-layout">
+        <section className="faixa-tv-copy">
+          <header className="faixa-tv-meta">
+            <h1 className="font-anton uppercase tracking-wide text-amber-200">Na Sua Faixa</h1>
+            <span className="font-mono text-xs text-slate-300">Rodada {room.roundNumber} · Meta {FAIXA_TARGET} pts</span>
+          </header>
+          <p className="font-mono text-sm font-bold text-teal-200">{subject?.name ?? 'Jogador da vez'} na mira</p>
+          <h2 className="faixa-tv-question font-anton">{face?.pergunta ?? 'Escolha uma das faces da carta'}</h2>
+          <ul aria-label="Placar" className="faixa-score">
+            {players.map((p) => {
+              const points = round.pointsAwarded[p.id] ?? 0;
+              return (
+                <li key={p.id}>
+                  <span className="faixa-player-dot" style={{ backgroundColor: faixaColor(round.playerIds, p.id) }} />
+                  <strong className="truncate">{p.name}</strong>
+                  {p.id === current?.id && <span className="text-xs text-teal-200">Na vez</span>}
+                  <span className="ml-auto whitespace-nowrap font-mono text-amber-200">
+                    {revealed && round.guesses[p.id] && `+${points} · `}{(p.score || 0) + points} pts
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p role="status" className="mt-4 text-sm text-slate-200">
+            {phase === 'CARD' && 'Aguardando a escolha do lado da carta.'}
+            {phase === 'ANSWER' && 'Leia as cinco respostas em voz alta e marque a linha em segredo.'}
+            {phase === 'GUESS' && `${Object.keys(round.guesses).length}/${bettors.length} barras colocadas`}
+            {phase === 'COVERED' && 'Todas as barras foram colocadas.'}
+            {phase === 'UNCOVER' && 'Aguardando a linha do aparelho que a marcou.'}
+            {revealed && (round.answer === undefined ? 'Rodada anulada.' :
+              hasHit ? 'As barras destacadas cruzaram a linha.' : 'Nenhuma barra cruzou a linha.')}
+          </p>
+          {canPlayLocal && <button type="button" className="rdb-btn rdb-btn--cream mt-4"
+            onClick={() => setHandoff({ round: round.id, player: current.id })}>Jogar como {current.name}</button>}
+        </section>
 
-        <div className="grid gap-6 py-5 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
-          <section>
-            <p className="font-mono text-sm font-bold text-teal-200">{subject?.name ?? 'Jogador da vez'} na mira</p>
-            <h2 className="my-4 font-anton text-4xl leading-tight lg:text-6xl">{face?.pergunta ?? 'Escolha uma das faces da carta'}</h2>
-            <p role="status" className="text-sm text-slate-200">
-              {phase === 'CARD' && 'Aguardando a escolha do lado da carta.'}
-              {phase === 'ANSWER' && 'Leia as cinco respostas em voz alta e marque a linha em segredo.'}
-              {phase === 'GUESS' && `Vez de ${current?.name ?? 'apostar'} · ${Object.keys(round.guesses).length}/${round.playerIds.length - 1} barras colocadas`}
-              {phase === 'COVERED' && 'Todas as barras foram colocadas.'}
-              {phase === 'UNCOVER' && 'Aguardando a linha do aparelho que a marcou.'}
-              {revealed && (round.answer === undefined ? 'Rodada anulada.' :
-                hasHit ? 'As barras destacadas cruzaram a linha.' : 'Nenhuma barra cruzou a linha.')}
-            </p>
-            {canPlayLocal && <button type="button" className="rdb-btn rdb-btn--cream mt-4"
-              onClick={() => setHandoff({ round: round.id, player: current.id })}>Jogar como {current.name}</button>}
-          </section>
-
-          <section aria-label="Barras e régua">
-            <div className="relative">
-              <ul className="space-y-2">
-                {players.map((p) => {
-                  const color = faixaColor(round.playerIds, p.id);
-                  const points = round.pointsAwarded[p.id] ?? 0;
-                  const guess = round.guesses[p.id];
-                  return (
-                    <li key={p.id}>
-                      <div className="mb-1 flex items-center gap-2 text-xs">
-                        <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} />
-                        <strong className="truncate" style={{ color }}>{p.name}</strong>
-                        {p.id === current?.id && phase === 'GUESS' && <span className="text-teal-200">Na vez</span>}
-                        <span className="ml-auto font-mono text-amber-200">
-                          {revealed && guess && `+${points} · `}{(p.score || 0) + points} pts
-                        </span>
-                      </div>
-                      <FaixaTrack guess={guess} color={color} hit={revealed && points > 0} />
-                    </li>
-                  );
-                })}
+        <section aria-label="Barras e régua" className="faixa-tv-board">
+          <div className="faixa-device" key={round.id}>
+            <div className="faixa-mechanism">
+              <ul aria-label="Trilhos de aposta" className="faixa-tracks">
+                {bettors.map((id) => (
+                  <li key={id} aria-label={players.find((p) => p.id === id)?.name}>
+                    <FaixaTrack guess={round.guesses[id]} color={faixaColor(round.playerIds, id)}
+                      hit={revealed && round.answer !== undefined ? (round.pointsAwarded[id] ?? 0) > 0 : undefined} />
+                  </li>
+                ))}
               </ul>
-              {!revealed && <div data-testid="faixa-cover"
-                className="mt-3 grid h-10 place-items-center rounded border border-slate-500/60 bg-[#08111e] font-mono text-xs uppercase tracking-wider text-slate-300">
-                {phase === 'CARD' || phase === 'ANSWER' ? 'Linha secreta' : 'Tela fechada'}
-              </div>}
+              <div className="faixa-screen-slot">
+                <div data-testid="faixa-cover" className="faixa-cover" data-open={revealed}
+                  aria-hidden={revealed} role="img" aria-label="Tela fechada" />
+              </div>
               {revealed && round.answer !== undefined && <FaixaLine value={round.answer} />}
             </div>
-            {face && <div className="mt-3"><FaixaScale face={face} /></div>}
-          </section>
-        </div>
+            <div className="faixa-card-holder">{face && <FaixaScale face={face} />}</div>
+          </div>
 
-        <footer className="flex flex-wrap justify-end gap-3">
-          {revealed ? <button type="button" className="rdb-btn rdb-btn--amber" onClick={onNextRound}>
-            {endsMatch ? 'Ver resultado final' : 'Próxima rodada'}
-          </button> : <>
-            <button type="button" className="rdb-btn rdb-btn--cream" onClick={() => {
-              if (window.confirm('Anular esta rodada? As barras colocadas não vão pontuar.')) {
-                onUpdateRoom((prev) => updateFaixa(prev, round.id, cancelFaixaRound));
-              }
-            }}>Anular rodada</button>
-            {phase === 'COVERED' && <button type="button" className="rdb-btn rdb-btn--amber"
-              onClick={() => onUpdateRoom((prev) => updateFaixa(prev, round.id, requestFaixaReveal))}>Revelar linha</button>}
-          </>}
-        </footer>
+          <footer className="faixa-tv-actions">
+            {revealed ? <button type="button" className="rdb-btn rdb-btn--amber" onClick={onNextRound}>
+              {endsMatch ? 'Ver resultado final' : 'Próxima rodada'}
+            </button> : <>
+              <button type="button" className="faixa-cancel" onClick={() => {
+                if (window.confirm('Anular esta rodada? As barras colocadas não vão pontuar.')) {
+                  onUpdateRoom((prev) => updateFaixa(prev, round.id, cancelFaixaRound));
+                }
+              }}>Anular rodada</button>
+              {phase === 'COVERED' && <button type="button" className="rdb-btn rdb-btn--amber"
+                onClick={() => onUpdateRoom((prev) => updateFaixa(prev, round.id, requestFaixaReveal))}>Revelar linha</button>}
+            </>}
+          </footer>
+        </section>
         {localPlayer && !revealed && (
           <section role="dialog" aria-modal="true" aria-label={`Vez de ${localPlayer.name}`}
             className="absolute inset-0 z-20 overflow-auto bg-[#0b1621]">

@@ -41,20 +41,16 @@ export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
   const apply = (fn: Parameters<typeof updateFaixa>[2]) => onUpdateRoom((prev) => updateFaixa(prev, round.id, fn));
 
   return (
-    <main data-testid="faixa-mobile" className="bg-[#172432] text-[#f5f2eb]">
+    <main data-testid="faixa-mobile" className="faixa-mobile bg-[#172432] text-[#f5f2eb]">
       <div className="mx-auto max-w-md space-y-4 p-4">
         <header className="flex items-center justify-between gap-2 border-b border-slate-500 pb-3">
           <h1 className="font-anton text-2xl uppercase text-amber-200">Na Sua Faixa</h1>
           <span className="font-mono text-xs">Rodada {room.roundNumber} · Meta {FAIXA_TARGET}</span>
         </header>
-        <section>
-          <p className="font-bold text-teal-200">{isSubject ? 'Você está na mira' : `${subject} na mira`}</p>
-          {face && <h2 className="my-2 font-anton text-3xl">{face.pergunta}</h2>}
-        </section>
+        <p className="font-bold text-teal-200">{isSubject ? 'Você está na mira' : `${subject} na mira`}</p>
         {phase === 'CARD' && isSubject && <fieldset className="grid gap-2">
           <legend className="mb-2 font-bold">Qual lado você quer jogar?</legend>
           {round.card.faces.map((side, i) => <div key={side.pergunta} className="space-y-2 border border-slate-500 p-2">
-            <p className="font-bold">{side.pergunta}</p>
             <FaixaScale face={side} />
             <button type="button" className="rdb-btn rdb-btn--cream min-h-11 w-full"
               onClick={() => apply((s) => chooseFaixaSide(s, player.id, i))}>Jogar lado {i === 0 ? 'A' : 'B'}</button>
@@ -69,25 +65,36 @@ export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
           </div>
         </fieldset>}
 
-        {face && <div className="space-y-2">
-          <div className="relative space-y-2">
-            {Object.entries(round.guesses).map(([id, guess]) => <div key={id}>
-              <p className="mb-0.5 text-xs font-bold" style={{ color: faixaColor(round.playerIds, id) }}>
-                {room.players.find((p) => p.id === id)?.name} · {guess.value} {guess.value === 1 ? 'ponto' : 'pontos'}
-              </p>
-              <FaixaTrack guess={guess} color={faixaColor(round.playerIds, id)} hit={(round.pointsAwarded[id] ?? 0) > 0} />
-            </div>)}
-            {isGuess && <FaixaTrack guess={{ start, value }} color={color} />}
-            {isAnswer && <FaixaTrack color={color} />}
+        {face && <div className="faixa-device faixa-mobile-device">
+          <div className="faixa-mechanism">
+            <div className="faixa-tracks">
+              {isAnswer && round.playerIds.filter((id) => id !== round.subjectId).map((id) => (
+                <FaixaTrack key={id} color={faixaColor(round.playerIds, id)} />
+              ))}
+              {Object.entries(round.guesses).map(([id, guess]) => <div key={id}>
+                <p className="mb-1 text-xs font-bold" style={{ color: faixaColor(round.playerIds, id) }}>
+                  {room.players.find((p) => p.id === id)?.name} · {guess.value} {guess.value === 1 ? 'ponto' : 'pontos'}
+                </p>
+                <FaixaTrack guess={guess} color={faixaColor(round.playerIds, id)}
+                  hit={phase === 'REVEAL' && round.answer !== undefined ? (round.pointsAwarded[id] ?? 0) > 0 : undefined} />
+              </div>)}
+            </div>
+            {isGuess && <div className="faixa-mobile-slider">
+              <FaixaTrack guess={{ start, value }} color={color} preview />
+              <input type="range" aria-label="Posição da barra"
+                min={width / 2} max={FAIXA_LENGTH - width / 2} step={1} value={start + width / 2}
+                style={{ width: `${(1 - width / FAIXA_LENGTH) * 100}%` }}
+                onChange={(e) => setCenter(Number(e.currentTarget.value))} />
+            </div>}
+            {isAnswer && <div className="faixa-mobile-slider faixa-mobile-slider--line">
+              <input type="range" aria-label="Posição da linha"
+                min={0} max={FAIXA_LENGTH} step={1} value={line}
+                onChange={(e) => setLine(Number(e.currentTarget.value))} />
+            </div>}
             {isAnswer && <FaixaLine value={line} />}
             {phase === 'REVEAL' && round.answer !== undefined && <FaixaLine value={round.answer} />}
           </div>
-          {(isAnswer || isGuess) && <input type="range" className="h-11 w-full cursor-pointer accent-amber-200"
-            aria-label={isAnswer ? 'Posição da linha' : 'Posição da barra'}
-            min={isAnswer ? 0 : width / 2} max={isAnswer ? FAIXA_LENGTH : FAIXA_LENGTH - width / 2} step={1}
-            value={isAnswer ? line : start + width / 2}
-            onChange={(e) => (isAnswer ? setLine : setCenter)(Number(e.currentTarget.value))} />}
-          <FaixaScale face={face} />
+          <div className="faixa-card-holder"><FaixaScale face={face} /></div>
         </div>}
 
         {isAnswer ? <>
@@ -105,7 +112,7 @@ export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
         </p>}
         {canDirect && phase === 'COVERED' && <button type="button" className="rdb-btn rdb-btn--amber"
           onClick={() => apply(requestFaixaReveal)}>Revelar linha</button>}
-        {canDirect && phase !== 'REVEAL' && <button type="button" className="rdb-btn rdb-btn--cream"
+        {canDirect && phase !== 'REVEAL' && <button type="button" className="faixa-cancel"
           onClick={() => { if (window.confirm('Anular esta rodada?')) apply(cancelFaixaRound); }}>Anular rodada</button>}
       </div>
     </main>
