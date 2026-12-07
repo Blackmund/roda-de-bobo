@@ -84,8 +84,8 @@ export const TUTORIAL_EXAMPLES: Record<GameId, TutorialExample> = {
     detalhe: 'Cada um recebe um grande momento colado na testa (todos veem menos você) e descobre qual é com perguntas de sim ou não.'
   },
   'na-sua-faixa': {
-    texto: 'Quanto você gosta de receber visitas sem aviso? De 1 (prefiro combinar) a 7 (a porta está aberta).',
-    detalhe: 'Se a resposta for 5, a faixa de 3 a 5 rende 2 pontos. Cravar 5 rende 4 pontos.'
+    texto: 'Como você reage a uma visita sem aviso? As cinco respostas vão de sugerir outro dia a pensar no jantar.',
+    detalhe: 'Uma barra curta que cruzar a linha rende 3 pontos. A barra longa cobre mais da régua e vale 1 ponto.'
   },
   adedanha: {
     texto: 'Letra P: Nome Paula, Animal Pato, Cor Preto, Fruta Pera',

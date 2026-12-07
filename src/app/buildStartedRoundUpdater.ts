@@ -569,10 +569,8 @@ export const buildStartedRoundUpdater = ({
             teamCount: effectiveTeamCount
           },
           teamCount: effectiveTeamCount,
-          timerConfig: effectiveTimer,
-          maxRounds: faixaState && faixaState.playerIds.length
-            ? Math.ceil(effectiveMaxRounds / faixaState.playerIds.length) * faixaState.playerIds.length
-            : effectiveMaxRounds,
+          timerConfig: faixaState ? 0 : effectiveTimer,
+          maxRounds: effectiveMaxRounds,
           roundLog: prev.roundNumber === 1 ? [] : prev.roundLog || [],
           matchExtras: prev.roundNumber === 1 ? {} : prev.matchExtras || {},
           baseMaxRounds: prev.roundNumber === 1 ? effectiveMaxRounds : prev.baseMaxRounds ?? effectiveMaxRounds,

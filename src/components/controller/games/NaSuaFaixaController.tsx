@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameRoom, Player } from '../../../types/game';
-import { answerFaixa, FAIXA_POINTS, faixaWidth, guessFaixa, revealFaixa, updateFaixa, validFaixaGuess } from '../../../utils/naSuaFaixaEngine';
+import {
+  cancelFaixaRound, chooseFaixaSide, FAIXA_LENGTH, FAIXA_POINTS, FAIXA_TARGET, faixaFace, faixaTurn,
+  faixaWidth, guessFaixa, requestFaixaReveal, updateFaixa
+} from '../../../utils/naSuaFaixaEngine';
 import type { FaixaPoints } from '../../../utils/naSuaFaixaEngine';
-import { FaixaScale } from '../../faixa/FaixaScale';
+import { revealSavedFaixaLine, saveFaixaLine } from '../../../utils/naSuaFaixaSecret';
+import { faixaColor, FaixaLine, FaixaScale, FaixaTrack } from '../../faixa/FaixaScale';
 
 export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
   room: GameRoom;
@@ -10,70 +14,99 @@ export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
 }) {
   const [value, setValue] = useState<FaixaPoints>(2);
-  const [start, setStart] = useState<number>();
+  const [line, setLine] = useState(500);
+  const [center, setCenter] = useState(500);
   const round = room.naSuaFaixa;
+  const roundId = round?.id;
+  const phase = round?.phase;
+  const isSubject = player.id === round?.subjectId;
+
+  useEffect(() => {
+    if (isSubject && phase === 'UNCOVER' && roundId) {
+      onUpdateRoom((prev) => updateFaixa(prev, roundId, (s) => revealSavedFaixaLine(s, player.id)));
+    }
+  }, [isSubject, player.id, phase, roundId, onUpdateRoom]);
+
   if (!round || round.usedCards.length !== room.roundNumber) return null;
-  const isSubject = player.id === round.subjectId;
-  const reveal = round.phase === 'REVEAL';
-  const isAnswer = isSubject && round.phase === 'ANSWER';
-  const isGuess = !isSubject && round.phase === 'GUESS' && !round.guesses[player.id] && round.playerIds.includes(player.id);
+  const face = faixaFace(round);
+  const color = faixaColor(round.playerIds, player.id);
+  const current = room.players.find((p) => p.id === faixaTurn(round));
   const subject = room.players.find((p) => p.id === round.subjectId)?.name ?? 'Jogador da vez';
-  const width = isGuess ? faixaWidth(value) : 1;
-  const submission = round.guesses[player.id];
+  const isAnswer = isSubject && phase === 'ANSWER';
+  const isGuess = phase === 'GUESS' && current?.id === player.id;
+  const width = faixaWidth(value);
+  const start = Math.max(0, Math.min(FAIXA_LENGTH - width, center - width / 2));
   const canDirect = room.connectionMode === 'multi' &&
     (player.isVip || player.isMasterControl || room.players[0]?.id === player.id);
-  const enabled = (n: number) => !isGuess || validFaixaGuess({ start: n, value });
-  const send = () => {
-    if (start === undefined || !enabled(start)) return;
-    onUpdateRoom((prev) => updateFaixa(prev, round.id, (state) => isAnswer
-      ? answerFaixa(state, player.id, start) : guessFaixa(state, player.id, { start, value })));
-  };
+  const apply = (fn: Parameters<typeof updateFaixa>[2]) => onUpdateRoom((prev) => updateFaixa(prev, round.id, fn));
+
   return (
-    <main data-testid="faixa-mobile" className="bg-[#0b1621] text-white">
-      <div className="max-w-md mx-auto p-4 space-y-5">
-        <header className="flex justify-between items-center gap-2 border-b border-slate-600 pb-3">
-          <h1 className="text-2xl uppercase font-anton text-amber-200">Na Sua Faixa</h1>
-          <span className="text-xs font-mono">Rodada {room.roundNumber}/{room.maxRounds}</span>
+    <main data-testid="faixa-mobile" className="bg-[#172432] text-[#f5f2eb]">
+      <div className="mx-auto max-w-md space-y-4 p-4">
+        <header className="flex items-center justify-between gap-2 border-b border-slate-500 pb-3">
+          <h1 className="font-anton text-2xl uppercase text-amber-200">Na Sua Faixa</h1>
+          <span className="font-mono text-xs">Rodada {room.roundNumber} · Meta {FAIXA_TARGET}</span>
         </header>
         <section>
-          <p className="text-teal-200 font-bold">{isSubject ? 'Você está na mira' : `${subject} na mira`}</p>
-          <h2 className="font-anton text-3xl my-2">{round.card.pergunta}</h2>
+          <p className="font-bold text-teal-200">{isSubject ? 'Você está na mira' : `${subject} na mira`}</p>
+          {face && <h2 className="my-2 font-anton text-3xl">{face.pergunta}</h2>}
         </section>
-
+        {phase === 'CARD' && isSubject && <fieldset className="grid gap-2">
+          <legend className="mb-2 font-bold">Qual lado você quer jogar?</legend>
+          {round.card.faces.map((side, i) => <div key={side.pergunta} className="space-y-2 border border-slate-500 p-2">
+            <p className="font-bold">{side.pergunta}</p>
+            <FaixaScale face={side} />
+            <button type="button" className="rdb-btn rdb-btn--cream min-h-11 w-full"
+              onClick={() => apply((s) => chooseFaixaSide(s, player.id, i))}>Jogar lado {i === 0 ? 'A' : 'B'}</button>
+          </div>)}
+        </fieldset>}
         {isGuess && <fieldset>
-          <legend className="font-bold mb-2">Escolha quanto vale o palpite</legend>
+          <legend className="mb-2 font-bold">Escolha o tamanho da barra</legend>
           <div className="grid grid-cols-3 gap-2">
             {FAIXA_POINTS.map((points) => <button key={points} type="button" aria-pressed={value === points}
-              className={'p-2 border text-sm font-bold ' + (value === points ? 'border-teal-200 bg-teal-200 text-slate-950' : 'border-slate-500')}
-              onClick={() => { setValue(points); setStart(undefined); }}>
-              {points} {points === 1 ? 'ponto' : 'pontos'}<br />{faixaWidth(points)} {points === 4 ? 'posição' : 'posições'}
-            </button>)}
+              className={'min-h-11 border px-1 text-sm font-bold ' + (value === points ? 'border-amber-200 bg-amber-200 text-slate-950' : 'border-slate-400')}
+              onClick={() => setValue(points)}>{points} {points === 1 ? 'ponto' : 'pontos'}</button>)}
           </div>
         </fieldset>}
 
-        {(isAnswer || isGuess || reveal) && <div className="space-y-2">
-          {!reveal && <p className="font-bold">{isAnswer ? 'Escolha sua posição em segredo' : 'Toque no início da sua faixa'}</p>}
-          <FaixaScale card={round.card}
-            marked={(n) => reveal ? round.answer === n : start !== undefined && n >= start && n < start + width}
-            onPick={reveal ? undefined : setStart} enabled={enabled} />
+        {face && <div className="space-y-2">
+          <div className="relative space-y-2">
+            {Object.entries(round.guesses).map(([id, guess]) => <div key={id}>
+              <p className="mb-0.5 text-xs font-bold" style={{ color: faixaColor(round.playerIds, id) }}>
+                {room.players.find((p) => p.id === id)?.name} · {guess.value} {guess.value === 1 ? 'ponto' : 'pontos'}
+              </p>
+              <FaixaTrack guess={guess} color={faixaColor(round.playerIds, id)} hit={(round.pointsAwarded[id] ?? 0) > 0} />
+            </div>)}
+            {isGuess && <FaixaTrack guess={{ start, value }} color={color} />}
+            {isAnswer && <FaixaTrack color={color} />}
+            {isAnswer && <FaixaLine value={line} />}
+            {phase === 'REVEAL' && round.answer !== undefined && <FaixaLine value={round.answer} />}
+          </div>
+          {(isAnswer || isGuess) && <input type="range" className="h-11 w-full cursor-pointer accent-amber-200"
+            aria-label={isAnswer ? 'Posição da linha' : 'Posição da barra'}
+            min={isAnswer ? 0 : width / 2} max={isAnswer ? FAIXA_LENGTH : FAIXA_LENGTH - width / 2} step={1}
+            value={isAnswer ? line : start + width / 2}
+            onChange={(e) => (isAnswer ? setLine : setCenter)(Number(e.currentTarget.value))} />}
+          <FaixaScale face={face} />
         </div>}
 
-        {(isAnswer || isGuess) ? (
-          <button type="button" disabled={start === undefined} onClick={send} className="rdb-btn rdb-btn--amber w-full min-h-12 disabled:opacity-35">
-            {isAnswer ? 'Confirmar resposta' : 'Confirmar palpite'}
-          </button>
-        ) : <p role="status" className="p-4 border border-slate-600 bg-slate-950/50">
-          {reveal
-            ? round.answer === undefined ? 'Rodada pulada.' : `Resposta: ${round.answer} · Você ganhou ${round.pointsAwarded[player.id] ?? 0} pontos.`
-            : isSubject ? 'Resposta guardada. Aguarde a revelação.'
-            : submission ? `Faixa guardada: ${submission.start}–${submission.start + faixaWidth(submission.value) - 1}. Aguarde a revelação.`
-            : 'Aguardando a resposta secreta.'}
+        {isAnswer ? <>
+          <p className="text-sm">Leia a pergunta e as cinco respostas em voz alta. Depois deslize sua linha em segredo.</p>
+          <button type="button" className="rdb-btn rdb-btn--amber min-h-12 w-full"
+            onClick={() => apply((s) => saveFaixaLine(s, player.id, line))}>Cobrir linha</button>
+        </> : isGuess ? <button type="button" className="rdb-btn rdb-btn--amber min-h-12 w-full"
+          onClick={() => apply((s) => guessFaixa(s, player.id, { start, value }))}>Colocar barra</button>
+        : (!isSubject || phase !== 'CARD') && <p role="status" className="border border-slate-500 p-3 text-sm">
+          {phase === 'REVEAL'
+            ? round.answer === undefined ? 'Rodada anulada.' : `Você ganhou ${round.pointsAwarded[player.id] ?? 0} pontos.`
+            : phase === 'GUESS' ? `Vez de ${current?.name ?? 'apostar'}.`
+            : phase === 'COVERED' || phase === 'UNCOVER' ? 'Barras colocadas. Aguarde a revelação.'
+            : 'Aguarde a escolha de quem está na mira.'}
         </p>}
-        {canDirect && !reveal && <button type="button" className="rdb-btn rdb-btn--amber" onClick={() => {
-          const allGuessed = Object.keys(round.guesses).length === round.playerIds.length - 1;
-          if (!allGuessed && !window.confirm('Encerrar a rodada sem esperar quem ainda não enviou?')) return;
-          onUpdateRoom((prev) => updateFaixa(prev, round.id, revealFaixa));
-        }}>{round.phase === 'ANSWER' ? 'Pular rodada' : 'Revelar resposta'}</button>}
+        {canDirect && phase === 'COVERED' && <button type="button" className="rdb-btn rdb-btn--amber"
+          onClick={() => apply(requestFaixaReveal)}>Revelar linha</button>}
+        {canDirect && phase !== 'REVEAL' && <button type="button" className="rdb-btn rdb-btn--cream"
+          onClick={() => { if (window.confirm('Anular esta rodada?')) apply(cancelFaixaRound); }}>Anular rodada</button>}
       </div>
     </main>
   );

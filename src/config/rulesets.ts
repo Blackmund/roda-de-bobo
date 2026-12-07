@@ -74,10 +74,9 @@ const SHOW_PRESETS: Partial<Record<GameId, RulesetPreset>> = {
     ]
   },
   'na-sua-faixa': {
-    rounds: 8,
     timer: 0,
     config: {},
-    notes: ['Resposta secreta de 1 a 7', 'Faixas de 5, 3 e 1 posições valem 1, 2 e 4 pontos', 'O total de rodadas fecha um ciclo completo de jogadores']
+    notes: ['Escolha uma face e marque a linha em segredo', 'Barras longa, média e curta valem 1, 2 e 3 pontos', 'Vence quem chega a 12 pontos']
   },
   adedanha: {
     rounds: 5,

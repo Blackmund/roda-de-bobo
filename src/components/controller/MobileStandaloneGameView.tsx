@@ -123,7 +123,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
               {GAME_TITLES[room.activeGame || 'limite']}
             </span>
             <span className="text-[10px] font-mono-code text-cyan-300 font-bold shrink-0">
-              R{room.roundNumber}/{room.maxRounds}
+              R{room.roundNumber}{room.activeGame === 'na-sua-faixa' ? '' : `/${room.maxRounds}`}
             </span>
           </div>
 

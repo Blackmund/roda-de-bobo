@@ -609,7 +609,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {isCT && ctMode === 'arquiteto' ? null : activeGame === 'adedanha' ? (
+          {isFaixa || (isCT && ctMode === 'arquiteto') ? null : activeGame === 'adedanha' ? (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Rodadas</span>
               <div className="rdb-opt-choices rdb-adstep" data-testid="ad-rounds-stepper">

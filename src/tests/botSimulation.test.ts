@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_ADAPTERS, BOT_READY_GAMES } from '../ai/registry';
 import { FAIXA_CARDS } from '../data/naSuaFaixaBank';
-import { answerFaixa, buildFaixaState, guessFaixa, revealFaixa, POSITIONS } from '../utils/naSuaFaixaEngine';
+import { buildFaixaState, chooseFaixaSide, guessFaixa, requestFaixaReveal } from '../utils/naSuaFaixaEngine';
+import { revealSavedFaixaLine, saveFaixaLine } from '../utils/naSuaFaixaSecret';
 import { bpPlacements } from '../ai/adapters2';
 import { DEFAULT_GAME_CUSTOM_CONFIG, type GameId, type GameRoom, type Player } from '../types/game';
 import { CURATED_DUVIDO, CURATED_LIMITE, CURATED_NOTA, CURATED_TEM_OU_NAO_TEM } from '../data/curatedRounds';
@@ -72,10 +73,12 @@ async function match(game: GameId, index: number, level: string, random: boolean
     case 'na-sua-faixa': {
       room.roundNumber = 1;
       room.naSuaFaixa = buildFaixaState(from(FAIXA_CARDS), ids, 1);
-      await step(a, () => ({ ...room, naSuaFaixa: answerFaixa(room.naSuaFaixa!, a.id, sample(POSITIONS)) }));
-      await step(b, () => ({ ...room, naSuaFaixa: guessFaixa(room.naSuaFaixa!, b.id, { start: sample(POSITIONS), value: 4 }) }));
-      const submitted = Object.keys(room.naSuaFaixa.guesses).length === 1;
-      return result(collect(revealFaixa(room.naSuaFaixa).pointsAwarded, ids), submitted);
+      await step(a, () => ({ ...room, naSuaFaixa: chooseFaixaSide(room.naSuaFaixa!, a.id, 0) }));
+      await step(a, () => ({ ...room, naSuaFaixa: saveFaixaLine(room.naSuaFaixa!, a.id, Math.floor(Math.random() * 1001)) }));
+      await step(b, () => ({ ...room, naSuaFaixa: guessFaixa(room.naSuaFaixa!, b.id, { start: Math.floor(Math.random() * 861), value: 3 }) }));
+      room.naSuaFaixa = requestFaixaReveal(room.naSuaFaixa);
+      await step(a, () => ({ ...room, naSuaFaixa: revealSavedFaixaLine(room.naSuaFaixa!, a.id) }));
+      return result(collect(room.naSuaFaixa.pointsAwarded, ids), room.naSuaFaixa.phase === 'REVEAL');
     }
     case 'limite': {
       const roundData = from(CURATED_LIMITE);

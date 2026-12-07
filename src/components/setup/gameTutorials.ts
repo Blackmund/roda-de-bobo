@@ -773,13 +773,13 @@ export const GAME_TUTORIALS: Record<GameId, GameTutorialDefinition> = {
     welcomeTitle: 'Na Sua Faixa',
     welcomeSubtitle: 'Cada rodada põe um jogador na mira. Quanto você conhece essa pessoa?',
     steps: [
-      { stepNumber: 1, icon: '🤫', headline: 'Escolha em segredo', description: 'Quem está na mira usa o celular para responder de 1 a 7. A TV mostra os extremos da escala.', accentTag: 'Uma pessoa na mira' },
-      { stepNumber: 2, icon: '🎯', headline: 'Marque sua faixa', description: 'Os outros escolhem o valor do palpite e a primeira posição da faixa. Vale arriscar ou cobrir mais opções.', accentTag: '1, 2 ou 4 pontos' },
-      { stepNumber: 3, icon: '🔎', headline: 'Revele a resposta', description: 'O diretor revela a posição e os palpites. A vez muda a cada rodada. O maior placar ao fim vence.', accentTag: 'Todos passam pela mira' }
+      { stepNumber: 1, icon: '🤫', headline: 'Escolha uma face', description: 'Leia a pergunta e as cinco respostas em voz alta. Deslize sua linha sobre a régua e cubra-a.', accentTag: 'Linha secreta' },
+      { stepNumber: 2, icon: '🎯', headline: 'Coloque sua barra', description: 'Um jogador por vez, em sentido horário, coloca uma barra sobre a régua. As barras anteriores ficam visíveis.', accentTag: '1, 2 ou 3 pontos' },
+      { stepNumber: 3, icon: '🔎', headline: 'Descubra a linha', description: 'A linha aparece e as barras que cruzaram pontuam. A vez segue em sentido horário até alguém chegar a 12 pontos.', accentTag: 'Meta de 12 pontos' }
     ],
     proibido: ['REVELAR SUA RESPOSTA ANTES DA HORA'],
     permitido: ['ESCOLHER QUALQUER FAIXA QUE CAIBA NA ESCALA'],
-    scoringSummary: ['Faixas de 5, 3 e 1 posições valem 1, 2 e 4 pontos, respectivamente.', 'Cada palpite que cobre a resposta pontua. Quem respondeu não pontua na rodada.']
+    scoringSummary: ['Barras longa, média e curta valem 1, 2 e 3 pontos, respectivamente.', 'Cada barra que toca a linha pontua. Quem marcou a linha não pontua na rodada.']
   },
   adedanha: {
     gameId: 'adedanha',

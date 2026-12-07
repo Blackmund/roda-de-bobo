@@ -1,4 +1,5 @@
 import type { GameRoom, GameId } from '../types/game';
+import { publicFaixaRoom } from './naSuaFaixaEngine';
 
 export const ROOM_STORAGE_PREFIX = 'rb_room_state_';
 
@@ -129,7 +130,7 @@ export function saveRoomStateToStorage(
   if (!targetStorage) return false;
 
   try {
-    const serialized = JSON.stringify({ ...room, schemaVersion: ROOM_SCHEMA_VERSION });
+    const serialized = JSON.stringify({ ...publicFaixaRoom(room), schemaVersion: ROOM_SCHEMA_VERSION });
     const roomKey = `${ROOM_STORAGE_PREFIX}${room.roomId.toUpperCase()}`;
     targetStorage.setItem(roomKey, serialized);
     targetStorage.setItem(GLOBAL_ROOM_STORAGE_KEY, serialized);
@@ -166,7 +167,7 @@ export function loadRoomStateFromStorage(
     if (parsed.roomId.toUpperCase() !== normalizedId) return null;
     if (!isRoomWorthSaving(parsed)) return null;
 
-    return parsed;
+    return publicFaixaRoom(parsed);
   } catch {
     return null;
   }

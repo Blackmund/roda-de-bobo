@@ -6,7 +6,7 @@ import { buildStartedRoundUpdater } from '../app/buildStartedRoundUpdater.ts';
 import { buildNextRoundUpdater } from '../app/buildNextRoundUpdater.ts';
 import { computeRoundTeamPoints } from '../utils/roundPoints.ts';
 import { ALL_ADAPTERS } from '../ai/registry.ts';
-import { revealFaixa } from '../utils/naSuaFaixaEngine.ts';
+import { FAIXA_TARGET, requestFaixaReveal } from '../utils/naSuaFaixaEngine.ts';
 import { newBotPlayer, type BotLevel } from '../ai/bots.ts';
 import { applyMimicaOutcome, finishMimicaRound } from '../utils/mimicaEngine.ts';
 import { applyMegaOutcome, finishMegaRound } from '../utils/megaResenhaEngine.ts';
@@ -40,8 +40,8 @@ function hostStep(room: GameRoom): { room: GameRoom; done: boolean } {
     case 'na-sua-faixa': {
       const round = room.naSuaFaixa!;
       if (round.phase === 'REVEAL') return { room, done: true };
-      return Object.keys(round.guesses).length === round.playerIds.length - 1
-        ? { room: { ...room, naSuaFaixa: revealFaixa(round) }, done: false }
+      return round.phase === 'COVERED'
+        ? { room: { ...room, naSuaFaixa: requestFaixaReveal(round) }, done: false }
         : { room, done: false };
     }
     case 'mimica': {
@@ -141,7 +141,7 @@ export async function simulate(gameId: GameId, n: number, teamCount: 2 | 3 | 4 =
   const ptsSum: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
   let rounds = 0;
   room = await startRound(room, gameId);
-  for (let guard = 0; guard < 40 && room.screen !== 'game-over'; guard++) {
+  for (let guard = 0; guard < (gameId === 'na-sua-faixa' ? 300 : 40) && room.screen !== 'game-over'; guard++) {
     rounds++;
     roles.push(roleOf(room));
     let done = false;
@@ -172,6 +172,9 @@ export async function simulate(gameId: GameId, n: number, teamCount: 2 | 3 | 4 =
     room = await startRound(room, gameId);
   }
   if (room.screen !== 'game-over') problems.push('partida nao terminou');
+  if (gameId === 'na-sua-faixa' && !room.players.some((p) => (p.score || 0) >= FAIXA_TARGET)) {
+    problems.push('partida acabou sem atingir a meta de pontos');
+  }
   for (const t of ['A', 'B', 'C', 'D'] as TeamId[]) {
     const sc = room.teams[t]?.score || 0;
     if (Math.abs(sc - ptsSum[t]) > 1e-9) problems.push(`placar ${t}=${sc} != soma das rodadas ${ptsSum[t]}`);

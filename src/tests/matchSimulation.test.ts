@@ -10,13 +10,14 @@ import type { GameId } from '../types/game.ts';
 const GAMES: GameId[] = ['mimica', 'mega-resenha', 'repetente', 'respostas-sem-perguntas', 'quem-sou-eu', 'onde-estou', 'pontinhos', 'estadios', 'adedanha', 'como-eu-pinto'];
 const TABLES: Array<[number, 2 | 3 | 4]> = [[2, 2], [4, 2], [8, 2], [6, 3], [8, 4]];
 
-test('simulação: Na Sua Faixa termina e dá a vez a todos os bots', async () => {
+test('simulação: Na Sua Faixa gira em ordem e termina por pontuação', async () => {
   for (const [n, teams] of TABLES) {
-    const result = await simulate('na-sua-faixa', n, teams, 9);
+    const result = await simulate('na-sua-faixa', n, teams, 1);
     assert.deepEqual(result.problems, []);
-    assert.equal(result.rounds, Math.ceil(9 / n) * n);
-    const order = result.roles.slice(0, n);
-    assert.equal(new Set(order).size, n);
+    assert.ok(result.rounds > 1);
+    const firstPass = Math.min(n, result.rounds);
+    const order = result.roles.slice(0, firstPass);
+    assert.equal(new Set(order).size, firstPass);
     assert.deepEqual(result.roles.slice(0, result.rounds), Array.from({ length: result.rounds }, (_, i) => order[i % n]));
   }
 });

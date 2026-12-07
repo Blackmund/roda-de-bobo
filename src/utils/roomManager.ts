@@ -48,6 +48,7 @@ import {
 import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
 import { mergeConcurrentSubmissions } from './concurrentSubmissions';
+import { publicFaixaRoom } from './naSuaFaixaEngine';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -191,8 +192,10 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
 
-  const applyRemoteState = useCallback((newState: GameRoom) => {
-    if (!newState) return;
+  const applyRemoteState = useCallback((incoming: GameRoom) => {
+    if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
+        incoming.naSuaFaixa?.rulesVersion !== 2)) return;
+    const newState = publicFaixaRoom(incoming);
     setRoom((prev) => {
       // Prevent an uninitialized remote client with 0 players from wiping out the Host's existing players
       if (isHost && (prev?.players?.length || 0) > 0 && (newState.players?.length || 0) === 0) {
@@ -222,9 +225,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       if (isNewerTimestamp || isClientSyncFromHost) {
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
         // Host: um celular que entregou junto com outro (ou com uma IA) nao apaga a entrega alheia.
-        const accepted = isHost && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
+        const accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
         saveRoomStateToStorage(accepted);
-        if (accepted !== newState) {
+        if (isHost && accepted !== newState) {
           // devolve a sala completa para os celulares e para o servidor
           window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
         }
@@ -242,7 +245,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
   const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom) => {
     setRoom((prev) => {
-      const updated = stateUpdater(prev);
+      const updated = publicFaixaRoom(stateUpdater(prev));
       if (updated === prev) return prev;
       const nextTs = Math.max(Date.now(), (prev?.lastUpdated || 0) + 1, lastLocalUpdateRef.current + 1);
       updated.lastUpdated = nextTs;

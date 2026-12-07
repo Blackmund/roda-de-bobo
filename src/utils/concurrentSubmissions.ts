@@ -1,4 +1,5 @@
 import type { GameRoom } from '../types/game';
+import { FAIXA_PHASES } from './naSuaFaixaEngine';
 
 /**
  * Cada celular manda a sala inteira, montada sobre a copia que ele tinha. Quando dois celulares (ou um celular e uma
@@ -141,10 +142,7 @@ function mergeFaixa(local: GameRoom, incoming: GameRoom): GameRoom {
   const a = local.naSuaFaixa;
   const b = incoming.naSuaFaixa;
   if (!a || !b || a.id !== b.id) return incoming;
-  if (b.phase === 'REVEAL') return incoming;
-  if (a.phase === 'REVEAL' || b.phase === 'ANSWER') {
-    return a.phase === 'ANSWER' ? incoming : { ...incoming, naSuaFaixa: a };
-  }
-  const guesses = fillMissing(b.guesses, a.guesses);
-  return guesses === b.guesses ? incoming : { ...incoming, naSuaFaixa: { ...b, guesses: guesses || {} } };
+  const phaseDifference = FAIXA_PHASES.indexOf(a.phase) - FAIXA_PHASES.indexOf(b.phase);
+  return phaseDifference > 0 || (phaseDifference === 0 && a.turnIndex > b.turnIndex)
+    ? { ...incoming, naSuaFaixa: a } : incoming;
 }

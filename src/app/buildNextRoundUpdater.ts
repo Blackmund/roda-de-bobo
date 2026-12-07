@@ -1,4 +1,5 @@
 import { computeRoundTeamPoints, isCooperativeMatch } from '../utils/roundPoints';
+import { FAIXA_TARGET } from '../utils/naSuaFaixaEngine';
 import { GAME_NAMES } from './gameNames';
 import type { GameRoom } from '../types/game';
 import React from 'react';
@@ -127,7 +128,8 @@ export const buildNextRoundUpdater = ({
       }
 
       setSuddenDeathBanner(null);
-      const isGameOver = nextRoundNum > prev.maxRounds || duvidoEndsEarly;
+      const isFaixa = prev.activeGame === 'na-sua-faixa';
+      const isGameOver = isFaixa ? topScore >= FAIXA_TARGET : nextRoundNum > prev.maxRounds || duvidoEndsEarly;
 
       const clearedTemOuNaoTem = prev.temOuNaoTem
         ? { ...prev.temOuNaoTem, roundScore: { A: 0, B: 0, C: 0, D: 0 } }
@@ -137,8 +139,10 @@ export const buildNextRoundUpdater = ({
         : undefined;
 
       if (isGameOver) {
-        const winnerTeam: TeamId | 'EMPATE' =
-          maxTeamScore > 0 && topTeams.length === 1 ? topTeams[0].id : 'EMPATE';
+        const winnerTeam: TeamId | 'EMPATE' = isFaixa
+          ? tiedTopPlayers.length === 1 ? tiedTopPlayers[0].team : 'EMPATE'
+          : maxTeamScore > 0 && topTeams.length === 1 ? topTeams[0].id : 'EMPATE';
+        const roundsPlayed = duvidoEndsEarly || isFaixa ? prev.roundNumber : prev.maxRounds;
 
         const historyItem: GameHistoryEntry = {
           id: 'match_' + Date.now(),
@@ -150,7 +154,7 @@ export const buildNextRoundUpdater = ({
           scoreB: newScoreB,
           scoreC: newScoreC,
           scoreD: newScoreD,
-          roundsPlayed: duvidoEndsEarly ? prev.roundNumber : prev.maxRounds,
+          roundsPlayed,
           theme: prev.theme,
           playerScores: updatedPlayers.map((p) => ({
             id: p.id,
@@ -167,7 +171,7 @@ export const buildNextRoundUpdater = ({
                 updatedPlayers,
                 newScoreA,
                 newScoreB,
-                prev.maxRounds,
+                roundsPlayed,
                 prev.teams.A.name,
                 prev.teams.B.name
               )
@@ -175,7 +179,7 @@ export const buildNextRoundUpdater = ({
                 updatedPlayers,
                 winnerTeam,
                 maxTeamScore,
-                prev.maxRounds,
+                roundsPlayed,
                 updatedTeams
               ),
           roundLog: updatedRoundLog
@@ -197,6 +201,7 @@ export const buildNextRoundUpdater = ({
         const updatedMatchRoom = {
           ...prev,
           screen: 'game-over' as const,
+          maxRounds: isFaixa ? roundsPlayed : prev.maxRounds,
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,

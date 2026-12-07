@@ -1,42 +1,55 @@
 import type { BotMove } from './adapters';
-import { between, botLevelOf, botParamsOf, pickOne } from './bots';
+import { between, botLevelOf, botParamsOf } from './bots';
 import type { GameRoom, Player } from '../types/game';
-import { answerFaixa, FAIXA_POINTS, faixaScore, guessFaixa, POSITIONS, updateFaixa, validFaixaGuess } from '../utils/naSuaFaixaEngine';
-import type { FaixaState } from '../utils/naSuaFaixaEngine';
+import { chooseFaixaSide, FAIXA_LENGTH, FAIXA_POINTS, faixaFace, faixaScore, faixaTurn, faixaWidth, guessFaixa, updateFaixa } from '../utils/naSuaFaixaEngine';
+import type { FaixaGuess, FaixaState } from '../utils/naSuaFaixaEngine';
+import { revealSavedFaixaLine, saveFaixaLine } from '../utils/naSuaFaixaSecret';
 
-const guesses = FAIXA_POINTS.flatMap((value) =>
-  POSITIONS.map((start) => ({ start, value })).filter(validFaixaGuess));
+const sample = Array.from({ length: 101 }, (_, n) => n * 10);
+const clamp = (n: number, max = FAIXA_LENGTH) => Math.max(0, Math.min(max, Math.round(n)));
 
-function chooseGuess(state: FaixaState, bot: Player) {
+function guessFromPublicRound(s: FaixaState, bot: Player): FaixaGuess {
   const level = botLevelOf(bot);
-  if (level === 'facil') return pickOne(guesses.filter((guess) => guess.value !== 4)) ?? guesses[0];
-  const observed = state.observations.filter((o) => o.playerId === state.subjectId);
-  const relevant = observed.filter((o) => o.tema === state.card.tema);
+  const observed = s.observations.filter((o) => o.playerId === s.subjectId);
+  const relevant = observed.filter((o) => o.tema === faixaFace(s)?.tema);
   const evidence = relevant.length ? relevant : observed;
-  const estimate = evidence.length ? evidence.reduce((sum, o) => sum + o.answer, 0) / evidence.length : 4;
-  const weights = POSITIONS.map((n) => 0.08 + Math.exp(-((n - estimate) ** 2) / (relevant.length ? 1.6 : 3.6)));
-  const options = level === 'medio' ? guesses.filter((guess) => guess.value === 2) : guesses;
-  const expected = (guess: (typeof guesses)[number]) =>
-    POSITIONS.reduce((sum, n, i) => sum + weights[i] * faixaScore(n, guess), 0);
-  return [...options].sort((a, b) => expected(b) - expected(a))[0];
+  const prior = evidence.length ? evidence.reduce((sum, o) => sum + o.answer, 0) / evidence.length : 500;
+  const placed = Object.values(s.guesses);
+  if (level === 'facil') {
+    const value = Math.random() < 0.7 ? 1 : 2;
+    const last = placed.at(-1);
+    const center = last ? last.start + faixaWidth(last.value) / 2 : prior;
+    return { value, start: clamp(center + (Math.random() - 0.5) * 850 - faixaWidth(value) / 2, FAIXA_LENGTH - faixaWidth(value)) };
+  }
+  const weights = sample.map((point) => {
+    const spread = relevant.length ? 150 : 320;
+    const priorWeight = 0.3 + Math.exp(-(((point - prior) / spread) ** 2));
+    const signal = placed.reduce((sum, g) => sum + (faixaScore(point, g) ? g.value / 3 : 0), 0);
+    return priorWeight * (1 + signal * (level === 'medio' ? 0.5 : 0.9));
+  });
+  const values = level === 'medio' ? [1, 2] as const : FAIXA_POINTS;
+  const candidates = values.flatMap((value) => sample
+    .filter((start) => start + faixaWidth(value) <= FAIXA_LENGTH)
+    .map((start) => ({ start, value })));
+  const expected = (guess: (typeof candidates)[number]) =>
+    sample.reduce((sum, point, i) => sum + weights[i] * faixaScore(point, guess), 0);
+  return candidates.reduce((best, current) => expected(current) > expected(best) ? current : best);
 }
 
 export function naSuaFaixaBot(room: GameRoom, bot: Player): BotMove | null {
   const state = room.naSuaFaixa;
-  if (!state || state.usedCards.length !== room.roundNumber || !state.playerIds.includes(bot.id)) return null;
-  const action = state.phase;
-  const subject = state.subjectId === bot.id;
-  if (action === 'ANSWER' ? !subject : action !== 'GUESS' || subject || Object.hasOwn(state.guesses, bot.id)) return null;
+  if (!state || state.usedCards.length !== room.roundNumber || faixaTurn(state) !== bot.id) return null;
+  const phase = state.phase;
   return {
-    key: `faixa|${state.id}|${action}|${bot.id}`,
-    delay: Math.round(between(botParamsOf(bot).think)),
+    key: `faixa|${state.id}|${phase}|${bot.id}`,
+    delay: phase === 'UNCOVER' ? 200 : Math.round(between(botParamsOf(bot).think)),
     apply: (prev) => updateFaixa(prev, state.id, (round) => {
-      if (action === 'GUESS') return guessFaixa(round, bot.id, chooseGuess(round, bot));
-      const previous = round.observations.find((o) => o.playerId === bot.id && o.tema === round.card.tema);
-      const answer = previous
-        ? Math.max(1, Math.min(7, previous.answer + (pickOne([-1, 0, 0, 1]) ?? 0)))
-        : pickOne([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]) ?? 4;
-      return answerFaixa(round, bot.id, answer);
+      if (round.phase !== phase || faixaTurn(round) !== bot.id) return round;
+      if (phase === 'CARD') return chooseFaixaSide(round, bot.id, Math.floor(Math.random() * 2));
+      if (phase === 'GUESS') return guessFaixa(round, bot.id, guessFromPublicRound(round, bot));
+      if (phase === 'UNCOVER') return revealSavedFaixaLine(round, bot.id);
+      const previous = round.observations.find((o) => o.playerId === bot.id && o.tema === faixaFace(round)?.tema);
+      return saveFaixaLine(round, bot.id, clamp(previous ? previous.answer + (Math.random() - 0.5) * 220 : Math.random() * 1000));
     })
   };
 }

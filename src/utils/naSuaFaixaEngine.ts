@@ -1,20 +1,26 @@
 import type { FaixaCard, FaixaTema } from '../data/naSuaFaixaBank';
 import type { GameRoom } from '../types/game';
 
-export const POSITIONS = [1, 2, 3, 4, 5, 6, 7] as const;
-export const FAIXA_POINTS = [1, 2, 4] as const;
+export const FAIXA_LENGTH = 1000;
+export const FAIXA_TARGET = 12;
+export const FAIXA_POINTS = [1, 2, 3] as const;
+export const FAIXA_WIDTHS = { 1: 280, 2: 210, 3: 140 } as const;
 export type FaixaPoints = (typeof FAIXA_POINTS)[number];
 export interface FaixaGuess {
   start: number;
   value: FaixaPoints;
 }
 
+export const FAIXA_PHASES = ['CARD', 'ANSWER', 'GUESS', 'COVERED', 'UNCOVER', 'REVEAL'] as const;
 export interface FaixaState {
+  rulesVersion: 2;
   id: string;
   card: FaixaCard;
-  phase: 'ANSWER' | 'GUESS' | 'REVEAL';
+  side?: 0 | 1;
+  phase: (typeof FAIXA_PHASES)[number];
   playerIds: string[];
   subjectId: string;
+  turnIndex: number;
   answer?: number;
   guesses: Record<string, FaixaGuess>;
   pointsAwarded: Record<string, number>;
@@ -22,56 +28,95 @@ export interface FaixaState {
   observations: { playerId: string; tema: FaixaTema; answer: number }[];
 }
 
+export const faixaFace = (s: FaixaState) => s.side === undefined ? undefined : s.card.faces[s.side];
+export const faixaWidth = (value: FaixaPoints) => FAIXA_WIDTHS[value];
+export const faixaPercent = (n: number) => n / FAIXA_LENGTH * 100;
+export const faixaPosition = (n: number) => Number.isInteger(n) && n >= 0 && n <= FAIXA_LENGTH;
+
 export function buildFaixaState(
   card: FaixaCard, playerIds: string[], roundNumber: number, previous?: FaixaState
 ): FaixaState {
   const order = previous?.playerIds ?? playerIds;
   const observations = previous?.observations ?? [];
+  const previousFace = previous && faixaFace(previous);
   return {
+    rulesVersion: 2,
     id: Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4))).join('-'),
     card,
-    phase: 'ANSWER',
+    phase: 'CARD',
     playerIds: order,
     subjectId: order[(roundNumber - 1) % order.length],
+    turnIndex: 1,
     guesses: {},
     pointsAwarded: {},
     usedCards: [...(previous?.usedCards ?? []), card.id],
-    observations: previous?.answer === undefined ? observations : [
-      ...observations, { playerId: previous.subjectId, tema: previous.card.tema, answer: previous.answer }
+    observations: previous?.answer === undefined || !previousFace ? observations : [
+      ...observations, { playerId: previous.subjectId, tema: previousFace.tema, answer: previous.answer }
     ]
   };
 }
 
-export const faixaWidth = (value: FaixaPoints) => value === 4 ? 1 : value === 2 ? 3 : 5;
+export function faixaTurn(s: FaixaState): string | undefined {
+  if (s.phase === 'CARD' || s.phase === 'ANSWER' || s.phase === 'UNCOVER') return s.subjectId;
+  if (s.phase !== 'GUESS') return undefined;
+  return s.playerIds[(s.playerIds.indexOf(s.subjectId) + s.turnIndex) % s.playerIds.length];
+}
 
 export function validFaixaGuess(guess: FaixaGuess): boolean {
-  return FAIXA_POINTS.includes(guess.value) && Number.isInteger(guess.start) &&
-    guess.start >= 1 && guess.start + faixaWidth(guess.value) - 1 <= POSITIONS.length;
+  return FAIXA_POINTS.includes(guess.value) && faixaPosition(guess.start) &&
+    guess.start + faixaWidth(guess.value) <= FAIXA_LENGTH;
 }
 
 export function faixaScore(answer: number, guess: FaixaGuess): number {
-  return validFaixaGuess(guess) && answer >= guess.start && answer < guess.start + faixaWidth(guess.value)
-    ? guess.value : 0;
+  return faixaPosition(answer) && validFaixaGuess(guess) &&
+    answer >= guess.start && answer <= guess.start + faixaWidth(guess.value) ? guess.value : 0;
 }
 
-export function answerFaixa(state: FaixaState, playerId: string, answer: number): FaixaState {
-  if (state.phase !== 'ANSWER' || playerId !== state.subjectId || !POSITIONS.some((n) => n === answer)) return state;
-  return { ...state, answer, phase: 'GUESS' };
+export function chooseFaixaSide(s: FaixaState, playerId: string, side: number): FaixaState {
+  if (s.phase !== 'CARD' || playerId !== s.subjectId || (side !== 0 && side !== 1)) return s;
+  return { ...s, phase: 'ANSWER', side };
 }
 
-export function guessFaixa(state: FaixaState, playerId: string, guess: FaixaGuess): FaixaState {
-  if (state.phase !== 'GUESS' || playerId === state.subjectId || !state.playerIds.includes(playerId) ||
-      Object.hasOwn(state.guesses, playerId) || !validFaixaGuess(guess)) return state;
-  return { ...state, guesses: { ...state.guesses, [playerId]: guess } };
+export function lockFaixa(s: FaixaState, playerId: string): FaixaState {
+  if (s.phase !== 'ANSWER' || playerId !== s.subjectId) return s;
+  return { ...s, phase: 'GUESS' };
 }
 
-export function revealFaixa(state: FaixaState): FaixaState {
-  if (state.phase === 'REVEAL') return state;
-  const answer = state.answer;
-  const pointsAwarded = answer === undefined ? {} : Object.fromEntries(
-    Object.entries(state.guesses).map(([id, guess]) => [id, faixaScore(answer, guess)])
-  );
-  return { ...state, phase: 'REVEAL', pointsAwarded };
+export function guessFaixa(s: FaixaState, playerId: string, guess: FaixaGuess): FaixaState {
+  if (s.phase !== 'GUESS' || playerId !== faixaTurn(s) || !validFaixaGuess(guess)) return s;
+  const turnIndex = s.turnIndex + 1;
+  return {
+    ...s, turnIndex, phase: turnIndex === s.playerIds.length ? 'COVERED' : 'GUESS',
+    guesses: { ...s.guesses, [playerId]: guess }
+  };
+}
+
+export function requestFaixaReveal(s: FaixaState): FaixaState {
+  return s.phase === 'COVERED' ? { ...s, phase: 'UNCOVER' } : s;
+}
+
+export function revealFaixa(s: FaixaState, playerId: string, answer: number): FaixaState {
+  if (s.phase !== 'UNCOVER' || playerId !== s.subjectId || !faixaPosition(answer)) return s;
+  const pointsAwarded = Object.fromEntries(Object.entries(s.guesses).map(([id, guess]) => [id, faixaScore(answer, guess)]));
+  return { ...s, phase: 'REVEAL', answer, pointsAwarded };
+}
+
+export function cancelFaixaRound(s: FaixaState): FaixaState {
+  return s.phase === 'REVEAL' ? s : { ...s, phase: 'REVEAL' };
+}
+
+/** Normaliza o formato legado, que gravava a linha secreta no estado público. */
+export function publicFaixaRoom(room: GameRoom): GameRoom {
+  const s = room.naSuaFaixa;
+  if (!s) return room;
+  if (s.rulesVersion !== 2) {
+    return room.activeGame === 'na-sua-faixa' && room.screen === 'playing'
+      ? { ...room, screen: 'lobby', activeGame: null, roundNumber: 1, naSuaFaixa: undefined }
+      : { ...room, naSuaFaixa: undefined };
+  }
+  if (s.phase === 'REVEAL' || !Object.hasOwn(s, 'answer')) return room;
+  const { answer: _answer, ...publicRound } = s;
+  return { ...room, naSuaFaixa: publicRound };
 }
 
 export function updateFaixa(
