@@ -137,6 +137,13 @@ const MODE_COPY: Record<ConnectionMode, { name: string; line: string }> = {
   multi: { name: 'Só celulares', line: 'Sem TV: cada jogador vê e joga tudo no próprio celular' }
 };
 
+const TRANSPORT_LABEL: Record<string, string> = {
+  connecting: 'conectando',
+  connected: 'conectado',
+  reconnecting: 'reconectando',
+  offline: 'sem conexão'
+};
+
 export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
   room,
   onSelectMode,
@@ -305,7 +312,7 @@ export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
           </button>
         </div>
         {transportStatus && (
-          <span className="rdb-toolbar-note rdb-hide-md">Conexão: {String(transportStatus).toLowerCase()}</span>
+          <span className="rdb-toolbar-note rdb-hide-md">Conexão: {TRANSPORT_LABEL[String(transportStatus).toLowerCase()] ?? String(transportStatus).toLowerCase()}</span>
         )}
       </div>
 
