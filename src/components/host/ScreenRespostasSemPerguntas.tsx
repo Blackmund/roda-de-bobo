@@ -95,10 +95,10 @@ export const ScreenRespostasSemPerguntas: React.FC<ScreenRespostasProps> = ({
       )}
 
       {rsp.phase === 'READY' && (
-        <section className="rdb-pro-ready">
+        <section className="rdb-pro-ready !py-3 !gap-2">
           <h2>{rsp.words.length} palavras</h2>
           <p>Na sua vez, escolha UMA palavra para revelar e depois chute a resposta.</p>
-          <button type="button" data-testid="rsp-start-btn" className="rdb-btn rdb-setup-start" onClick={start}>
+          <button type="button" data-testid="rsp-start-btn" className="rdb-btn rdb-setup-start shrink-0" onClick={start}>
             Começar
           </button>
         </section>
@@ -170,7 +170,7 @@ export const ScreenRespostasSemPerguntas: React.FC<ScreenRespostasProps> = ({
           </div>
         </div>
 
-        <div className="col-span-2 order-3 sm:col-span-1 sm:order-none border-t-2 sm:border-t-0 border-[#E6194B]/80 px-2 py-2 flex flex-wrap items-center justify-center gap-1.5 md:gap-2" data-testid="rsp-words">
+        <div className="col-span-2 order-3 sm:col-span-1 sm:order-none border-t-2 sm:border-t-0 border-[#E6194B]/80 px-2 py-1.5 grid grid-cols-6 gap-1.5" data-testid="rsp-words">
           {rsp.words.map((w, i) => {
             const shown = rsp.revealed[i] || done;
             const canPick = rsp.phase === 'PLAYING' && rsp.step === 'pick' && !rsp.revealed[i];

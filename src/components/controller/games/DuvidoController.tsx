@@ -127,12 +127,24 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
     };
 
     if (isBlindfolded && duvido.phase !== 'EXECUTION') {
+      const activeTeamName = room.teams[duvido.activeTurnTeam]?.name || `Equipe ${duvido.activeTurnTeam}`;
+      const bidTeamName = duvido.currentBidTeam ? (room.teams[duvido.currentBidTeam]?.name || `Equipe ${duvido.currentBidTeam}`) : null;
       return wrapIfMultiMode(
-        <div className="min-h-[60vh] bg-black p-6 flex flex-col items-center justify-center text-center space-y-6">
-          <EyeOff size={80} className="text-amber-400 animate-pulse" />
+        <div className="min-h-[60vh] bg-black p-6 flex flex-col items-center justify-center text-center space-y-5">
+          <EyeOff size={72} className="text-amber-400 animate-pulse" />
           <h1 className="font-anton text-4xl text-white uppercase">
             VOCÊ ESTÁ VENDADO!
           </h1>
+          <div className="border border-amber-400/50 bg-amber-950/30 px-4 py-2.5 space-y-1 max-w-xs w-full">
+            <div className="font-anton text-lg text-amber-300 uppercase">
+              Vez de: {activeTeamName}
+            </div>
+            <div className="font-mono-code text-xs text-cyan-200">
+              {duvido.currentBid > 0
+                ? `Lance atual: ${duvido.currentBid} itens${bidTeamName ? ` (${bidTeamName})` : ''}`
+                : 'Aguardando o primeiro lance...'}
+            </div>
+          </div>
           <p className="text-sm text-slate-300 max-w-xs">
             Feche os olhos ou vire o celular para baixo. Ouça apenas a voz da sala até ouvir o alarme do "DUVIDO!".
           </p>

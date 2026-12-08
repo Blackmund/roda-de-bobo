@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { Coins, Shuffle, Calculator, Lock } from 'lucide-react';
@@ -25,6 +25,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
   setPvCalcQuestionNum,
   setPvBidInput
 }) => {
+  const [activeSuit, setActiveSuit] = useState<'spades' | 'hearts' | 'clubs' | 'diamonds'>('spades');
   // Mantem o estreitamento de tipos que o bloco tinha dentro do componente original.
   if (!(room.activeGame === 'perguntas-e-verdades' && room.perguntasEVerdades)) return null;
 
@@ -293,9 +294,9 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                   type="button"
                   data-testid="controller-pv-random-hand-btn"
                   onClick={handleDealRandomValidForMe}
-                  className="px-2 py-1 border border-cyan-400 bg-cyan-950 text-cyan-200 text-[10px] font-mono-code font-bold uppercase flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] px-3 py-2 border border-cyan-400 bg-cyan-950 text-cyan-200 text-xs font-mono-code font-bold uppercase flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Shuffle size={11} />
+                  <Shuffle size={14} />
                   <span>Sortear 8</span>
                 </button>
                 {myHand.length > 1 && !myValidation.valid && (
@@ -303,7 +304,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                     type="button"
                     data-testid="controller-pv-autosort-btn"
                     onClick={handleAutoSortMyHand}
-                    className="px-2 py-1 border border-amber-400 bg-amber-400 text-black text-[10px] font-mono-code font-bold uppercase cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 border border-amber-400 bg-amber-400 text-black text-xs font-mono-code font-bold uppercase cursor-pointer"
                   >
                     ✨ Ordenar Naipes
                   </button>
@@ -312,15 +313,17 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
             </div>
 
             {/* Current 8 Slots */}
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {[0, 1, 2, 3, 4, 5, 6, 7].map((idx) => {
                 const c = myHand[idx];
                 const isViolation = myValidation.violatingIndices.includes(idx);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={idx}
+                    disabled={!c}
                     onClick={() => c && handleToggleCardInHand(c)}
-                    className={`p-2 border text-center cursor-pointer ${
+                    className={`min-h-[44px] p-2 border text-center cursor-pointer disabled:cursor-default ${
                       isViolation
                         ? 'border-rose-500 bg-rose-950/60 text-rose-200'
                         : c
@@ -328,11 +331,11 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                         : 'border-slate-800 bg-black/50 text-slate-500'
                     }`}
                   >
-                    <div className="text-[9px] font-mono-code opacity-75">{idx + 1}ª POS</div>
+                    <div className="text-[10px] font-mono-code opacity-75">{idx + 1}ª POS</div>
                     <div className="font-anton text-base">
                       {c ? `${formatCardValueLabel(c.value)}${SUIT_META[c.suit].symbol}` : '—'}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -357,32 +360,52 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
               </button>
             )}
 
-            {/* Collapsible 52-card Deck Picker for Manual Card Registration */}
-            <details className="border border-slate-800 bg-black/60 p-2">
-              <summary className="text-[11px] font-mono-code text-cyan-300 cursor-pointer font-bold uppercase">
-                Escolher / Editar cartas manualmente do baralho de 52 cartas
-              </summary>
-              <div className="grid grid-cols-4 gap-1 pt-2 max-h-48 overflow-y-auto">
-                {full52Deck.map((card) => {
-                  const selected = myHand.some((c) => c.id === card.id);
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => handleToggleCardInHand(card)}
-                      className={`py-1 text-xs font-mono-code font-bold border cursor-pointer ${
-                        selected
-                          ? 'border-cyan-300 bg-cyan-400 text-black'
-                          : 'border-slate-800 bg-[#0d101b] text-slate-300'
-                      }`}
-                    >
-                      {formatCardValueLabel(card.value)}
-                      {SUIT_META[card.suit].symbol}
-                    </button>
-                  );
-                })}
+            {/* Suit-tabbed 52-card Deck Picker (>= 44x44 px buttons) */}
+            <div className="border border-slate-800 bg-black/60 p-2.5 space-y-2.5">
+              <div className="text-xs font-mono-code text-cyan-300 font-bold uppercase">
+                Escolher cartas por naipe
               </div>
-            </details>
+              <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Naipes do baralho">
+                {(['spades', 'hearts', 'clubs', 'diamonds'] as const).map((suit) => (
+                  <button
+                    key={suit}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSuit === suit}
+                    onClick={() => setActiveSuit(suit)}
+                    className={`min-h-[44px] px-2 py-2 border font-anton text-base uppercase cursor-pointer transition-colors ${
+                      activeSuit === suit
+                        ? 'border-cyan-300 bg-cyan-400 text-black'
+                        : 'border-slate-700 bg-[#0d101b] text-slate-200'
+                    }`}
+                  >
+                    {SUIT_META[suit].symbol} {SUIT_META[suit].label?.slice(0, 3) || suit.slice(0, 3).toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {full52Deck
+                  .filter((card) => card.suit === activeSuit)
+                  .map((card) => {
+                    const selected = myHand.some((c) => c.id === card.id);
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => handleToggleCardInHand(card)}
+                        className={`min-h-[44px] py-2 text-sm font-mono-code font-bold border cursor-pointer ${
+                          selected
+                            ? 'border-cyan-300 bg-cyan-400 text-black'
+                            : 'border-slate-700 bg-[#0d101b] text-slate-200'
+                        }`}
+                      >
+                        {formatCardValueLabel(card.value)}
+                        {SUIT_META[card.suit].symbol}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
           </div>
         </div>
       </div>

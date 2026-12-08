@@ -1279,54 +1279,119 @@ export const BPTable: React.FC<{ state: ComTerraState; players: Player[]; gridMo
     );
   }
 
+  const greensLeft = BP_GREENS.reduce((s, g) => s + (bp.greens[g] || 0), 0);
+  const housesLeft = BP_HOUSES.reduce((s, h) => s + (bp.houses[h]?.length || 0), 0);
+  const encLeft = BP_ENCLOSURES.reduce((s, e) => s + (bp.enclosures[e]?.length || 0), 0);
+
   return (
     <div
-      className="bp-table bp-table--spotlight"
+      className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4 h-full min-h-0 p-2"
       data-testid="bp-table"
-      style={foldRail ? { gridTemplateColumns: COLS(false, foldRail) } : undefined}
     >
       {openPark && <BPParkModal bp={bp} players={players} id={openPark} peek onClose={() => setOpenPark(null)} />}
-      <div className="bp-spotlight-stage">
-        <header className="bp-seat-head">
-          <span className="bp-seat-who">
+      <div className="bp-spotlight-stage min-h-0 flex flex-col gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2">
+          <span className="flex items-center gap-2.5 font-anton text-[26px] text-white uppercase">
             {players.find((p) => p.id === focusId) && <PlayerMark p={players.find((p) => p.id === focusId)!} />}
-            {nameOf(focusId)}
+            <span>{nameOf(focusId)}</span>
           </span>
-          <span className="bp-seat-areas">Áreas {focusPark?.areas.length ?? 0}/4</span>
-          <span className={'bp-seat-turn' + (focusId === cur ? ' is-me' : '')}>
-            {focusId === cur ? 'Jogando no celular...' : `Espiando · vez de ${nameOf(cur)}`}
+          <span className="font-anton text-[22px] text-amber-200 uppercase">
+            Áreas {focusPark?.areas.length ?? 0}/4
+          </span>
+          <span className={'px-3 py-1 font-anton text-[22px] uppercase ' + (focusId === cur ? 'bg-cyan-400 text-black' : 'bg-white/10 text-white')}>
+            {focusId === cur ? 'Jogando no celular...' : `Vez de ${nameOf(cur)}`}
             {bp.turnsLeft !== null && !bp.finished ? ' · última volta' : ''}
           </span>
         </header>
 
-        <div className="bp-board-canvas">
+        <div className="bp-board-canvas flex-1 min-h-0">
           <CTBoardView board={bpBoard(bp, focusId)} order={BP_COLOR_ORDER} enableZoom label={`Parque de ${nameOf(focusId)}`} testid="bp-tv-spotlight-board" />
         </div>
 
-        <div className="bp-tv-foot">
-          {lastLog && (
-            <p className="bp-tv-lastlog">
-              Última jogada: <b>{nameOf(lastLog.playerId)}</b> {lastLog.text}
-            </p>
-          )}
-          <BPLegend compact />
-        </div>
+        {lastLog && (
+          <p className="font-anton text-[22px] text-slate-200 leading-tight px-2 py-1 bg-black/40 border-l-4 border-cyan-400">
+            Última jogada: <span className="text-cyan-300">{nameOf(lastLog.playerId)}</span> {lastLog.text}
+          </p>
+        )}
       </div>
 
-      <div className="bp-stock-col">
-        <BPReserveStock bp={bp} dense />
-      </div>
+      <aside className="flex flex-col gap-3 min-h-0 overflow-y-auto pr-1">
+        <section className="border-2 border-cyan-400/50 bg-[#080d22] p-3.5 space-y-2.5" data-testid="bp-tv-summary">
+          <h3 className="font-anton text-[24px] text-cyan-300 uppercase leading-none">
+            Peças na Reserva
+          </h3>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex items-center gap-2.5 bg-black/50 border border-emerald-400/40 px-3 py-2">
+              <BPIconBadge icon="wheel" size="1.8rem" />
+              <div>
+                <div className="font-anton text-[22px] text-emerald-300 leading-none">{greensLeft}</div>
+                <div className="font-anton text-[22px] text-slate-200 leading-tight">Verdes</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 bg-black/50 border border-sky-400/40 px-3 py-2">
+              <BPIconBadge icon="cement" size="1.8rem" />
+              <div>
+                <div className="font-anton text-[22px] text-sky-300 leading-none">{housesLeft}</div>
+                <div className="font-anton text-[22px] text-slate-200 leading-tight">Viveiros</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 bg-black/50 border border-amber-400/40 px-3 py-2">
+              <BPIconBadge icon="excavator" size="1.8rem" />
+              <div>
+                <div className="font-anton text-[22px] text-amber-300 leading-none">{encLeft}</div>
+                <div className="font-anton text-[22px] text-slate-200 leading-tight">Cercados</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 bg-black/50 border border-rose-400/40 px-3 py-2">
+              <BPIconBadge icon="pit" size="1.8rem" />
+              <div>
+                <div className="font-anton text-[22px] text-rose-300 leading-none">{bp.statues[0] ?? 0} pts</div>
+                <div className="font-anton text-[22px] text-slate-200 leading-tight">Monumento</div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-      <BPPlayerRail
-        bp={bp}
-        players={players}
-        focusedId={focusId}
-        activeId={cur}
-        onSelect={(id) => setInspectId(id === cur ? null : id)}
-        collapsed={foldRail}
-        onToggle={togRail}
-        onPeek={setOpenPark}
-      />
+        <section className="border-2 border-white/20 bg-[#080d22] p-3.5 space-y-2 flex-1 min-h-0" data-testid="bp-tv-scoreboard">
+          <h3 className="font-anton text-[24px] text-white uppercase leading-none">
+            Parques ({bp.order.length})
+          </h3>
+          <div className="flex flex-col gap-2">
+            {bp.order.map((id) => {
+              const p = players.find((x) => x.id === id);
+              const isTurn = id === cur;
+              const isFocused = id === focusId;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setInspectId(id === cur ? null : id)}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 border-2 text-left cursor-pointer ${
+                    isTurn
+                      ? 'border-amber-400 bg-amber-950/35 text-white'
+                      : isFocused
+                      ? 'border-cyan-400 bg-cyan-950/30 text-white'
+                      : 'border-white/15 bg-black/40 text-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {p && <PlayerMark p={p} />}
+                    <span className="font-anton text-[22px] uppercase truncate">{nameOf(id)}</span>
+                    {isTurn && (
+                      <span className="px-2 py-0.5 bg-amber-400 text-black font-anton text-[22px] leading-none uppercase shrink-0">
+                        VEZ
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-anton text-[22px] text-cyan-200 shrink-0">
+                    {bpScore(bp, id)} pts · {bp.parks[id]?.areas.length ?? 0}/4
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </aside>
     </div>
   );
 };

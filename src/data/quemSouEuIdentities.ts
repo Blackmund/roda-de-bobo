@@ -143,7 +143,7 @@ export const QUEM_SOU_EU_IDENTITIES: QuemSouEuIdentity[] = [
     'Tio Patinhas',
     'Snoopy',
     'Popeye',
-    'Dragon Ball Vegeta',
+    'Vegeta (Dragon Ball)',
     'Mario (Nintendo)'
   ]),
   ...c('Música', [

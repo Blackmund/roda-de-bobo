@@ -282,12 +282,31 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 placeholder="Ex: 485"
                 className="w-full bg-black border-2 border-cyan-400 p-3 text-white font-anton text-3xl text-center focus:outline-none"
               />
+              {powerCardsEnabled && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border border-amber-400/50 bg-amber-950/30 text-xs font-mono-code">
+                  <span className="text-amber-200 truncate">
+                    {myCardMeta.icon}{' '}
+                    <strong>
+                      {myAssignedCard === 'ligacao'
+                        ? `Carta Ligação (${callTimeoutSec}s)`
+                        : myCardMeta.title}
+                    </strong>
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
+                      isMyPowerCardUsed ? 'bg-slate-800 text-slate-400' : 'bg-emerald-400 text-black'
+                    }`}
+                  >
+                    {isMyPowerCardUsed ? 'Usada' : 'Disponível ↓'}
+                  </span>
+                </div>
+              )}
               <ConfirmSendButton
                 onConfirm={handleSendGuess}
                 disabled={!limiteGuess}
                 label="🔒 ENVIAR PALPITE SECRETO"
                 confirmLabel={`⚠️ ENVIAR ${limiteGuess} ${limite.roundData.unidade}? TOQUE DE NOVO`}
-                className="w-full py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-50 text-black font-anton text-base uppercase tracking-wider cursor-pointer"
+                className="w-full min-h-[44px] py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-50 text-black font-anton text-base uppercase tracking-wider cursor-pointer"
               />
               {isEditingLimiteGuess && (
                 <button
@@ -366,7 +385,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   data-testid="controller-limite-use-power-btn"
                   onClick={() => handlePlayCard(myAssignedCard)}
                   disabled={isMyPowerCardUsed || isScoringPhase || (myAssignedCard === 'troca' && !swapPairView)}
-                  className="w-full py-2.5 border border-amber-300 bg-amber-400 hover:bg-amber-300 disabled:opacity-35 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
+                  className="w-full min-h-[44px] py-2.5 border border-amber-300 bg-amber-400 hover:bg-amber-300 disabled:opacity-35 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
                 >
                   {isMyPowerCardUsed
                     ? '✓ PODER JÁ UTILIZADO NESTE JOGO'

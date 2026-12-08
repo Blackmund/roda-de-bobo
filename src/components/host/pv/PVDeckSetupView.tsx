@@ -215,64 +215,99 @@ export const PVDeckSetupView: React.FC<PVDeckSetupViewProps> = ({
           })}
         </div>
 
-        <div className="rdb-pv-deck rdb-pv-scroll">
-          <div className="rdb-pro-label" style={{ position: 'static', alignSelf: 'flex-start' }}>
-            Baralho · clique ou arraste para a {selectedSlotIdx + 1}ª posição · {filledCount}/8
-          </div>
-          {SUIT_ORDER.map((suitKey) => {
-            const suitMeta = SUIT_META[suitKey];
-            const suitCards = FULL_52_DECK.filter((c) => c.suit === suitKey);
-            const isRed = suitKey === 'hearts' || suitKey === 'diamonds';
-            return (
-              <div key={suitKey} className="rdb-pv-suit">
-                <span className={'rdb-pv-suit-name' + (isRed ? ' is-red' : '')} data-tip={suitMeta.name}>
-                  <SuitPip suit={suitKey} className="rdb-pv-pip is-deck" />
-                </span>
-                <div className="rdb-pv-suit-cards">
-                  {suitCards.map((card) => {
-                    const alreadyUsed = cardsInCurrentSlots.has(card.id);
-                    const validForSelected = alreadyUsed
-                      ? true
-                      : validateCardMoveOrSwapInSlots(setupSlots, selectedSlotIdx, card).valid;
-                    const isDraggingThis = Boolean(
-                      draggedCard && draggedCard.card.id === card.id && draggedCard.fromSlotIndex === undefined
-                    );
+        {room.connectionMode === 'local' ? (
+          <div className="rdb-pv-deck rdb-pv-scroll">
+            <div className="rdb-pro-label" style={{ position: 'static', alignSelf: 'flex-start' }}>
+              Baralho · clique ou arraste para a {selectedSlotIdx + 1}ª posição · {filledCount}/8
+            </div>
+            {SUIT_ORDER.map((suitKey) => {
+              const suitMeta = SUIT_META[suitKey];
+              const suitCards = FULL_52_DECK.filter((c) => c.suit === suitKey);
+              const isRed = suitKey === 'hearts' || suitKey === 'diamonds';
+              return (
+                <div key={suitKey} className="rdb-pv-suit">
+                  <span className={'rdb-pv-suit-name' + (isRed ? ' is-red' : '')} data-tip={suitMeta.name}>
+                    <SuitPip suit={suitKey} className="rdb-pv-pip is-deck" />
+                  </span>
+                  <div className="rdb-pv-suit-cards">
+                    {suitCards.map((card) => {
+                      const alreadyUsed = cardsInCurrentSlots.has(card.id);
+                      const validForSelected = alreadyUsed
+                        ? true
+                        : validateCardMoveOrSwapInSlots(setupSlots, selectedSlotIdx, card).valid;
+                      const isDraggingThis = Boolean(
+                        draggedCard && draggedCard.card.id === card.id && draggedCard.fromSlotIndex === undefined
+                      );
 
-                    return (
-                      <button
-                        key={card.id}
-                        type="button"
-                        data-testid={`pv-deck-card-${card.id}`}
-                        className={
-                          'rdb-pv-card' +
-                          (isRed ? ' is-red' : '') +
-                          (!alreadyUsed && !validForSelected ? ' is-blocked-for-slot' : '') +
-                          (isDraggingThis ? ' is-dragging' : '')
-                        }
-                        disabled={alreadyUsed}
-                        draggable={!alreadyUsed}
-                        onDragStart={(e) => {
-                          if (alreadyUsed) return;
-                          attachCardDragImage(e, card);
-                          setDraggedCard({ card });
-                        }}
-                        onDragEnd={() => {
-                          setDraggedCard(null);
-                          setDragOverSlotIdx(null);
-                        }}
-                        onClick={() => {
-                          if (!alreadyUsed) attemptPlaceCardInSlot(card, selectedSlotIdx);
-                        }}
-                      >
-                        {card.label}
-                      </button>
-                    );
-                  })}
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          data-testid={`pv-deck-card-${card.id}`}
+                          className={
+                            'rdb-pv-card' +
+                            (isRed ? ' is-red' : '') +
+                            (!alreadyUsed && !validForSelected ? ' is-blocked-for-slot' : '') +
+                            (isDraggingThis ? ' is-dragging' : '')
+                          }
+                          disabled={alreadyUsed}
+                          draggable={!alreadyUsed}
+                          onDragStart={(e) => {
+                            if (alreadyUsed) return;
+                            attachCardDragImage(e, card);
+                            setDraggedCard({ card });
+                          }}
+                          onDragEnd={() => {
+                            setDraggedCard(null);
+                            setDragOverSlotIdx(null);
+                          }}
+                          onClick={() => {
+                            if (!alreadyUsed) attemptPlaceCardInSlot(card, selectedSlotIdx);
+                          }}
+                        >
+                          {card.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <section
+            data-testid="pv-setup-tv-status"
+            className="flex-1 min-h-0 flex flex-col justify-center gap-4 border-2 border-cyan-400/50 bg-[#080d22] p-5"
+          >
+            <div className="font-anton text-[26px] text-cyan-300 uppercase tracking-wide">
+              Monte suas 8 cartas no celular
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {activePlayers.map((p) => {
+                const handCount = (pv.playerHands[p.id] || []).length;
+                const ready = Boolean(pv.handReady[p.id]);
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-3 px-4 py-3 border-2 ${
+                      ready
+                        ? 'border-emerald-400 bg-emerald-950/40 text-emerald-100'
+                        : 'border-white/20 bg-black/40 text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PlayerMark p={p} />
+                      <span className="font-anton text-[24px] uppercase truncate">{p.name}</span>
+                    </div>
+                    <span className="font-anton text-[22px] uppercase shrink-0 text-cyan-200">
+                      {ready ? 'PRONTO ✓' : `${handCount}/8 CARTAS`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <footer className="rdb-pro-foot">
           <button

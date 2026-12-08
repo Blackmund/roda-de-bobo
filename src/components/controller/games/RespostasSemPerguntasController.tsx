@@ -50,7 +50,7 @@ export const RespostasSemPerguntasController: React.FC<RespostasSemPerguntasCont
                 disabled={!canPick}
                 onClick={() => pick(i)}
                 className={
-                  'min-w-[2.8rem] px-2 py-1.5 border font-anton text-lg uppercase ' +
+                  'min-w-[44px] min-h-[44px] px-2.5 py-2 border font-anton text-lg uppercase flex items-center justify-center ' +
                   (r.revealed[i] || done
                     ? 'border-emerald-400 text-emerald-200'
                     : canPick

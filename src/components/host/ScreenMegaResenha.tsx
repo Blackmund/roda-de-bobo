@@ -5,6 +5,7 @@ import { GameRoom, MegaResenhaGameState } from '../../types/game';
 import { sounds } from '../../utils/soundEffects';
 import { isShowRuleset } from '../../config/rulesets';
 import { TEAM_META } from '../../utils/teamUtils';
+import { PreGameStageCard } from './PreGameStageCard';
 import {
   addClue,
   applyMegaOutcome,
@@ -135,15 +136,19 @@ export const ScreenMegaResenha: React.FC<ScreenMegaResenhaProps> = ({ room, onUp
       </span>
 
       {mega.phase === 'READY' && (
-        <section className="rdb-pro-ready">
-          <h2>{mega.words.length} palavras</h2>
-          <p>
-            {giver?.name} dá dicas de uma palavra por vez e {guesser?.name} chuta de olhos vendados. Vale tudo, menos a própria palavra e o mesmo radical.
-          </p>
-          <button type="button" data-testid="mega-start-btn" className="rdb-btn rdb-setup-start" onClick={start}>
-            {free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
-          </button>
-        </section>
+        <PreGameStageCard
+          gameId="mega-resenha"
+          room={room}
+          headline={`${mega.words.length} palavras`}
+          description={`${giver?.name} dá dicas de uma palavra por vez e ${guesser?.name} chuta de olhos vendados. Vale tudo, menos a própria palavra e o mesmo radical.`}
+          actorLabel="Dá as dicas"
+          actor={giver}
+          guesserLabel="Adivinha"
+          guesser={guesser}
+          ctaLabel={free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
+          ctaTestId="mega-start-btn"
+          onStart={start}
+        />
       )}
 
       {mega.phase === 'PLAYING' && (

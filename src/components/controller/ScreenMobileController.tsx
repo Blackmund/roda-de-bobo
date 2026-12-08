@@ -145,8 +145,8 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
         data-testid="mobile-controller-topbar"
         className="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 shadow-lg shrink-0"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-[170px] flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <span
               data-testid="mobile-controller-room-badge"
               className="px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 font-mono-code text-xs font-black tracking-wider uppercase shrink-0"
@@ -180,7 +180,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
             <button
               type="button"
               data-testid="mobile-controller-sync-btn"
@@ -295,11 +295,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
                   <div className="min-w-0">
                     <div className="font-anton text-lg text-white uppercase truncate">{player.name}</div>
                     <div className="text-xs font-mono-code text-cyan-300 break-words">
-                      Equipe Atual:{' '}
                       <strong
                         className={player.team === 'A' ? 'text-rose-400' : 'text-cyan-300'}
                       >
-                        Equipe {player.team} ({player.team === 'A' ? room.teams.A.name : room.teams.B.name})
+                        {room.teams[player.team]?.name || `Equipe ${player.team}`}
                       </strong>
                     </div>
                   </div>

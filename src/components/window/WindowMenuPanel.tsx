@@ -88,7 +88,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                             VISUAL DO SISTEMA
                           </h3>
                           <p className="text-[11px] text-slate-400 font-mono-code mt-0.5">
-                            Escolha a skin dessa bagaça
+                            Escolha o visual do auditório
                           </p>
                         </div>
                       </div>
