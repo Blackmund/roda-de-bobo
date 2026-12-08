@@ -268,7 +268,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
               </div>
               <div className="flex justify-center">
                 <SpinningNumberWheel
-                  targetNumber={room.nota.secretScore}
+                  targetNumber={room.nota.secretScore ?? room.nota.scaleMin ?? 1}
                   scaleMin={room.nota.scaleMin ?? 1}
                   scaleMax={room.nota.scaleMax || 10}
                   isSpinning={false}

@@ -641,7 +641,13 @@ export interface NotaGameState {
   revealSubState?: 'SPINNING' | 'REVEALED_LOCKED' | 'SCORING' | 'REVEALED';
   roundData: NotaRoundData;
   speakerPlayerId: string;
-  secretScore: number; // scaleMin to scaleMax
+  /**
+   * Nota secreta (scaleMin a scaleMax). So vai no estado publico depois da revelacao; antes disso fica so na TV
+   * que sorteou (utils/notaSecret.ts, ligada a `secretId`).
+   */
+  secretScore?: number;
+  /** id da nota sorteada nesta rodada (para achar o numero guardado na TV) */
+  secretId?: string;
   scaleMin?: number; // default 1
   scaleMax: number; // default 10 (can be 5, 10, 15, 20, or custom)
   allowCloseVote?: boolean;

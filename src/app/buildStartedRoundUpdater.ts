@@ -26,6 +26,7 @@ import { drawLimitePowerCardsForPlayers } from '../utils/limiteRound';
 import { drawRandomScoreCSPRNG } from '../components/SpinningNumberWheel';
 import { isShowRuleset, limiteExactBonusFor } from '../config/rulesets';
 import { tiebreakTeamForRound } from './tiebreak';
+import { newNotaSecretId, storeNotaSecret } from '../utils/notaSecret';
 
 /** Jogos em que cada rodada e a vez de UMA equipe: a partida tem de dar o mesmo numero de vezes a cada equipe. */
 const TEAM_TURN_GAMES: GameId[] = ['mimica', 'mega-resenha', 'como-eu-pinto', 'proibido'];
@@ -304,7 +305,12 @@ export const buildStartedRoundUpdater = ({
             revealSubState: 'SPINNING',
             roundData: data,
             speakerPlayerId: speaker?.id || currentUserId,
-            secretScore: drawRandomScoreCSPRNG(scaleMin, scaleMax),
+            // a nota sorteada fica so neste aparelho (TV) ate a revelacao
+            secretId: (() => {
+              const id = newNotaSecretId();
+              storeNotaSecret(id, drawRandomScoreCSPRNG(scaleMin, scaleMax));
+              return id;
+            })(),
             scaleMin,
             scaleMax,
             selectedCorrectPlayerIds: [],
