@@ -10,6 +10,7 @@
  */
 
 import type { MqttClient, IClientOptions } from 'mqtt';
+import { applyTimerTickToState, type TimerPatch, type TimerTickMessage } from './timerTick';
 import { GameRoom } from '../types/game';
 import { getMqttConfig, getAllBrokerEndpoints, getRoomMqttTopic } from '../config/mqttConfig';
 import { isRoomApiAvailable, postToApi } from './apiAvailability';
@@ -69,7 +70,8 @@ export type CloudPartyMessage =
       actionType: string;
       payload?: Record<string, unknown>;
       timestamp: number;
-    };
+    }
+  | TimerTickMessage;
 
 export interface CloudPartyTransportOptions {
   roomCode: string;
@@ -111,6 +113,9 @@ export class CloudPartyTransport {
   private pingInterval: ReturnType<typeof setInterval> | null = null;
   private status: TransportStatus = 'connecting';
   private lastKnownState: GameRoom | null = null;
+  private lastTickSyncAt = 0;
+  /** lastUpdated da ultima sala completa publicada pela TV (base dos ticks) */
+  private lastFullTs = 0;
   private pendingMessages: CloudPartyMessage[] = [];
 
   private onStatusChange?: (status: TransportStatus, details?: string) => void;
@@ -240,6 +245,8 @@ export class CloudPartyTransport {
               state: parsed.state,
               timestamp: parsed.state.lastUpdated || Date.now()
             });
+          } else if (parsed.type === 'TIMER_TICK' && Array.isArray(parsed.patch)) {
+            this.handleIncomingMessage({ ...parsed, roomCode: this.roomCode });
           } else if (parsed.type === 'ACTION' && parsed.action) {
             this.handleIncomingMessage(parsed.action);
           }
@@ -458,6 +465,20 @@ export class CloudPartyTransport {
         break;
       }
 
+      case 'TIMER_TICK': {
+        // so o cronometro andou: aplica o patch sobre o ultimo estado completo (ver timerTick.ts)
+        if (this.isHost || !Array.isArray(msg.patch)) break;
+        const res = applyTimerTickToState(this.lastKnownState, msg);
+        if (res.kind === 'applied') {
+          this.lastKnownState = res.state;
+          this.onStateUpdate?.(res.state);
+        } else if (res.kind === 'needs-sync' && Date.now() - this.lastTickSyncAt > 3000) {
+          this.lastTickSyncAt = Date.now();
+          this.requestSync();
+        }
+        break;
+      }
+
       case 'PLAYER_JOIN_REQUEST': {
         if (this.isHost && this.onJoinRequest) {
           this.onJoinRequest({
@@ -527,6 +548,8 @@ export class CloudPartyTransport {
               state: msg.state
             })
           );
+        } else if (msg.type === 'TIMER_TICK') {
+          this.serverWs.send(JSON.stringify({ ...msg, roomId: this.roomCode }));
         } else if (msg.type === 'PLAYER_JOIN_REQUEST' || msg.type === 'PLAYER_ACTION') {
           this.serverWs.send(
             JSON.stringify({
@@ -543,10 +566,31 @@ export class CloudPartyTransport {
   }
 
   /**
+   * TV: so um cronometro andou. Manda o patch (dezenas de bytes) em vez da sala inteira; sem POST,
+   * porque o servidor aplica o mesmo patch na sala guardada.
+   */
+  public publishTimerTick(state: GameRoom, patch: TimerPatch) {
+    if (!this.lastFullTs) {
+      this.publishStateUpdate(state);
+      return;
+    }
+    this.lastKnownState = state;
+    this.sendDirectMessage({
+      type: 'TIMER_TICK',
+      roomCode: this.roomCode,
+      baseTs: this.lastFullTs,
+      lastUpdated: state.lastUpdated || Date.now(),
+      patch,
+      timestamp: Date.now()
+    });
+  }
+
+  /**
    * Published by the Host (TV) when room state updates.
    */
   public publishStateUpdate(state: GameRoom) {
     this.lastKnownState = state;
+    this.lastFullTs = state.lastUpdated || 0;
     this.sendDirectMessage({
       type: 'ROOM_STATE_UPDATE',
       roomCode: this.roomCode,

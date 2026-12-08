@@ -136,9 +136,11 @@ export function saveRoomStateToStorage(
   try {
     const serialized = JSON.stringify({ ...publicFaixaRoom(room), schemaVersion: ROOM_SCHEMA_VERSION });
     const roomKey = `${ROOM_STORAGE_PREFIX}${room.roomId.toUpperCase()}`;
+    // uma chave por sala (antes a mesma sala ia para 3 chaves); as chaves globais antigas so sao lidas
     targetStorage.setItem(roomKey, serialized);
-    targetStorage.setItem(GLOBAL_ROOM_STORAGE_KEY, serialized);
-    targetStorage.setItem(ACTIVE_STATE_STORAGE_KEY, serialized);
+    const legacy = targetStorage as Partial<Pick<Storage, 'removeItem'>>;
+    legacy.removeItem?.(GLOBAL_ROOM_STORAGE_KEY);
+    legacy.removeItem?.(ACTIVE_STATE_STORAGE_KEY);
     return true;
   } catch {
     return false;

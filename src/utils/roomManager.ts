@@ -55,6 +55,8 @@ import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailabi
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
 import { mergeConcurrentSubmissions } from './concurrentSubmissions';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
+import { timerOnlyPatch } from './timerTick';
+import { limitRoomGrowth } from './limitRoomGrowth';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -175,7 +177,6 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     { userId: currentUserId, isHost, onlineAt: new Date().toISOString() }
   ]);
 
-  const wsRef = useRef<WebSocket | null>(null);
   const esRef = useRef<EventSource | null>(null);
   const broadcastRef = useRef<BroadcastChannel | null>(null);
   const supabaseBroadcastRef = useRef<((state: GameRoom) => void) | null>(null);
@@ -198,6 +199,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     fixedPlayerId?: string;
   } | null>(null);
 
+  const lastTickStoreRef = useRef(0);
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
 
   const applyRemoteState = useCallback((raw: GameRoom) => {
@@ -255,7 +257,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
   const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom) => {
     setRoom((prev) => {
-      const updated = publicFaixaRoom(stateUpdater(prev));
+      // limitRoomGrowth: historico, assinaturas e perguntas do PV nao crescem sem fim
+      const updated = limitRoomGrowth(publicFaixaRoom(stateUpdater(prev)));
       if (updated === prev) return prev;
       const nextTs = Math.max(Date.now(), (prev?.lastUpdated || 0) + 1, lastLocalUpdateRef.current + 1);
       updated.lastUpdated = nextTs;
@@ -265,12 +268,33 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         setResumableRoom(null);
       }
 
+      // So um cronometro andou: patch pequeno para os celulares, sem republicar a sala inteira
+      // (antes eram ~50 KB por segundo em MQTT, WS, POST e localStorage durante cada timer).
+      const tick = timerOnlyPatch(prev, updated);
+      if (tick && cloudTransportRef.current) {
+        cloudTransportRef.current.publishTimerTick(updated, tick);
+        if (Date.now() - lastTickStoreRef.current > 5000) {
+          lastTickStoreRef.current = Date.now();
+          saveRoomStateToStorage(updated);
+        }
+        if (broadcastRef.current) {
+          try {
+            broadcastRef.current.postMessage({ type: 'ROOM_SYNC', state: updated });
+          } catch {
+            // Ignore closed channel error
+          }
+        }
+        return updated;
+      }
+
       // Persist in localStorage
       saveRoomStateToStorage(updated);
 
-      // Send to Cloud MQTT Realtime Transport
+      // Nuvem: MQTT, BroadcastChannel do transporte, WebSocket do servidor e POST (publishStateUpdate)
       if (cloudTransportRef.current) {
         cloudTransportRef.current.publishStateUpdate(updated);
+      } else {
+        postToApi(`/api/rooms/${updated.roomId}/state`, updated);
       }
 
       // Send to BroadcastChannel for instant multi-tab sync
@@ -286,24 +310,6 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       if (supabaseBroadcastRef.current) {
         supabaseBroadcastRef.current(updated);
       }
-
-      // Send to WebSocket if connected
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        try {
-          wsRef.current.send(
-            JSON.stringify({
-              type: 'UPDATE_STATE',
-              roomId: updated.roomId,
-              state: updated
-            })
-          );
-        } catch {
-          // ignore
-        }
-      }
-
-      // Background REST persistence (syncs with SSE broadcast on server); so se o servidor proprio existir
-      postToApi(`/api/rooms/${updated.roomId}/state`, updated);
 
       return updated;
     });
@@ -340,16 +346,6 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       esRef.current = null;
     }
 
-    if (wsRef.current) {
-      try {
-        wsRef.current.onclose = null;
-        wsRef.current.onerror = null;
-        wsRef.current.close();
-      } catch {
-        // ignore
-      }
-      wsRef.current = null;
-    }
 
     setConnectionStatus('Connected');
 
@@ -780,11 +776,6 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       if (esRef.current) {
         esRef.current.close();
         esRef.current = null;
-      }
-      if (wsRef.current) {
-        wsRef.current.onclose = null;
-        wsRef.current.close();
-        wsRef.current = null;
       }
     };
   }, [activeRoomCode, roomId, currentUserId, isHost, applyRemoteState, connectRealtime, broadcastState]);

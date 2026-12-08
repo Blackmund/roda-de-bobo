@@ -61,6 +61,7 @@ import {
   type TemOuNaoTemQuestion
 } from './src/utils/temOuNaoTemGoldenDatabase.ts';
 import { isRelated } from './src/utils/similarText.ts';
+import { applyTimerTickToState } from './src/utils/timerTick.ts';
 import { findMomentImages } from './src/utils/momentImages.ts';
 interface ServerSubAngleDefinition {
   id: number;
@@ -527,6 +528,21 @@ wss.on('connection', (ws, req) => {
           }
           rooms[targetRoomId] = mergedState;
           broadcastToRoom(targetRoomId, { type: 'ROOM_SYNC', state: mergedState }, ws);
+        }
+      } else if (data.type === 'TIMER_TICK' && data.roomId && Array.isArray(data.patch) && data.patch.length <= 20) {
+        // so um cronometro andou: aplica o patch na sala guardada e repassa (poucos bytes em vez da sala inteira)
+        const targetRoomId = String(data.roomId).toUpperCase();
+        const existingRoom = rooms[targetRoomId];
+        const lastUpdated = Number(data.lastUpdated);
+        const check = checkIncomingState(lastUpdated, existingRoom?.lastUpdated);
+        if (existingRoom && check.ok) {
+          const res = applyTimerTickToState(existingRoom, { baseTs: Number(data.baseTs) || 0, lastUpdated, patch: data.patch });
+          if (res.kind === 'applied') rooms[targetRoomId] = { ...res.state, serverUpdatedAt: Date.now() };
+          broadcastToRoom(
+            targetRoomId,
+            { type: 'TIMER_TICK', roomId: targetRoomId, baseTs: data.baseTs, lastUpdated, patch: data.patch },
+            ws
+          );
         }
       } else if (data.type === 'DISPATCH_ACTION' && data.roomId) {
         const targetRoomId = String(data.roomId).toUpperCase();
