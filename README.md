@@ -31,7 +31,8 @@ O servidor (`server.ts`, Express + Vite) sobe em `http://localhost:3000` e tamb�
 |---|---|
 | `npm run dev` / `npm start` | servidor local com Vite |
 | `npm run build` | build de produção em `dist/` |
-| `npm run lint` | checagem de tipos (`tsc --noEmit`) |
+| `npm run build:api` | gera `api/index.mjs` (Vercel) a partir do `server.ts`; rode e faça commit sempre que mudar o `server.ts` |
+| `npm run lint` | checagem de tipos (app e testes) |
 | `npm test` | testes (`node:test` via `tsx`) |
 
 ## Variáveis de ambiente
@@ -47,6 +48,14 @@ O servidor (`server.ts`, Express + Vite) sobe em `http://localhost:3000` e tamb�
 - Bancos prontos por jogo em `src/utils/*GoldenDatabase.ts` (+ `src/data/extra/*.json`, carregados em segundo plano por `src/data/extraBanks.ts`).
 - Banco do programa (172 itens, com vídeo e minuto de origem) em `src/data/showQuestions.json`.
 - Itens marcados `aConferir` ainda precisam ser checados antes de serem tratados como fato.
+
+## Desempenho e sincronização
+
+- **Carregamento:** o chunk principal tem só o necessário para a primeira tela (~230 KB, ~74 KB com gzip). As telas da TV, os controles de cada jogo no celular, o gerador de rodadas e os bancos de perguntas (`src/app/roundLoader.ts`, `src/data/extraBanks.ts`) e o Supabase vêm sob demanda. Os bancos começam a baixar 4 s depois que a primeira tela carrega, só na TV.
+- **Servidor local:** `server.ts` entrega `dist/` com brotli ou gzip (`src/server/staticCompression.ts`) e cache imutável em `/assets`.
+- **Publicação por mudança:** quando só um cronômetro anda (`timerSeconds`, `callTimerRemaining`, `revealCountdown`), a TV publica um patch de poucos bytes (`TIMER_TICK`, `src/utils/timerTick.ts`) em vez da sala inteira. Qualquer outra mudança publica a sala completa. O celular aplica o patch sobre a última sala completa; se faltar a base, pede sincronização.
+- **Crescimento do estado:** `src/utils/limitRoomGrowth.ts` guarda as 30 últimas partidas do histórico (só as 3 últimas com o registro rodada a rodada), 300 assinaturas de conteúdo usado e 120 perguntas do Perguntas e Verdades. Os contadores da sessão não mudam.
+- **localStorage:** uma chave por sala (`sessionRoomStorage.ts`); as chaves globais antigas só são lidas como reserva.
 
 ## Deploy
 
