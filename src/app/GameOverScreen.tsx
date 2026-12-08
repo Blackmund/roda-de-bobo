@@ -120,7 +120,8 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
   const partyAchievements = computePartyAchievements(room);
 
   const hero = model.champions[0] || model.ranking[0];
-  const heroes = model.champions.length > 0 ? model.champions.slice(0, 3) : hero ? [hero] : [];
+  // no empate entram todos os campeoes (vitoria dividida); senao, no maximo 3
+  const heroes = model.champions.length > 0 ? (model.tie ? model.champions : model.champions.slice(0, 3)) : hero ? [hero] : [];
   const heroIds = new Set(heroes.map((h) => h.id));
   const others = model.ranking.filter((e) => !heroIds.has(e.id));
   const individual = model.mode === 'individual';
@@ -277,7 +278,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
                   transition={{ type: 'spring', stiffness: 260, damping: 26 }}
                 >
                   <span className="vic-hero-bob">
-                    {heroes.map((h) => (
+                    {heroes.slice(0, 4).map((h) => (
                       <EntryMarks key={h.id} entry={h} max={model.tie ? 1 : 4} />
                     ))}
                   </span>
@@ -288,7 +289,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
             <div className="vic-card-foot">
               <span className="vic-kicker vic-in vic-in--1">{model.kicker}</span>
               <h1 data-testid="gameover-winner-name" className={`vic-name vic-in vic-in--2${model.tie ? ' is-tie' : ''}`}>
-                {model.tie
+                {model.tie && heroes.length > 3
+                  ? heroes.map((h) => h.name).join(' · ')
+                  : model.tie
                   ? heroes.map((h) => (
                       <span key={h.id} className="vic-name-line">
                         {h.name}

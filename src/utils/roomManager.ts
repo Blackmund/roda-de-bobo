@@ -50,7 +50,8 @@ import {
   syncTeamsRecordFromPlayers,
   normalizePlayersToTeamCount
 } from './teamUtils';
-import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
+import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
+
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
 import { mergeConcurrentSubmissions } from './concurrentSubmissions';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
@@ -515,6 +516,16 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         // presenca: guarda o ultimo sinal do celular; se ele estava offline, volta a aparecer conectado
         const now = Date.now();
         lastSeenRef.current.set(ping.clientId, now);
+        const isBack = (p: Player) => (p.deviceClientId === ping.clientId || p.id === ping.clientId) && p.connected === false;
+        // a volta e publicada como a saida (senao o servidor e os outros celulares continuam vendo "offline")
+        if (roomRef.current?.players.some(isBack) && rebroadcastRef.current) {
+          rebroadcastRef.current((prev) =>
+            prev.players.some(isBack)
+              ? { ...prev, players: prev.players.map((p) => (isBack(p) ? { ...p, connected: true, lastActive: now } : p)) }
+              : prev
+          );
+          return;
+        }
         setRoom((prev) =>
           prev.players.some((p) => (p.deviceClientId === ping.clientId || p.id === ping.clientId) && p.connected === false)
             ? {
