@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 import { PlayerMark } from './rdb/PlayerMark';
+import { historyWinnerPlayerIds } from '../utils/matchWinners';
 
 interface GlobalStatsProps {
   stats: SessionStats;
@@ -240,10 +241,13 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({
                     ? teamAName
                     : null;
 
-                const winningPlayers =
-                  entry.playerScores?.filter((p) => p.team === entry.winnerTeam) || [];
-                const losingPlayers =
-                  entry.playerScores?.filter((p) => p.team && p.team !== entry.winnerTeam) || [];
+                // jogos individuais: o vencedor e o jogador, nao a equipe dele
+                const winnerIds = historyWinnerPlayerIds(entry);
+                const individualEntry = entry.scoring === 'individual';
+                const winningPlayers = entry.playerScores?.filter((p) => winnerIds.includes(p.id)) || [];
+                const losingPlayers = individualEntry
+                  ? [...(entry.playerScores || [])].filter((p) => !winnerIds.includes(p.id)).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 1)
+                  : entry.playerScores?.filter((p) => p.team && p.team !== entry.winnerTeam) || [];
 
                 const winnerLabel =
                   winningPlayers.length > 0
@@ -255,15 +259,17 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({
                     ? losingPlayers.map((p) => p.name).join(' & ')
                     : loserTeamName;
 
-                const winnerScore =
-                  entry.winnerTeam === 'A'
+                const winnerScore = individualEntry
+                  ? winningPlayers[0]?.score || 0
+                  : entry.winnerTeam === 'A'
                     ? entry.scoreA
                     : entry.winnerTeam === 'B'
                     ? entry.scoreB
                     : Math.max(entry.scoreA, entry.scoreB);
 
-                const loserScore =
-                  entry.winnerTeam === 'A'
+                const loserScore = individualEntry
+                  ? losingPlayers[0]?.score || 0
+                  : entry.winnerTeam === 'A'
                     ? entry.scoreB
                     : entry.winnerTeam === 'B'
                     ? entry.scoreA

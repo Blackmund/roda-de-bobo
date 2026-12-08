@@ -5,6 +5,8 @@ import { createDefaultRoom } from '../utils/roomManager.ts';
 import { buildStartedRoundUpdater } from '../app/buildStartedRoundUpdater.ts';
 import { buildNextRoundUpdater } from '../app/buildNextRoundUpdater.ts';
 import { computeRoundTeamPoints } from '../utils/roundPoints.ts';
+import { filterTiebreakRound } from '../app/tiebreak.ts';
+import { accumulateRoundPlayerScores } from '../utils/sessionPersistence.ts';
 import { ALL_ADAPTERS } from '../ai/registry.ts';
 import { FAIXA_TARGET, requestFaixaReveal } from '../utils/naSuaFaixaEngine.ts';
 import { newBotPlayer, type BotLevel } from '../ai/bots.ts';
@@ -160,7 +162,7 @@ export async function simulate(gameId: GameId, n: number, teamCount: 2 | 3 | 4 =
       done = h.done;
     }
     if (!done) { problems.push(`rodada ${room.roundNumber} nao terminou`); break; }
-    const pts = computeRoundTeamPoints(room);
+    const pts = filterTiebreakRound(room, computeRoundTeamPoints(room), accumulateRoundPlayerScores(room)).roundPts;
     for (const t of Object.keys(pts)) {
       if (!Number.isFinite(pts[t as TeamId])) problems.push(`pontos nao finitos ${t}`);
       ptsSum[t] += pts[t as TeamId];

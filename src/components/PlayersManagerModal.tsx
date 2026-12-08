@@ -25,6 +25,7 @@ import {
   Award
 } from 'lucide-react';
 import { TEAM_META } from '../utils/teamUtils';
+import { isHistoryWinner } from '../utils/matchWinners';
 import { sounds } from '../utils/soundEffects';
 import { PlayerMark } from './rdb/PlayerMark';
 
@@ -139,7 +140,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                 victories: 0,
                 totalScore: 0
               };
-              const isWin = m.winnerTeam !== 'EMPATE' && ps.team === m.winnerTeam;
+              const isWin = isHistoryWinner(m, ps);
               guestMap.set(ps.name.toLowerCase(), {
                 name: ps.name,
                 avatar: ps.avatar || prev.avatar,

@@ -506,6 +506,7 @@ export default function App() {
   const resetMatchFields = (prev: GameRoom): GameRoom => ({
     ...prev,
     roundNumber: 1,
+    tiebreak: null,
     roundLog: [],
     matchExtras: {},
     players: prev.players.map((p) => ({

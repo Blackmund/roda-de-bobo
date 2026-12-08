@@ -329,7 +329,13 @@ function log(s: BPState, playerId: string, text: string): BPState {
   return { ...s, log: [...s.log.slice(-29), { id: (s.log[s.log.length - 1]?.id ?? 0) + 1, playerId, text }] };
 }
 
-function nextTurn(s: BPState): BPState {
+function nextTurn(s0: BPState, passed = false): BPState {
+  // Passar a vez sem levar nada conta o turno, e uma volta inteira so desses passes (ninguem consegue colocar nem
+  // pegar peca) encerra a partida: sem isso o jogo ficava para sempre em "passar a vez" quando os parques nao fecham
+  // e o estoque verde acaba. Passar levando uma Area Verde e progresso (o estoque e finito) e zera a contagem.
+  const passStreak = passed ? (s0.passStreak || 0) + 1 : 0;
+  const s = { ...s0, passStreak };
+  if (passed && passStreak >= s.order.length) return { ...s, turnsLeft: 0, finished: true, pending: [] };
   if (s.turnsLeft !== null) {
     const left = s.turnsLeft - 1;
     if (left <= 0) return { ...s, turnsLeft: 0, finished: true, pending: [] };
@@ -459,7 +465,7 @@ export function topAreaIcons(s: BPState, pileIdx: 0 | 1): Array<BPIcon | null> |
 export function bpPass(s: BPState, pid: string): BPState {
   if (s.finished || bpCurrent(s) !== pid || s.pending.length > 0) return s;
   if (bpCanPlaceAny(s.parks[pid])) return s;
-  if (rewardOptions(s, 'pass').length === 0) return log(nextTurn(s), pid, 'passou a vez');
+  if (rewardOptions(s, 'pass').length === 0) return log(nextTurn(s, true), pid, 'passou a vez');
   return log({ ...s, pending: [{ playerId: pid, kind: 'pass' }] }, pid, 'passou a vez');
 }
 

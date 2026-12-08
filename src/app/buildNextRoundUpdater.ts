@@ -7,6 +7,16 @@ import { GameHistoryEntry, TeamId } from '../types/game';
 import { TEAM_META, getActiveTeamIds, syncTeamsRecordFromPlayers } from '../utils/teamUtils';
 import { pintoRoundPoints } from '../utils/comoEuPintoEngine';
 import { updateFixedPlayersAfterMatch } from '../utils/fixedPlayers';
+import { isIndividualGame } from '../config/gameLimits';
+import {
+  MAX_TIEBREAK_ROUNDS,
+  canTiebreak,
+  filterTiebreakRound,
+  findLeaders,
+  startTiebreak,
+  tiebreakBanner,
+  tiebreakModeFor
+} from './tiebreak';
 import { applyRoundResults, mergeRoundExtras } from '../utils/matchExtras';
 import { accumulateRoundPlayerScores, buildMatchMVPSnapshot, buildTeamCollectiveMVPSnapshot, buildRoundActivityEvent } from '../utils/sessionPersistence';
 
@@ -22,8 +32,9 @@ export const buildNextRoundUpdater = ({
 (prev) => {
       if (prev.activeGame === 'na-sua-faixa' && (prev.screen !== 'playing' ||
           prev.naSuaFaixa?.phase !== 'REVEAL' || prev.naSuaFaixa.usedCards.length !== prev.roundNumber)) return prev;
-      // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts)
-      const roundPts = computeRoundTeamPoints(prev);
+      // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts); no desempate so os empatados pontuam
+      const filtered = filterTiebreakRound(prev, computeRoundTeamPoints(prev), accumulateRoundPlayerScores(prev));
+      const roundPts = filtered.roundPts;
 
       const roundPointsA = roundPts.A;
       const roundPointsB = roundPts.B;
@@ -31,7 +42,7 @@ export const buildNextRoundUpdater = ({
       const newScoreB = prev.teams.B.score + roundPts.B;
       const newScoreC = (prev.teams.C?.score || 0) + roundPts.C;
       const newScoreD = (prev.teams.D?.score || 0) + roundPts.D;
-      const updatedPlayers = accumulateRoundPlayerScores(prev);
+      const updatedPlayers = filtered.players;
 
       const updatedTeams = {
         ...syncTeamsRecordFromPlayers(updatedPlayers, prev.teams),
@@ -80,56 +91,51 @@ export const buildNextRoundUpdater = ({
       );
 
       const nextRoundNum = prev.roundNumber + 1;
-      const isIndividualGame =
-        prev.activeGame === 'limite' ||
-        prev.activeGame === 'nota' ||
-        prev.activeGame === 'quem-sou-eu' ||
-        prev.activeGame === 'onde-estou' ||
-        prev.activeGame === 'respostas-sem-perguntas' ||
-        prev.activeGame === 'estadios' ||
-        prev.activeGame === 'pontinhos' ||
-        prev.activeGame === 'na-sua-faixa' ||
-        prev.activeGame === 'com-terra' ||
-        prev.activeGame === 'perguntas-e-verdades';
+      const individual = isIndividualGame(prev.activeGame);
+      const mode = tiebreakModeFor(prev.activeGame);
 
       const sortedPlayers = [...updatedPlayers].sort((a, b) => (b.score || 0) - (a.score || 0));
       const topScore = sortedPlayers[0]?.score || 0;
-      const tiedTopPlayers = sortedPlayers.filter((p) => (p.score || 0) === topScore);
 
       const activeTeamIds = getActiveTeamIds(prev);
-      const activeTeamScores = activeTeamIds.map((tId) => ({
-        id: tId,
-        score: updatedTeams[tId]?.score || 0
-      }));
-      const maxTeamScore = Math.max(...activeTeamScores.map((t) => t.score), 0);
-      const topTeams = activeTeamScores.filter((t) => t.score === maxTeamScore);
+      const teamScores = Object.fromEntries(activeTeamIds.map((t) => [t, updatedTeams[t]?.score || 0])) as Record<TeamId, number>;
+      const maxTeamScore = Math.max(...activeTeamIds.map((t) => teamScores[t]), 0);
 
-      const isTiedAtEnd =
-        !duvidoEndsEarly && prev.activeGame !== 'na-sua-faixa' &&
-        // dupla cooperativa (2 jogadores) soma igual para as duas equipes: o empate e regra, nao disputa
-        !isCooperativeMatch(prev) &&
-        nextRoundNum > prev.maxRounds &&
-        prev.roundNumber <= 12 &&
-        (isIndividualGame
-          ? topScore > 0 && tiedTopPlayers.length > 1
-          : maxTeamScore > 0 && topTeams.length > 1);
+      // Quem esta no topo: no desempate, so entre os empatados.
+      const leaders = findLeaders(mode, updatedPlayers, teamScores, activeTeamIds, prev.tiebreak?.contenders);
 
-      if (isTiedAtEnd) {
-        setSuddenDeathBanner('⚡ EMPATE NO TOPO! RODADA DE MORTE SÚBITA ATIVADA!');
+      const isFaixa = prev.activeGame === 'na-sua-faixa';
+      const reachedEnd = prev.tiebreak
+        ? nextRoundNum > prev.maxRounds || duvidoEndsEarly
+        : isFaixa
+        ? topScore >= FAIXA_TARGET
+        : nextRoundNum > prev.maxRounds || duvidoEndsEarly;
+
+      // Empate no topo (inclusive 0 a 0): rodada extra so entre os empatados, no maximo 3 vezes.
+      if (reachedEnd && leaders.length > 1 && canTiebreak(prev) && (prev.tiebreak?.round || 0) < MAX_TIEBREAK_ROUNDS) {
+        const tiebreak = startTiebreak(prev, leaders, nextRoundNum);
+        const names = leaders.map((id) =>
+          mode === 'player'
+            ? updatedPlayers.find((p) => p.id === id)?.name || id
+            : updatedTeams[id as TeamId]?.name || TEAM_META[id as TeamId]?.defaultName || id
+        );
+        setSuddenDeathBanner(tiebreakBanner(tiebreak, names));
         return {
           ...prev,
           roundNumber: nextRoundNum,
-          maxRounds: prev.maxRounds + 1,
+          maxRounds: prev.roundNumber + tiebreak.rounds,
+          tiebreak,
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,
+          temOuNaoTem: prev.temOuNaoTem ? { ...prev.temOuNaoTem, roundScore: { A: 0, B: 0, C: 0, D: 0 } } : undefined,
+          proibido: prev.proibido ? { ...prev.proibido, roundScore: 0 } : undefined,
           teams: updatedTeams
         };
       }
 
       setSuddenDeathBanner(null);
-      const isFaixa = prev.activeGame === 'na-sua-faixa';
-      const isGameOver = isFaixa ? topScore >= FAIXA_TARGET : nextRoundNum > prev.maxRounds || duvidoEndsEarly;
+      const isGameOver = reachedEnd;
 
       const clearedTemOuNaoTem = prev.temOuNaoTem
         ? { ...prev.temOuNaoTem, roundScore: { A: 0, B: 0, C: 0, D: 0 } }
@@ -139,10 +145,21 @@ export const buildNextRoundUpdater = ({
         : undefined;
 
       if (isGameOver) {
-        const winnerTeam: TeamId | 'EMPATE' = isFaixa
-          ? tiedTopPlayers.length === 1 ? tiedTopPlayers[0].team : 'EMPATE'
-          : maxTeamScore > 0 && topTeams.length === 1 ? topTeams[0].id : 'EMPATE';
-        const roundsPlayed = duvidoEndsEarly || isFaixa ? prev.roundNumber : prev.maxRounds;
+        // Vencedor: nos jogos individuais e um jogador (a equipe dele nao leva a vitoria junto); nos de equipe,
+        // a equipe. Empate depois das 3 rodadas extras: todos os empatados dividem a vitoria.
+        const sharedVictory = leaders.length > 1;
+        const winnerPlayerIds =
+          mode === 'player'
+            ? leaders
+            : updatedPlayers.filter((p) => leaders.includes(p.team)).map((p) => p.id);
+        const winnerTeams = mode === 'team' ? (leaders as TeamId[]) : [];
+        const winnerTeam: TeamId | 'EMPATE' =
+          sharedVictory || leaders.length === 0
+            ? 'EMPATE'
+            : mode === 'team'
+            ? (leaders[0] as TeamId)
+            : updatedPlayers.find((p) => p.id === leaders[0])?.team || 'EMPATE';
+        const roundsPlayed = duvidoEndsEarly || isFaixa || prev.tiebreak ? prev.roundNumber : prev.maxRounds;
 
         const historyItem: GameHistoryEntry = {
           id: 'match_' + Date.now(),
@@ -150,6 +167,11 @@ export const buildNextRoundUpdater = ({
           gameName: prev.activeGame ? GAME_NAMES[prev.activeGame] : 'JOGO',
           timestamp: Date.now(),
           winnerTeam,
+          scoring: individual ? 'individual' : 'team',
+          winnerPlayerIds,
+          winnerTeams,
+          sharedVictory,
+          tiebreakRounds: prev.tiebreak?.round || 0,
           scoreA: newScoreA,
           scoreB: newScoreB,
           scoreC: newScoreC,
@@ -166,7 +188,7 @@ export const buildNextRoundUpdater = ({
             roundsWon: p.roundsWon,
             accuracy: p.accuracy
           })),
-          mvp: isIndividualGame
+          mvp: individual
             ? buildMatchMVPSnapshot(
                 updatedPlayers,
                 newScoreA,
@@ -185,12 +207,14 @@ export const buildNextRoundUpdater = ({
           roundLog: updatedRoundLog
         };
 
+        // Vitoria de equipe so nos jogos de equipe; empate final divide (cada equipe empatada leva a vitoria).
+        const teamWin = (t: TeamId) => (winnerTeams.includes(t) ? 1 : 0);
         const updatedStats = {
           totalMatches: prev.sessionStats.totalMatches + 1,
-          victoriesA: prev.sessionStats.victoriesA + (winnerTeam === 'A' ? 1 : 0),
-          victoriesB: prev.sessionStats.victoriesB + (winnerTeam === 'B' ? 1 : 0),
-          victoriesC: (prev.sessionStats.victoriesC || 0) + (winnerTeam === 'C' ? 1 : 0),
-          victoriesD: (prev.sessionStats.victoriesD || 0) + (winnerTeam === 'D' ? 1 : 0),
+          victoriesA: prev.sessionStats.victoriesA + teamWin('A'),
+          victoriesB: prev.sessionStats.victoriesB + teamWin('B'),
+          victoriesC: (prev.sessionStats.victoriesC || 0) + teamWin('C'),
+          victoriesD: (prev.sessionStats.victoriesD || 0) + teamWin('D'),
           totalPointsA: prev.sessionStats.totalPointsA + newScoreA,
           totalPointsB: prev.sessionStats.totalPointsB + newScoreB,
           totalPointsC: (prev.sessionStats.totalPointsC || 0) + newScoreC,
@@ -202,6 +226,7 @@ export const buildNextRoundUpdater = ({
           ...prev,
           screen: 'game-over' as const,
           maxRounds: isFaixa ? roundsPlayed : prev.maxRounds,
+          tiebreak: null,
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,

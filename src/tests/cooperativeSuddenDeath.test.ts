@@ -62,5 +62,8 @@ test('jogo de equipe competitivo empatado na ultima rodada continua abrindo mort
     ])
   );
   assert.equal(out.screen, 'playing');
-  assert.equal(out.maxRounds, 4);
+  // desempate da Mimica: uma volta (uma rodada para cada equipe empatada)
+  assert.equal(out.maxRounds, 5);
+  assert.deepEqual(out.tiebreak?.contenders, ['A', 'B']);
+  assert.equal(out.tiebreak?.round, 1);
 });

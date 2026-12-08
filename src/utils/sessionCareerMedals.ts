@@ -1,5 +1,6 @@
 import type { Player, TeamId, SessionStats } from '../types/game';
 import { resolveMatchMVPFromHistoryEntry } from './sessionMvpHistory';
+import { isHistoryWinner } from './matchWinners';
 
 export type MedalCategory = 'most-wins' | 'best-accuracy' | 'mvp-streaks' | 'top-scorer';
 
@@ -89,7 +90,7 @@ export function computeCareerTrophyMedals(
       entry.playerScores.forEach((ps) => {
         const rec = ensureRecord(ps.id, ps.name, ps.avatar, ps.team);
         rec.matchesPlayed += 1;
-        if (entry.winnerTeam === ps.team) {
+        if (isHistoryWinner(entry, ps)) {
           rec.matchesWon += 1;
         }
         rec.totalScore += ps.score || 0;

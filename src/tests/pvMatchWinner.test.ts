@@ -39,7 +39,7 @@ const room = (): GameRoom =>
     roundLog: []
   }) as unknown as GameRoom;
 
-test('Perguntas e Verdades: vencedor da equipe C leva os pontos e a vitoria (antes: EMPATE e 0 pontos)', () => {
+test('Perguntas e Verdades: vencedor da equipe C leva os pontos; a vitoria e do jogador, nao da equipe', () => {
   const out = applyPVMatchWinner(room(), 'c', 'Verdade completa', 1000);
   assert.equal(out.screen, 'game-over');
   assert.equal(out.teams.C?.score, 100);
@@ -47,7 +47,10 @@ test('Perguntas e Verdades: vencedor da equipe C leva os pontos e a vitoria (ant
   const h = out.sessionStats.history.at(-1)!;
   assert.equal(h.winnerTeam, 'C');
   assert.equal(h.scoreC, 100);
-  assert.equal(out.sessionStats.victoriesC, 2);
+  // jogo individual: a vitoria fica com o jogador (winnerPlayerIds) e nao soma vitoria de equipe
+  assert.deepEqual(h.winnerPlayerIds, ['c']);
+  assert.equal(h.scoring, 'individual');
+  assert.equal(out.sessionStats.victoriesC, 1);
   assert.equal(out.players.find((p) => p.id === 'c')!.score, 100);
 });
 
@@ -56,7 +59,7 @@ test('Perguntas e Verdades: o fim da partida mantem as equipes C e D e as estati
   assert.ok(out.teams.C, 'equipe C sumiu');
   assert.ok(out.teams.D, 'equipe D sumiu');
   assert.equal(out.teams.C?.name, 'Charlie');
-  assert.equal(out.sessionStats.victoriesA, 2);
+  assert.equal(out.sessionStats.victoriesA, 1);
   assert.equal(out.sessionStats.victoriesC, 1);
   assert.equal(out.sessionStats.totalPointsC, 100);
   assert.equal(out.sessionStats.totalMatches, 3);

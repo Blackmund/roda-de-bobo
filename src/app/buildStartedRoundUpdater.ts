@@ -24,7 +24,29 @@ import { drawRepetenteTheme, normalizeThemeKey } from '../data/repetenteThemes';
 import { normalizeIdentity, type QuemSouEuIdentity } from '../data/quemSouEuIdentities';
 import { drawLimitePowerCardsForPlayers } from '../utils/limiteRound';
 import { drawRandomScoreCSPRNG } from '../components/SpinningNumberWheel';
-import { limiteExactBonusFor } from '../config/rulesets';
+import { isShowRuleset, limiteExactBonusFor } from '../config/rulesets';
+import { tiebreakTeamForRound } from './tiebreak';
+
+/** Jogos em que cada rodada e a vez de UMA equipe: a partida tem de dar o mesmo numero de vezes a cada equipe. */
+const TEAM_TURN_GAMES: GameId[] = ['mimica', 'mega-resenha', 'como-eu-pinto', 'proibido'];
+
+/**
+ * Rodadas da partida, ajustadas no inicio (rodada 1):
+ * - Mimica no modo show: cada "rodada" do programa e uma volta (todas as equipes jogam, valendo 1, 2 e 3).
+ * - Outros jogos de vez por equipe: arredonda para cima ate um multiplo do numero de equipes.
+ * - Quem Sou Eu / Onde Estou no modo show: pelo menos 1 rodada por jogador.
+ */
+export function matchRoundsFor(gameId: GameId, rounds: number, teamCount: number, playerCount: number, config: Partial<GameCustomConfig>): number {
+  const n = Math.max(1, rounds || 1);
+  const teams = Math.max(1, teamCount);
+  // 2 jogadores nos jogos de equipe = dupla cooperativa: nao ha vez de equipe a equilibrar
+  if (TEAM_TURN_GAMES.includes(gameId) && playerCount > 2) {
+    if (gameId === 'mimica' && isShowRuleset(config)) return n * teams;
+    return Math.ceil(n / teams) * teams;
+  }
+  if ((gameId === 'quem-sou-eu' || gameId === 'onde-estou') && isShowRuleset(config)) return Math.max(n, playerCount);
+  return n;
+}
 
 interface buildStartedRoundUpdaterDeps {
   customTimer: number | undefined;
@@ -51,12 +73,18 @@ export const buildStartedRoundUpdater = ({
 }: buildStartedRoundUpdaterDeps): ((prev: GameRoom) => GameRoom) =>
 (prev) => {
         const effectiveTimer = customTimer ?? prev.timerConfig;
-        const effectiveMaxRounds = customMaxRounds ?? prev.maxRounds;
         const mergedCustomConfig: GameCustomConfig = {
           ...DEFAULT_GAME_CUSTOM_CONFIG,
           ...(prev.customConfig || {}),
           ...(customConfigOverride || {})
         };
+        const isFirstRound = prev.roundNumber === 1;
+        // desempate so vale dentro da partida em que comecou
+        const tiebreak = isFirstRound ? null : prev.tiebreak || null;
+        const requestedMaxRounds = customMaxRounds ?? prev.maxRounds;
+        const effectiveMaxRounds = isFirstRound
+          ? matchRoundsFor(gameId, requestedMaxRounds, getTeamCount(prev, mergedCustomConfig.teamCount), prev.players.length, mergedCustomConfig)
+          : requestedMaxRounds;
 
         let limiteState: LimiteGameState | undefined = undefined;
         let duvidoState: DuvidoGameState | undefined = undefined;
@@ -79,9 +107,22 @@ export const buildStartedRoundUpdater = ({
 
         const effectiveTeamCount = getTeamCount(prev, mergedCustomConfig.teamCount);
         const activeTeamIds = getActiveTeamIds(prev, effectiveTeamCount);
+        // No desempate entre equipes, so as empatadas tem a vez (uma rodada para cada).
+        const tiebreakTeam = tiebreak ? tiebreakTeamForRound({ tiebreak, roundNumber: prev.roundNumber }) : null;
         const startingTeam: TeamId =
-          activeTeamIds[(Math.max(1, prev.roundNumber) - 1) % activeTeamIds.length] || 'A';
+          tiebreakTeam || activeTeamIds[(Math.max(1, prev.roundNumber) - 1) % activeTeamIds.length] || 'A';
         const opposingTeam: TeamId = getNextTeamId(startingTeam, activeTeamIds);
+        // Rodada de desempate entre jogadores: nos jogos de vez, so os empatados entram na roda.
+        const tiebreakPlayers = <T extends { id: string }>(list: T[]): T[] => {
+          if (!tiebreak || tiebreak.mode !== 'player') return list;
+          const only = list.filter((p) => tiebreak.contenders.includes(p.id));
+          return only.length >= 2 ? only : list;
+        };
+        const tiebreakTeams = (ids: TeamId[]): TeamId[] => {
+          if (!tiebreak || tiebreak.mode !== 'team') return ids;
+          const only = ids.filter((t) => tiebreak.contenders.includes(t));
+          return only.length >= 2 ? only : ids;
+        };
 
         let nextMatchPlayers =
           prev.roundNumber === 1
@@ -251,7 +292,10 @@ export const buildStartedRoundUpdater = ({
           };
         } else if (gameId === 'nota') {
           const speakerIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, prev.players.length);
-          const speaker = prev.players[speakerIdx] || prev.players[0];
+          // no desempate, quem conta a nota e alguem de fora do empate (se houver), para os empatados chutarem
+          const outsider =
+            tiebreak?.mode === 'player' ? prev.players.find((p) => !tiebreak.contenders.includes(p.id)) : undefined;
+          const speaker = outsider || prev.players[speakerIdx] || prev.players[0];
           const scaleMin = mergedCustomConfig.notaScaleMin ?? 1;
           const scaleMax = Math.max(scaleMin + 1, mergedCustomConfig.notaScaleMax || 10);
           notaState = {
@@ -303,7 +347,7 @@ export const buildStartedRoundUpdater = ({
             turnStepIndex: 0,
             strikes: { A: 0, B: 0, C: 0, D: 0 },
             maxStrikes: mergedCustomConfig.temMaxStrikes || 2,
-            eliminatedTeams: [],
+            eliminatedTeams: tiebreak?.mode === 'team' ? activeTeamIds.filter((t) => !tiebreak.contenders.includes(t)) : [],
             freeDomainTeam: null,
             roundScore: { A: 0, B: 0, C: 0, D: 0 }
           };
@@ -386,7 +430,10 @@ export const buildStartedRoundUpdater = ({
             mimePlayerId: pair.mimePlayerId,
             guesserPlayerId: pair.guesserPlayerId,
             timerSeconds: effectiveTimer,
-            roundNumber: prev.roundNumber,
+            // modo show: o valor sobe por volta (todas as equipes jogam valendo o mesmo); no desempate vale o da ultima volta
+            roundNumber: tiebreak
+              ? Math.ceil(Math.max(1, tiebreak.startRound - 1) / Math.max(1, activeTeamIds.length))
+              : Math.ceil(Math.max(1, prev.roundNumber) / (prev.players.length > 2 ? Math.max(1, activeTeamIds.length) : 1)),
             config: mergedCustomConfig
           });
         }
@@ -415,15 +462,18 @@ export const buildStartedRoundUpdater = ({
 
         if (gameId === 'com-terra') {
           // A partida inteira corre dentro do estado do jogo; "Rodadas" do setup vira o numero de rodadas internas.
+          // Desempate: partida curta so com os empatados (3 rodadas internas; no Arquiteto, 3 vezes para cada).
+          const ctPlayers = tiebreakPlayers(nextMatchPlayers);
+          const built = buildComTerraState(
+            mergedCustomConfig.ctMode || 'arquiteto',
+            ctPlayers,
+            tiebreak ? 3 : effectiveMaxRounds,
+            undefined,
+            false,
+            mergedCustomConfig.ctVariants || {}
+          );
           comTerraState = {
-            ...buildComTerraState(
-              mergedCustomConfig.ctMode || 'arquiteto',
-              nextMatchPlayers,
-              effectiveMaxRounds,
-              undefined,
-              false,
-              mergedCustomConfig.ctVariants || {}
-            ),
+            ...(tiebreak && built.bp ? { ...built, bp: { ...built.bp, turnsLeft: built.bp.order.length * 3 } } : built),
             skin: mergedCustomConfig.ctSkin || 'classic'
           };
         }
@@ -442,7 +492,14 @@ export const buildStartedRoundUpdater = ({
             .map((sig) => (sig as string).slice(3));
           const letter = drawLetter(usedLetters, mergedCustomConfig.adedanhaExcludedLetters ?? ADEDANHA_LETRAS_EXCLUIDAS_PADRAO);
           const cats = mergedCustomConfig.adedanhaCategories?.length ? mergedCustomConfig.adedanhaCategories : ADEDANHA_PADRAO;
-          adedanhaState = buildAdedanhaState(nextMatchPlayers, cats, letter, effectiveTimer, mergedCustomConfig.adedanhaStopRule || 'first');
+          // desempate: versao curta (no maximo 4 categorias) so com os empatados
+          adedanhaState = buildAdedanhaState(
+            tiebreakPlayers(nextMatchPlayers),
+            tiebreak ? cats.slice(0, 4) : cats,
+            letter,
+            effectiveTimer,
+            mergedCustomConfig.adedanhaStopRule || 'first'
+          );
           extraSignature = 'ad:' + letter;
         }
 
@@ -465,10 +522,11 @@ export const buildStartedRoundUpdater = ({
           });
           const picked = drawPontinho(used, mergedCustomConfig.pontinhosTemas || []);
           const firstIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, nextMatchPlayers.length);
+          const ponPlayers = tiebreakPlayers(nextMatchPlayers);
           pontinhosState = buildEstadiosState(
             { tema: picked.tema, nome: picked.nome, cidade: picked.detalhe, pistas: picked.pistas },
-            nextMatchPlayers,
-            firstIdx
+            ponPlayers,
+            firstIdx % ponPlayers.length
           );
           extraSignature = 'pon:' + picked.nome;
         }
@@ -481,7 +539,8 @@ export const buildStartedRoundUpdater = ({
           });
           const picked = drawRespostaQuestion(usedQuestions);
           const firstIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, nextMatchPlayers.length);
-          respostasState = buildRespostasState(picked, nextMatchPlayers, firstIdx);
+          const rspPlayers = tiebreakPlayers(nextMatchPlayers);
+          respostasState = buildRespostasState(picked, rspPlayers, firstIdx % rspPlayers.length);
           extraSignature = 'rsp:' + picked.pergunta;
         }
 
@@ -495,7 +554,7 @@ export const buildStartedRoundUpdater = ({
           repetenteState = buildRepetenteState({
             theme: picked.tema,
             category: picked.categoria,
-            groups: buildRepetenteGroups(nextMatchPlayers, activeTeamIds),
+            groups: buildRepetenteGroups(nextMatchPlayers, tiebreakTeams(activeTeamIds)),
             timerSeconds: effectiveTimer
           });
           extraSignature = 'rep:' + picked.tema;
@@ -532,7 +591,8 @@ export const buildStartedRoundUpdater = ({
             ? fromAi
             : [...fromAi, ...drawMoments(need - fromAi.length, new Set([...usedMoments, ...fromAi.map((x) => normalizeMomentKey(x.nome))]))];
           const firstIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, nextMatchPlayers.length);
-          quemSouEuState = buildQuemSouEuState(nextMatchPlayers, moments, firstIdx);
+          const oePlayers = tiebreakPlayers(nextMatchPlayers);
+          quemSouEuState = buildQuemSouEuState(oePlayers, moments.slice(0, oePlayers.length), firstIdx % oePlayers.length);
           extraSignature = 'oe:' + moments.map((i) => i.nome).join('|');
         }
 
@@ -544,9 +604,10 @@ export const buildStartedRoundUpdater = ({
               sig.slice(4).split('|').forEach((n) => usedIdentities.add(normalizeIdentity(n)));
             }
           });
-          const identities = drawIdentities(nextMatchPlayers.length, usedIdentities);
-          const firstIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, nextMatchPlayers.length);
-          quemSouEuState = buildQuemSouEuState(nextMatchPlayers, identities, firstIdx);
+          const qsePlayers = tiebreakPlayers(nextMatchPlayers);
+          const identities = drawIdentities(qsePlayers.length, usedIdentities);
+          const firstIdx = (Math.max(1, prev.roundNumber) - 1) % Math.max(1, qsePlayers.length);
+          quemSouEuState = buildQuemSouEuState(qsePlayers, identities, firstIdx);
           extraSignature = 'qse:' + identities.map((i) => i.nome).join('|');
         }
 
@@ -573,7 +634,8 @@ export const buildStartedRoundUpdater = ({
           maxRounds: effectiveMaxRounds,
           roundLog: prev.roundNumber === 1 ? [] : prev.roundLog || [],
           matchExtras: prev.roundNumber === 1 ? {} : prev.matchExtras || {},
-          baseMaxRounds: prev.roundNumber === 1 ? effectiveMaxRounds : prev.baseMaxRounds ?? effectiveMaxRounds,
+          baseMaxRounds: prev.roundNumber === 1 ? requestedMaxRounds : prev.baseMaxRounds ?? effectiveMaxRounds,
+          tiebreak,
           limite: limiteState,
           duvido: duvidoState,
           proibido: proibidoState,

@@ -44,8 +44,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
   onUpdateRoom,
   children
 }) => {
-  const isIndividual =
-    isIndividualGame(room.activeGame) || room.activeGame === 'adedanha';
+  const isIndividual = isIndividualGame(room.activeGame);
 
   const currentQuestionHeadline = (() => {
     if (room.activeGame === 'limite' && room.limite?.roundData) {

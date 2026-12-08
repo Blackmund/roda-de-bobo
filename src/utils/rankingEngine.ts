@@ -5,6 +5,7 @@
 
 import { Player, SessionStats } from '../types/game';
 import { loadFixedPlayersStats, FIXED_PLAYERS } from './fixedPlayers';
+import { isHistoryWinner } from './matchWinners';
 
 export interface PlayerRankingEntry {
   id: string;
@@ -65,7 +66,7 @@ export function computePlayerRanking(
         match.playerScores.forEach((ps) => {
           const key = ps.name.trim().toLowerCase();
           const existing = map.get(key);
-          const isWinner = match.winnerTeam !== 'EMPATE' && ps.team === match.winnerTeam;
+          const isWinner = isHistoryWinner(match, ps);
 
           if (existing) {
             // Only add if not already covered by fixed player (or if guest match was logged)

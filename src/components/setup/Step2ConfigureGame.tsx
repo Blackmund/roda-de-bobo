@@ -36,6 +36,7 @@ import { usesLocalContent } from '../../config/localGames';
 import { AdedanhaCategoryEditor } from './AdedanhaCategoryEditor';
 import { GEO_CATEGORIAS, GEO_REGIOES, geoPool } from '../../data/geoguessBank';
 import { PONTINHOS_TEMAS, pontinhosPool } from '../../data/pontinhosBank';
+import { isIndividualGame } from '../../config/gameLimits';
 
 type TagGroup = { label: string; tags: ReadonlyArray<{ id: string; label: string }> };
 const PON_TAG_GROUPS: TagGroup[] = [{ label: 'Temas', tags: PONTINHOS_TEMAS.map((t) => ({ id: t, label: t })) }];
@@ -275,17 +276,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   const isCT = activeGame === 'com-terra';
   const isFaixa = activeGame === 'na-sua-faixa';
   const ctMode: CTMode = customConfig.ctMode || 'arquiteto';
-  const isIndividualMode =
-    isCT || isFaixa ||
-    activeGame === 'limite' ||
-    activeGame === 'nota' ||
-    activeGame === 'quem-sou-eu' ||
-    activeGame === 'onde-estou' ||
-    activeGame === 'respostas-sem-perguntas' ||
-    activeGame === 'estadios' ||
-    activeGame === 'pontinhos' ||
-    activeGame === 'adedanha' ||
-    activeGame === 'perguntas-e-verdades';
+  const isIndividualMode = isIndividualGame(activeGame);
 
   const [isAllThemesExpanded, setIsAllThemesExpanded] = useState(false);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
