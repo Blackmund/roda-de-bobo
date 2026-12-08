@@ -4,7 +4,7 @@
  * atualizacao da sala (a mesma que o celular do jogador faria). O nivel controla acerto, precisao e risco.
  */
 import type { GameRoom, Player, TeamId } from '../types/game';
-import { botParamsOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
+import { botParamsOf, botSkillOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
 import { botThink } from './botThink';
 import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, repetenteWord, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
 import { resolveCurrentTurnSpotlight, getActiveTeamIds, getNextTeamId } from '../utils/teamUtils';
@@ -43,7 +43,7 @@ const limite: Adapter = (room, bot) => {
       if (!pl || pl.phase !== 'SECRET_GUESS' || pl.submittedPlayers.includes(bot.id)) return prev;
       // fica abaixo do valor com um erro proporcional ao nivel; os niveis baixos as vezes estouram
       const uncertainty = Math.abs(v) * Math.min(0.95, Math.abs(gauss()) * pr.spread);
-      const overshoot = chance((1 - pr.acc) * 0.35);
+      const overshoot = chance(botSkillOf(bot).limiteOvershoot);
       let g = overshoot ? v + uncertainty * 0.6 : v - uncertainty;
       if (pr.spread <= 0.01) g = v;
       const units = Math.abs(v) >= 20 ? 1 : 10;
@@ -165,8 +165,8 @@ const adedanha: Adapter = (room, bot) => {
   if (!a || !a.playerIds.includes(bot.id)) return null;
   const pr = botParamsOf(bot);
   if ((a.phase === 'WRITING' || a.phase === 'STOPPING') && !a.submitted[bot.id]) {
-    // escreve mais rapido quanto maior o nivel; no STOPPING entrega o que tiver
-    const writeMs = a.phase === 'STOPPING' ? 600 : thinkMs(bot, a.categories.length * (pr.acc > 0.9 ? 900 : 2200));
+    // escreve mais rapido quanto maior o nivel (no maximo ~4 s); no STOPPING entrega o que tiver
+    const writeMs = a.phase === 'STOPPING' ? 600 : Math.round(Math.min(4200, between(pr.think) * 0.9 + a.categories.length * 120));
     return {
       key: `ade|${a.letter}|${a.startedAt}|write|${a.phase}|${bot.id}`,
       delay: writeMs,
@@ -182,11 +182,25 @@ const adedanha: Adapter = (room, bot) => {
           if (!w || !startsWithLetter(w, s.letter)) return '';
           return chance(pr.acc + 0.1) ? w : '';
         });
-        let next = submitAnswers(s, bot.id, answers);
-        const filled = answers.filter(Boolean).length;
-        // completou tudo cedo: pede STOP (os niveis altos)
-        if (next.phase === 'WRITING' && filled === s.categories.length && pr.acc > 0.7 && playerCanStop(next)) next = requestStop(next, bot.id);
-        return say({ ...prev, adedanha: next }, bot, next.phase === 'STOPPING' && next.stopBy === bot.id ? 'STOP!' : 'Folha entregue.');
+        const next = submitAnswers(s, bot.id, answers);
+        return say({ ...prev, adedanha: next }, bot, 'Folha entregue.');
+      }
+    };
+  }
+  // Folha completa: os niveis altos pedem STOP, mas so depois de dar tempo para quem ainda escreve.
+  const stopAfter = botSkillOf(bot).adedanhaStopAfter * 1000;
+  const sheet = a.answers?.[bot.id] || [];
+  if (a.phase === 'WRITING' && a.submitted[bot.id] && Number.isFinite(stopAfter) && playerCanStop(a) && !a.stopVotes?.[bot.id] &&
+      sheet.length === a.categories.length && sheet.every((answer) => !!String(answer || '').trim())) {
+    const elapsed = Date.now() - (a.startedAt || Date.now());
+    return {
+      key: `ade|${a.letter}|${a.startedAt}|stop|${bot.id}`,
+      delay: Math.max(150, Math.round(stopAfter - elapsed + between([0, 4000]))),
+      apply: (prev) => {
+        const s = prev.adedanha;
+        if (!s || s.phase !== 'WRITING' || s.startedAt !== a.startedAt) return prev;
+        const next = requestStop(s, bot.id);
+        return next === s ? prev : say({ ...prev, adedanha: next }, bot, next.phase === 'STOPPING' ? 'STOP!' : 'Pedi STOP.');
       }
     };
   }
@@ -280,9 +294,10 @@ const duvido: Adapter = (room, bot) => {
   const pr = botParamsOf(bot);
   const total = Math.max(1, Number(d.roundData.total_itens_possiveis) || d.roundData.exemplos_validos.length || 5);
   const isNegotiator = Object.values(d.negotiators || {}).includes(bot.id) || !Object.values(d.blindfoldedPlayers || {}).includes(bot.id);
-  // quanto a IA acha que consegue listar (os niveis altos conhecem bem a categoria)
+  // quanto a IA consegue listar de verdade (os niveis altos conhecem bem a categoria)...
+  const skill = botSkillOf(bot);
   const known = new Map(d.roundData.exemplos_validos.filter((item) => item.trim()).map((item) => [norm(item), item]));
-  const capacity = Math.max(1, Math.min(total, Math.round(known.size * (0.55 + 0.45 * pr.acc))));
+  const capacity = Math.max(1, Math.min(total, Math.round(known.size * skill.duvidoKnow)));
   if (d.phase === 'AUCTION' && d.activeTurnTeam === bot.team && isNegotiator) {
     const myTeamHasHuman = room.players.some((p) => p.team === bot.team && !isBot(p) && Object.values(d.negotiators || {}).includes(p.id));
     if (myTeamHasHuman) return null;
@@ -293,14 +308,16 @@ const duvido: Adapter = (room, bot) => {
         const pd = prev.duvido;
         if (!pd || pd.phase !== 'AUCTION' || pd.activeTurnTeam !== bot.team) return prev;
         const teams = getActiveTeamIds(prev);
-        const canRaise = pd.currentBid + 1 <= capacity + (chance(pr.risk * 0.4) ? 1 : 0);
+        // ...e quanto ela ACHA que consegue: o Facil se superestima e blefa; o Dificil se conhece bem
+        const belief = capacity + Math.round(gauss() * skill.duvidoMisjudge) + (chance(skill.duvidoBluff) ? 1 : 0);
+        const canRaise = pd.currentBid + 1 <= belief;
         if (pd.currentBidTeam && pd.currentBidTeam !== bot.team && !canRaise) {
           return say({
             ...prev,
             duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, challengedPlayerId: pd.blindfoldedPlayers?.[pd.currentBidTeam] || null, timerActive: prev.timerConfig > 0 }
           }, bot, 'DUVIDO!');
         }
-        const step = pd.currentBid < capacity - 2 && chance(pr.risk) ? 2 : 1;
+        const step = pd.currentBid < belief - 2 && chance(pr.risk) ? 2 : 1;
         const bid = pd.currentBid + step;
         return say({ ...prev, duvido: { ...pd, currentBid: bid, currentBidTeam: bot.team as TeamId, activeTurnTeam: getNextTeamId(bot.team, teams) } }, bot, `Eu falo ${bid}!`);
       }
@@ -319,7 +336,7 @@ const duvido: Adapter = (room, bot) => {
         const pool = [...known.values()];
         const item = pool[i];
         // esgotou o que sabe (ou errou): desiste; o time que duvidou ganha
-        if (!item || i >= capacity || !chance(1 - (1 - pr.acc) * 0.16)) {
+        if (!item || i >= capacity || chance(skill.duvidoSlip)) {
           const winningTeam = getNextTeamId(bot.team, getActiveTeamIds(prev));
           const blefe = temPlausibleWrong(pd.roundData.categoria_secreta, pool);
           return say({ ...prev, duvido: { ...pd, phase: 'RESULT', timerActive: false, resultWinnerTeam: winningTeam, resultReason: `"${blefe}" não vale! Ponto para quem duvidou.` } }, bot, blefe);

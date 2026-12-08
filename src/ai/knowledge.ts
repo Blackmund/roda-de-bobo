@@ -243,7 +243,13 @@ const MIME_EXAMPLES: Record<string, string[]> = {
   aviao: ['Estende os braços para os lados', 'Inclina o corpo de um lado para outro como numa curva'],
   futebol: ['Corre no lugar e chuta uma bola imaginária', 'Ergue os braços e desliza de joelhos'],
   telefone: ['Leva a mão à orelha', 'Toca numa tela imaginária com o polegar'],
-  escovar: ['Finge espremer um tubo sobre a outra mão', 'Move a mão para lá e para cá diante da boca']
+  escovar: ['Finge espremer um tubo sobre a outra mão', 'Move a mão para lá e para cá diante da boca'],
+  casa: ['Desenha um telhado no ar com as duas mãos', 'Bate numa porta imaginária e entra'],
+  bola: ['Desenha um círculo no ar e finge quicar com a mão', 'Chuta com força e acompanha com os olhos'],
+  pizza: ['Finge puxar uma fatia que estica o queijo', 'Gira uma massa imaginária no ar com os dedos'],
+  carro: ['Segura um volante imaginário e troca a marcha', 'Aperta uma buzina imaginária'],
+  sol: ['Abre os braços em círculo bem alto', 'Protege os olhos com a mão e se abana de calor'],
+  peixe: ['Junta as mãos e faz um zigue-zague nadando', 'Abre e fecha a boca como quem respira na água']
 };
 
 const TABOO_EXAMPLES: Record<string, string> = {
@@ -294,14 +300,35 @@ export function tabooGuessesFor(clues: string): string[] {
   return [...new Set([...(match ? [match[0]] : []), ...pool])];
 }
 
+/** Gestos que só servem para aquela palavra (uma mimica "clara"). */
+export function mimicaSpecificActs(word: string): string[] {
+  return MIME_EXAMPLES[norm(word)] || MIME_EXAMPLES[norm(word).split(' ')[0]] || [];
+}
+
+/** Gesto que abre a mimica pela categoria da palavra (o que um jogador faria primeiro). */
+const MIME_BY_CATEGORY: Array<[RegExp, string]> = [
+  [/animal|natureza/, 'Imita o jeito de andar e de se mexer do bicho'],
+  [/comida|bebida/, 'Finge segurar, morder e mastigar com cara de quem gostou'],
+  [/objeto|casa/, 'Finge pegar a coisa com as mãos e usar do jeito certo'],
+  [/profiss/, 'Imita a ferramenta e o gesto de quem trabalha nisso'],
+  [/esporte|futebol/, 'Imita o movimento principal do esporte'],
+  [/lugar|viagem/, 'Finge chegar ao lugar e olhar em volta, admirado'],
+  [/musica|entretenimento/, 'Finge cantar num microfone e dançar'],
+  [/cinema|cultura pop|personagem/, 'Imita a pose mais famosa do personagem'],
+  [/acoes|cotidiano/, 'Faz a ação em câmera lenta'],
+  [/brincadeira|jogo/, 'Finge jogar, explicando a regra só com gestos'],
+  [/brasil/, 'Faz o gesto típico da festa ou do costume']
+];
+
 /** Gestos descritos para a Mimica (sem Gemini): partem da categoria e das associacoes. */
 export function mimicaActsLocal(word: string): string[] {
   const cat = categoryOfWord(word);
   const assoc = associationsFor(word).slice(0, 2);
   const syl = Math.max(1, (norm(word).match(/[aeiou]+/g) || []).length);
+  const byCategory = MIME_BY_CATEGORY.find(([re]) => re.test(norm(cat || '')))?.[1];
   return [
     ...(MIME_EXAMPLES[norm(word)] || MIME_EXAMPLES[norm(word).split(' ')[0]] || []),
-    cat ? `Faz o sinal de "${cat.toLowerCase()}" com as mãos` : 'Aponta para algo do dia a dia',
+    byCategory || 'Aponta para algo do dia a dia',
     `Mostra ${syl} ${syl === 1 ? 'dedo' : 'dedos'}: são ${syl} sílabas`,
     ...assoc.map((a) => `Encena "${a.toLowerCase()}" com o corpo todo`),
     'Repete o gesto principal mais devagar'

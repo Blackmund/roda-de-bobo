@@ -5,9 +5,10 @@
 import type { BotMove } from './adapters';
 import { say } from './adapters';
 import type { BPState, ComTerraState, GameRoom, Player } from '../types/game';
-import { botParamsOf, between, chance, pickOne, pickRanked } from './bots';
+import { botParamsOf, botSkillOf, between, chance, pickByReading, pickOne, pickRanked } from './bots';
 import { botThink } from './botThink';
 import { megaCluesLocal, megaGuessesLocal, siblingWord, stadiumSibling } from './knowledge';
+import { rememberTry, triedBy, untried } from './botMemory';
 import { estadiosCluesShown, judgeEstadio } from '../utils/estadiosEngine';
 import { PONTINHOS } from '../data/pontinhosBank';
 import { GEO_LOCAIS } from '../data/geoguessBank';
@@ -81,9 +82,10 @@ const geoguess: Adapter = (room, bot) => {
   const mine = g.guesses[bot.id];
   if (mine && mine.stage === g.stage) return null;
   const pr = botParamsOf(bot);
-  // a 1a imagem e quase impossivel; a ultima (a cidade) quase todo mundo acerta
+  // a 1a imagem e quase impossivel; a ultima (a cidade) quase todo mundo acerta. Quem conhece mais reconhece antes.
+  const sk = botSkillOf(bot);
   const ease = (g.stage + 1) / Math.max(1, g.etapas.length);
-  const correct = chance(Math.min(0.97, pr.acc * (0.08 + 0.92 * ease * ease)));
+  const correct = chance(Math.min(0.97, pr.acc * (sk.geoFloor + (1 - sk.geoFloor) * ease ** sk.geoCurve)));
   return {
     key: `geo|${g.localId}|${g.stage}|${bot.id}`,
     delay: thinkMs(bot, 2500),
@@ -131,7 +133,7 @@ const mega: Adapter = (room, bot) => {
           .map((c) => c.split(/\s+/)[0])
           .filter((c) => c && !used.has(norm(c)) && validateClue(word, c).ok);
         // os niveis baixos pegam dicas mais fracas (do fim da lista)
-        const clue = chance(pr.acc) ? options[0] : options[options.length - 1] || options[0];
+        const clue = chance(botSkillOf(bot).express) ? options[0] : options[options.length - 1] || options[0];
         const fallback = siblingWord(word).split(/\s+/)[0];
         const finalClue = clue || (!used.has(norm(fallback)) && validateClue(word, fallback).ok ? fallback : '');
         if (!finalClue) return prev;
@@ -148,8 +150,10 @@ const mega: Adapter = (room, bot) => {
       apply: (prev, data) => {
         const s = prev.megaResenha;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== m.currentIndex) return prev;
+        const memory = `mega|${prev.roomId}|${prev.roundNumber}|${s.currentIndex}|${word}|${bot.id}`;
         const options = [...(Array.isArray(data) ? data as string[] : []), ...megaGuessesLocal(validClues)];
-        const guess = pickRanked([...new Set(options)], bot) || siblingWord(word);
+        const guess = pickByReading(untried(memory, [...new Set(options)]), bot) || siblingWord(word, [...triedBy(memory)]);
+        rememberTry(memory, guess);
         if (norm(guess) === norm(word)) return say({ ...prev, megaResenha: applyMegaOutcome(s, 'correct') }, bot, word);
         return say(prev, bot, guess);
       }
