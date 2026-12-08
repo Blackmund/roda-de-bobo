@@ -60,3 +60,26 @@ test('Proibido: na rodada de 60 s o Médio fica longe do Difícil e todos batem 
 test('Tem ou Não Tem: o time não repete um chute errado na mesma pergunta', () => {
   for (const p of ['facil', 'medio', 'dificil']) assert.equal(row('tem-ou-nao-tem', p).extra.falasRepetidas, 0, p);
 });
+
+/**
+ * Perguntas e Verdades: partida inteira contra a IA Média de referência (mãos, leilão, vez, pergunta ou verdade),
+ * mais lenta, por isso com menos amostras (`BOT_LEVEL_PV_MATCHES`).
+ */
+test('Perguntas e Verdades: níveis separam por vitórias contra a Média e por turnos contra o aleatório', async () => {
+  const games = ['perguntas-e-verdades'];
+  const samples = Number(process.env.BOT_LEVEL_PV_MATCHES || 24);
+  const againstMedium = await runBotBench(samples, games);
+  const [f, m, d, r] = againstMedium;
+  assert.ok(r.média <= f.média && f.média < m.média && m.média < d.média, `vitórias: acaso ${r.média} / ${f.média} / ${m.média} / ${d.média}`);
+  assert.ok(d.média >= 0.75, `Difícil vence ${d.média}`);
+  const againstRandom = await runBotBench(samples, games, 'aleatorio');
+  for (const x of [...againstMedium, ...againstRandom]) {
+    assert.equal(x.aceitas, x.ações, `${x.perfil}: jogada recusada`);
+    assert.equal(x.término, x.amostras, `${x.perfil}: partida sem fim`);
+  }
+  for (const [easy, medium, hard] of [againstMedium, againstRandom]) {
+    const turns = [easy, medium, hard].map((row) => row.extra.turnosAteDeclarar);
+    assert.ok(turns[2] < turns[1] && turns[1] < turns[0], `turnos até declarar: ${turns.join(' / ')}`);
+    assert.equal(hard.extra.declaracoesErradas, 0, 'o Difícil só declara com certeza');
+  }
+});

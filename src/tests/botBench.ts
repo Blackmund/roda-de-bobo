@@ -14,6 +14,10 @@
  */
 import { ALL_ADAPTERS, BOT_READY_GAMES } from '../ai/registry';
 import { resetBotMemory } from '../ai/botMemory';
+import { resetPVKnowledge } from '../ai/pvBot';
+import { createDefaultRoom } from '../utils/roomManager';
+import { advancePVTurn, awardPVRoundWin, startPVTurn } from '../ai/pvTurn';
+import { allPVQuestions } from '../ai/pvDeduction';
 import { FAIXA_CARDS } from '../data/naSuaFaixaBank';
 import { buildFaixaState, chooseFaixaSide, guessFaixa, requestFaixaReveal } from '../utils/naSuaFaixaEngine';
 import { revealSavedFaixaLine, saveFaixaLine } from '../utils/naSuaFaixaSecret';
@@ -40,7 +44,7 @@ import { applyMimicaOutcome, buildMimicaState, finishMimicaRound } from '../util
 import { addClue, applyMegaOutcome, buildMegaResenhaState, finishMegaRound } from '../utils/megaResenhaEngine';
 import { buildComoEuPintoState, endDrawing, markDrawn, pintoRoundPoints } from '../utils/comoEuPintoEngine';
 import { applyProibidoCardOutcome } from '../utils/proibidoRound';
-import { dealValidRandomHand, resolveTokenAuction } from '../utils/perguntasEVerdadesEngine';
+import { computeOfficialQuestionAnswer, dealValidRandomHand, formatOfficialQuestionText, resolveTokenAuction, verifyTruthDeclaration } from '../utils/perguntasEVerdadesEngine';
 
 export type BenchPolicy = 'facil' | 'medio' | 'dificil' | 'aleatorio';
 export const BENCH_POLICIES: BenchPolicy[] = ['facil', 'medio', 'dificil', 'aleatorio'];
@@ -78,7 +82,7 @@ let virtualTime = 0;
 const sample = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-async function match(game: GameId, index: number, policy: BenchPolicy): Promise<Outcome> {
+async function match(game: GameId, index: number, policy: BenchPolicy, pvOpponent: 'medio' | 'aleatorio'): Promise<Outcome> {
   const coop = COOP.has(game);
   const random = policy === 'aleatorio';
   const level = random ? 'medio' : policy;
@@ -100,7 +104,7 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
     actions++;
     if (next !== room) valid++;
     const say = next.botSay;
-    if (say && say !== room.botSay && (coop || say.playerId === tested.id) && !/^(Folha entregue|Palpite secreto|Escrevi|Vou desenhar|STOP|Pedi STOP)/.test(say.text)) {
+    if (say && say !== room.botSay && (coop || say.playerId === tested.id) && !/^(Folha entregue|Palpite secreto|Escrevi|Vou desenhar|STOP|Pedi STOP|Lance secreto dado|Minhas 8 cartas)/.test(say.text)) {
       const k = `${say.playerId}|${say.text.toLowerCase()}`;
       said.set(k, (said.get(k) || 0) + 1);
       if (said.get(k)! > 1) {
@@ -115,9 +119,10 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
   const step = async (bot: Player, randomMove?: () => GameRoom) => {
     lastDelay = 0;
     const measured = coop || bot.id === tested.id;
-    if (random && measured && randomMove) {
-      advance(randomMove());
-      return true;
+    if ((random && measured || game === 'perguntas-e-verdades' && !measured && pvOpponent === 'aleatorio') && randomMove) {
+      const next = randomMove();
+      if (next !== room) advance(next);
+      return next !== room;
     }
     const move = ALL_ADAPTERS[game](room, bot);
     if (!move || done.has(move.key)) return false;
@@ -415,19 +420,100 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
       return result(points, (room.comTerra.phase as string) === 'SUMMARY');
     }
     case 'perguntas-e-verdades': {
+      // Partida inteira (série de 1 rodada): mãos, leilão secreto, vez do vencedor, pergunta ou verdade e fim da vez,
+      // até alguém cravar as 8 cartas do outro. A "TV" só faz o que é dela: abrir o leilão e resolvê-lo.
+      const base = createDefaultRoom('sim', 'host');
+      room = { ...room, teams: base.teams, sessionStats: base.sessionStats, customConfig: { ...(room.customConfig || {}), pvMaxPlayers: 2 } as GameRoom['customConfig'] };
+      const over = () => (room.screen as string) === 'game-over';
+      const blank = () => Object.fromEntries(ids.map((id) => [id, new Array(8).fill(false)]));
       room.perguntasEVerdades = {
-        phase: 'TOKEN_AUCTION', auctionRound: 1, deckMode: 'assisted', playerHands: { [a.id]: dealValidRandomHand(), [b.id]: dealValidRandomHand() },
-        tokens: { [a.id]: 18, [b.id]: 18 }, bidSubmitted: {}, currentBids: {}, questionHistory: []
+        phase: 'DECK_SETUP', deckMode: 'assisted', deckStyle: 'padrao', auctionRound: 1, matchRoundNumber: 1, totalMatchRounds: 1,
+        activeTurnPlayerId: a.id, targetOpponentId: b.id, auctionWinnerId: null, auctionWinningBid: 0, auctionTieMessage: null,
+        auctionRevealPending: false, auctionOutcomeType: null, tokens: Object.fromEntries(ids.map((id) => [id, 10])),
+        tokenAlertLight: Object.fromEntries(ids.map((id) => [id, false])), currentBids: {}, bidSubmitted: {},
+        playerHands: Object.fromEntries(ids.map((id) => [id, []])), handReady: {}, revealedCards: blank(), questionHistory: [],
+        savedTruthSlotsByTarget: {}, roundWinsByPlayer: Object.fromEntries(ids.map((id) => [id, 0])), tokenTimerConfig: 0,
+        turnTimerConfig: 0, timerSeconds: 0, timerActive: false, winnerPlayerId: null
       } as unknown as NonNullable<GameRoom['perguntasEVerdades']>;
-      for (const bot of bots) await step(bot, () => ({ ...room, perguntasEVerdades: { ...room.perguntasEVerdades!, currentBids: { ...room.perguntasEVerdades!.currentBids, [bot.id]: Math.floor(Math.random() * 19) } } }));
-      const pv = room.perguntasEVerdades;
-      const auction = resolveTokenAuction(pv.tokens, pv.currentBids);
-      if (auction.winnerPlayerId) {
-        room.perguntasEVerdades = { ...pv, phase: 'PLAYER_ACTION', activeTurnPlayerId: auction.winnerPlayerId };
-        await step(bots.find(({ id }) => id === auction.winnerPlayerId)!);
+      const pvOf = () => room.perguntasEVerdades!;
+      let ownTurns = 0;
+      let firstDeclaration: number | undefined;
+      let wrongTruths = 0;
+      let lastCountedTurn = -1;
+      // o aleatório: lance qualquer, pergunta qualquer e, de vez em quando, uma "verdade" chutada
+      const randomActed = new Set<number>();
+      const randomMove = (bot: Player) => (): GameRoom => {
+        const pv = pvOf();
+        if (pv.phase === 'DECK_SETUP' && !pv.handReady?.[bot.id]) {
+          const hand = dealValidRandomHand();
+          return { ...room, perguntasEVerdades: { ...pv, playerHands: { ...pv.playerHands, [bot.id]: hand }, handReady: { ...pv.handReady, [bot.id]: true } } };
+        }
+        if (pv.phase === 'TOKEN_AUCTION' && !pv.auctionRevealPending && !pv.bidSubmitted?.[bot.id]) {
+          const bid = Math.floor(Math.random() * ((pv.tokens[bot.id] ?? 0) + 1));
+          return { ...room, perguntasEVerdades: { ...pv, currentBids: { ...pv.currentBids, [bot.id]: bid }, bidSubmitted: { ...pv.bidSubmitted, [bot.id]: true } } };
+        }
+        if (pv.phase === 'TOKEN_AUCTION' && pv.auctionRevealPending && pv.activeTurnPlayerId === bot.id) return startPVTurn(room);
+        if (pv.phase !== 'PLAYER_ACTION' || pv.activeTurnPlayerId !== bot.id) return room;
+        if (randomActed.has(pv.auctionRound)) return advancePVTurn(room);
+        randomActed.add(pv.auctionRound);
+        const targetId = ids.find((id) => id !== bot.id)!;
+        const hand = pv.playerHands[targetId];
+        if (Math.random() < 0.04) {
+          const values = Array.from({ length: 8 }, () => 1 + Math.floor(Math.random() * 13));
+          if (bot.id === tested.id) firstDeclaration ??= ownTurns;
+          if (verifyTruthDeclaration(values, hand).allCorrect) return awardPVRoundWin(room, bot.id, 'acaso');
+          if (bot.id === tested.id) wrongTruths++;
+          return advancePVTurn(room);
+        }
+        const question = sample(allPVQuestions());
+        const entry = {
+          id: `r-${pv.auctionRound}`, roundNumber: pv.auctionRound, askerPlayerId: bot.id, askerName: bot.name, targetPlayerId: targetId, targetName: 'x',
+          questionNumber: question.q, formattedQuestion: formatOfficialQuestionText(question.q, question.params),
+          answerSummary: computeOfficialQuestionAnswer(question.q, hand, question.params).summaryText, timestamp: 0
+        };
+        return { ...room, perguntasEVerdades: { ...pv, questionHistory: [entry, ...pv.questionHistory] } };
+      };
+      for (let t = 0; t < 3000 && !over() && pvOf().auctionRound <= 150; t++) {
+        virtualTime += 1000;
+        const pv = pvOf();
+        if (pv.phase === 'PLAYER_ACTION' && pv.activeTurnPlayerId === tested.id && lastCountedTurn !== pv.auctionRound) {
+          lastCountedTurn = pv.auctionRound;
+          ownTurns++;
+        }
+        // a TV: fecha as mãos e resolve o leilão quando todos deram lance
+        if (pv.phase === 'DECK_SETUP' && ids.every((id) => pv.handReady?.[id])) {
+          room = { ...room, perguntasEVerdades: { ...pv, phase: 'TOKEN_AUCTION' } };
+          continue;
+        }
+        if (pv.phase === 'TOKEN_AUCTION' && !pv.auctionRevealPending && ids.every((id) => pv.bidSubmitted?.[id])) {
+          const last = ids.indexOf(pv.activeTurnPlayerId || '');
+          const tableOrder = ids.map((_, k) => ids[(Math.max(0, last) + 1 + k) % ids.length]);
+          const res = resolveTokenAuction(pv.tokens, pv.currentBids, pv.tokenAlertLight, tableOrder);
+          const winner = res.winnerPlayerId || tableOrder[0];
+          room = { ...room, perguntasEVerdades: { ...pv, tokens: res.updatedTokens, tokenAlertLight: res.updatedAlertLights, auctionRevealPending: true, auctionOutcomeType: res.status === 'WINNER' ? 'WIN' : 'NO_BIDS', activeTurnPlayerId: winner, auctionWinnerId: winner, targetOpponentId: ids.find((id) => id !== winner) || null } };
+          continue;
+        }
+        const before = room;
+        for (const bot of bots) {
+          const heard = room.botSay;
+          await step(bot, randomMove(bot));
+          const line = room.botSay;
+          if (!random && line && line !== heard && line.playerId === tested.id && line.text.startsWith('Declaro a verdade')) {
+            firstDeclaration ??= ownTurns;
+            if (!over()) wrongTruths++;
+          }
+          if (over()) break;
+        }
+        if (room === before) break;
       }
-      // Esta janela termina após o leilão e a pergunta. As fichas são recursos, não pontos de vitória.
-      return result(mine(auction.updatedTokens));
+      const won = over() && pvOf().winnerPlayerId === tested.id;
+      extra = {
+        declaracoesErradas: wrongTruths,
+        rodadasDeLeilao: pvOf().auctionRound,
+        ...(firstDeclaration === undefined ? {} : { turnosAteDeclarar: firstDeclaration }),
+        ...(won ? { turnosAteVerdade: ownTurns } : {})
+      };
+      return result(won ? 1 : 0, over());
     }
   }
   return result(0, false);
@@ -436,7 +522,7 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
 /**
  * Roda `n` amostras por jogo e perfil com sementes fixas (`101 + i * 7919`), relógio virtual e rede desligada.
  */
-export async function runBotBench(n: number, games: string[] = BOT_READY_GAMES): Promise<BenchRow[]> {
+export async function runBotBench(n: number, games: string[] = BOT_READY_GAMES, pvOpponent: 'medio' | 'aleatorio' = 'medio'): Promise<BenchRow[]> {
   const originalRandom = Math.random;
   const originalNow = Date.now;
   const originalFetch = globalThis.fetch;
@@ -448,12 +534,14 @@ export async function runBotBench(n: number, games: string[] = BOT_READY_GAMES):
   try {
     for (const game of games as GameId[]) {
       for (const policy of BENCH_POLICIES) {
+        if (game === 'perguntas-e-verdades' && pvOpponent === 'aleatorio' && policy === 'aleatorio') continue;
         const outcomes: Outcome[] = [];
         for (let i = 0; i < n; i++) {
           Math.random = mulberry32(101 + i * 7919);
           virtualTime = 100_000 + i * 100_000;
           resetBotMemory();
-          outcomes.push(await match(game, i, policy));
+          resetPVKnowledge();
+          outcomes.push(await match(game, i, policy, pvOpponent));
         }
         const points = outcomes.map((outcome) => outcome.points).sort((x, y) => x - y);
         const delays = outcomes.flatMap((outcome) => outcome.delays);

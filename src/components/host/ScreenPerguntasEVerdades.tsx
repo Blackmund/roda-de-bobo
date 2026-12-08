@@ -191,6 +191,26 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
 
   const setupPlayerIndex = pv?.setupPlayerIndex ?? 0;
   const currentSetupPlayer = activePlayers[setupPlayerIndex] || activePlayers[0];
+  const allHandsReady = activePlayers.length > 0 && activePlayers.every(
+    ({ id }) => pv?.handReady?.[id] && pv.playerHands?.[id]?.length === 8
+  );
+
+  useEffect(() => {
+    if (pv?.phase !== 'DECK_SETUP' || !allHandsReady) return;
+    onUpdatePVState((prev) => {
+      if (prev.phase !== 'DECK_SETUP' || !activePlayers.every(
+        ({ id }) => prev.handReady?.[id] && prev.playerHands?.[id]?.length === 8
+      )) return prev;
+      return {
+        ...prev,
+        phase: 'TOKEN_AUCTION',
+        setupPlayerIndex: 0,
+        bettingPlayerIndex: 0,
+        timerSeconds: prev.tokenTimerConfig,
+        timerActive: prev.tokenTimerConfig > 0
+      };
+    });
+  }, [pv?.phase, allHandsReady, activePlayers, onUpdatePVState]);
 
   // Reset local 8-slot builder whenever setup player or match round changes
   useEffect(() => {

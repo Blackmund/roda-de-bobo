@@ -244,7 +244,9 @@ function hostStep(room: GameRoom): { room: GameRoom; done: boolean } {
 /** Diretor do Perguntas e Verdades: maos prontas, leilao, vez do vencedor, tentativa de verdade e fim da serie. */
 function pvHostStep(room: GameRoom): { room: GameRoom; done: boolean } {
   const s = room.perguntasEVerdades!;
-  const ids = room.players.map((p) => p.id);
+  // só quem está na mesa (até 6): quem assiste não dá lance nem joga
+  const inMatch = room.players.filter((p) => Object.prototype.hasOwnProperty.call(s.tokens || {}, p.id)).map((p) => p.id);
+  const ids = inMatch.length ? inMatch : room.players.map((p) => p.id);
   const set = (patch: Partial<typeof s>) => ({ room: { ...room, perguntasEVerdades: { ...s, ...patch } }, done: false });
   if (s.phase === 'VICTORY' || s.phase === 'FINISHED') {
     // nova rodada da serie: maos novas e fichas de volta a 10

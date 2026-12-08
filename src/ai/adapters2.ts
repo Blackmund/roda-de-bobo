@@ -32,7 +32,7 @@ import {
   tileShape
 } from '../utils/bpEngine';
 import { allOrientations, shapeCells } from '../utils/comTerraEngine';
-import { computeOfficialQuestionAnswer, dealValidRandomHand, formatOfficialQuestionText } from '../utils/perguntasEVerdadesEngine';
+import { pvAdapter } from './pvBot';
 
 type Adapter = (room: GameRoom, bot: Player) => BotMove | null;
 const thinkMs = (bot: Player, extra = 0) => Math.round(between(botParamsOf(bot).think) + extra);
@@ -293,117 +293,12 @@ const comTerra: Adapter = (room, bot) => {
   };
 };
 
-// ---------------- PERGUNTAS E VERDADES: mao, lances e perguntas ----------------
-const pv: Adapter = (room, bot) => {
-  const s = room.perguntasEVerdades;
-  if (!s) return null;
-  const pr = botParamsOf(bot);
-  if (s.phase === 'DECK_SETUP' && !s.handReady?.[bot.id]) {
-    return {
-      key: `pv|${s.matchRoundNumber || 1}|hand|${bot.id}`,
-      delay: thinkMs(bot, -1000),
-      apply: (prev) => {
-        const p = prev.perguntasEVerdades;
-        if (!p || p.handReady?.[bot.id]) return prev;
-        const used = Object.values(p.playerHands || {}).flat().map((c) => c.id);
-        const hand = dealValidRandomHand(used);
-        return say({ ...prev, perguntasEVerdades: { ...p, playerHands: { ...p.playerHands, [bot.id]: hand }, handReady: { ...p.handReady, [bot.id]: true } } }, bot, 'Minhas 8 cartas estão prontas.');
-      }
-    };
-  }
-  if (s.phase === 'TOKEN_AUCTION' && !s.auctionRevealPending && !s.bidSubmitted?.[bot.id]) {
-    const tokens = s.tokens?.[bot.id] ?? 0;
-    return {
-      key: `pv|${s.matchRoundNumber || 1}|${s.auctionRound}|bid|${bot.id}`,
-      delay: thinkMs(bot),
-      apply: (prev) => {
-        const p = prev.perguntasEVerdades;
-        if (!p || p.phase !== 'TOKEN_AUCTION' || p.bidSubmitted?.[bot.id]) return prev;
-        // lance secreto: guarda fichas no comeco, aperta quando sabe mais (os niveis altos dosam melhor)
-        const asked = (p.questionHistory || []).filter((q) => q.askerPlayerId === bot.id).length;
-        const strongest = Math.max(0, ...Object.entries(p.tokens || {}).filter(([id]) => id !== bot.id).map(([, value]) => value));
-        const urge = Math.min(0.85, 0.24 + asked * 0.05 + (strongest > tokens ? 0.14 : 0));
-        const planned = Math.min(strongest + 1, Math.max(1, Math.round(tokens * urge * pr.risk)));
-        const bid = Math.min(tokens, chance(pr.acc) ? planned : Math.max(0, planned + (chance(0.5) ? 1 : -1)));
-        return say(
-          { ...prev, perguntasEVerdades: { ...p, currentBids: { ...p.currentBids, [bot.id]: bid }, bidSubmitted: { ...p.bidSubmitted, [bot.id]: true } } },
-          bot,
-          'Lance secreto dado.'
-        );
-      }
-    };
-  }
-  if (s.phase === 'PLAYER_ACTION' && s.activeTurnPlayerId === bot.id) {
-    const alreadyAsked = (s.questionHistory || []).some((q) => q.askerPlayerId === bot.id && q.roundNumber === s.auctionRound);
-    if (alreadyAsked) return null;
-    const opponents = room.players.filter((p) => p.id !== bot.id && (s.playerHands?.[p.id] || []).length === 8);
-    const target = opponents.find((p) => p.id === s.targetOpponentId) || pickOne(opponents);
-    if (!target) return null;
-    return {
-      key: `pv|${s.matchRoundNumber || 1}|${s.auctionRound}|ask|${bot.id}`,
-      delay: thinkMs(bot, 1200),
-      apply: (prev) => {
-        const p = prev.perguntasEVerdades;
-        if (!p || p.phase !== 'PLAYER_ACTION' || p.activeTurnPlayerId !== bot.id) return prev;
-        const hand = p.playerHands?.[target.id] || [];
-        const visible = p.revealedCards?.[target.id] || [];
-        const saved = p.savedTruthSlotsByTarget?.[target.id] || [];
-        const known = hand.map((card, index) => visible[index] ? card : saved[index] || null);
-        if (known.length === 8 && known.every((card) => card !== null)) {
-          const slots = { ...(p.savedTruthSlotsByTarget || {}), [target.id]: known };
-          return say({ ...prev, perguntasEVerdades: { ...p, targetOpponentId: target.id, savedTruthSlotsByTarget: slots } }, bot, `Eu sei as 8 cartas de ${target.name}! Diretor, confirme a verdade.`);
-        }
-        // pergunta: os niveis altos variam as perguntas para cruzar informacao
-        const done = new Set((p.questionHistory || []).filter((q) => q.askerPlayerId === bot.id && q.targetPlayerId === target.id).map((q) => q.questionNumber));
-        const priorities = [9, 10, 11, 8, 2, 5, 1, 7, 3, 4, 6];
-        const fresh = priorities.filter((n) => !done.has(n));
-        const qn = pickRanked(fresh, bot) || 8;
-        const suits = ['spades', 'hearts', 'clubs', 'diamonds'] as const;
-        const params = {
-          positions1Based: [...known.keys()].sort((a, b) => Number(!!known[a]) - Number(!!known[b])).slice(0, 3).map((i) => i + 1) as [number, number, number],
-          targetValue: pickOne([7, 8, 6, 9, 5]) || 7,
-          targetSuit: suits[(p.questionHistory || []).filter((q) => q.targetPlayerId === target.id && q.questionNumber === 8).length % suits.length]
-        };
-        const question = formatOfficialQuestionText(qn, params);
-        const answer = hand.length === 8 ? computeOfficialQuestionAnswer(qn, hand, params).summaryText : 'Respondido na mesa';
-        const entry = {
-          id: `pv-q-${Date.now()}`,
-          roundNumber: p.auctionRound,
-          askerPlayerId: bot.id,
-          askerName: bot.name,
-          targetPlayerId: target.id,
-          targetName: target.name,
-          questionNumber: qn,
-          formattedQuestion: question,
-          answerSummary: answer,
-          timestamp: Date.now()
-        };
-        return say(
-          {
-            ...prev,
-            perguntasEVerdades: {
-              ...p,
-              selectedQuestionNumber: qn,
-              targetOpponentId: target.id,
-              selectedPositionsQ1: params.positions1Based,
-              selectedValueQ7: params.targetValue as never,
-              selectedSuitQ8: params.targetSuit,
-              questionHistory: [entry as never, ...(p.questionHistory || [])]
-            }
-          },
-          bot,
-          `${question} → ${answer}`
-        );
-      }
-    };
-  }
-  return null;
-};
+// ---------------- PERGUNTAS E VERDADES: dedução, pergunta ou verdade e fim da vez (src/ai/pvBot.ts) ----------------
 
 export const ADAPTERS_PHASE2: Record<string, Adapter> = {
   estadios: geoguess,
   pontinhos,
   'mega-resenha': mega,
   'com-terra': comTerra,
-  'perguntas-e-verdades': pv
+  'perguntas-e-verdades': pvAdapter
 };
