@@ -4,6 +4,7 @@
  * localStorage persistence, and REST fallback with automatic reconnection.
  */
 
+import { normalizeRoomState } from './normalizeRoomState';
 import { removePlayerFromGameState } from '../app/turnControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameRoom, Player, GameId, ScreenState, TeamId, ConnectionMode, DEFAULT_GAME_CUSTOM_CONFIG } from '../types/game';
@@ -19,7 +20,8 @@ import {
   saveRoomStateToStorage,
   loadRoomStateFromStorage,
   clearRoomStateFromStorage,
-  isResumableGame
+  isResumableGame,
+  shouldAutoResume
 } from './sessionPersistence';
 import { FIXED_PLAYERS } from './fixedPlayers';
 import {
@@ -196,10 +198,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
 
-  const applyRemoteState = useCallback((incoming: GameRoom) => {
+  const applyRemoteState = useCallback((raw: GameRoom) => {
+    // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
+    const incoming = normalizeRoomState(raw);
     if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
         incoming.naSuaFaixa?.rulesVersion !== 2)) return;
-    const newState = publicFaixaRoom(incoming);
+    const newState = incoming;
     setRoom((prev) => {
       // Prevent an uninitialized remote client with 0 players from wiping out the Host's existing players
       if (isHost && (prev?.players?.length || 0) > 0 && (newState.players?.length || 0) === 0) {
@@ -691,7 +695,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       .then((json) => {
         if (unmountedRef.current) return;
         setConnectionStatus('Connected');
-        const serverState = json.state as GameRoom | null;
+        const serverState = normalizeRoomState(json?.state);
 
         if (isHost) {
           // Determine the best saved state between localStorage and server memory
@@ -700,7 +704,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
               ? localSaved
               : serverState;
 
-          if (candidateSaved && isResumableGame(candidateSaved)) {
+          if (candidateSaved && lastLocalUpdateRef.current === 0 && shouldAutoResume(candidateSaved)) {
+            // F5 no meio da partida: volta sozinha para a mesma partida (e os celulares junto)
+            setResumableRoom(null);
+            broadcastState(() => ({ ...candidateSaved }));
+          } else if (candidateSaved && isResumableGame(candidateSaved)) {
             saveRoomStateToStorage(candidateSaved);
             setResumableRoom(candidateSaved);
             // Keep host in Lobby after refresh so the 'Resume Game' prompt is presented,
@@ -727,8 +735,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
       })
       .catch(() => {
-        if (!unmountedRef.current && !navigator.onLine) {
-          setConnectionStatus('Offline');
+        if (unmountedRef.current) return;
+        if (!navigator.onLine) setConnectionStatus('Offline');
+        // sem servidor: a sala salva neste aparelho ainda volta sozinha para a partida
+        if (isHost && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
+          setResumableRoom(null);
+          broadcastState(() => ({ ...localSaved }));
         }
       });
 

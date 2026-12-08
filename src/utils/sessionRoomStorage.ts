@@ -1,6 +1,6 @@
 import type { GameRoom, GameId } from '../types/game';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
-import { syncTeamsRecordFromPlayers } from './teamUtils';
+import { normalizeRoomState, ROOM_SCHEMA_VERSION } from './normalizeRoomState';
 
 export const ROOM_STORAGE_PREFIX = 'rb_room_state_';
 
@@ -9,14 +9,7 @@ export const GLOBAL_ROOM_STORAGE_KEY = 'roda_de_bobo_room_state';
 export const ACTIVE_STATE_STORAGE_KEY = 'RODA_DE_BOBO_ACTIVE_STATE';
 
 /** INF-05: versão do formato salvo. Estados de versão maior (ou com forma inválida) são descartados; sem versão = legado, aceito e regravado. */
-export const ROOM_SCHEMA_VERSION = 2;
-
-function hasValidRoomShape(parsed: any): boolean {
-  if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > ROOM_SCHEMA_VERSION) return false;
-  if (parsed.players !== undefined && !Array.isArray(parsed.players)) return false;
-  if (parsed.teams !== undefined && (parsed.teams === null || typeof parsed.teams !== 'object')) return false;
-  return true;
-}
+export { ROOM_SCHEMA_VERSION } from './normalizeRoomState';
 
 /**
  * Returns true for games where the team/dupla plays and scores together as a collective unit
@@ -83,6 +76,20 @@ export function isResumableGame(room: GameRoom | null | undefined): boolean {
     room.activeGame !== null ||
     room.roundNumber > 1
   );
+}
+
+/** Sala salva ha no maximo isso continua "em jogo" depois de recarregar a TV. */
+export const AUTO_RESUME_MAX_AGE_MS = 30 * 60 * 1000;
+
+/**
+ * F5 na TV no meio de uma partida: volta sozinha para a mesma partida quando a sala salva estava em jogo
+ * (jogando, nas regras ou no fim de partida) e foi atualizada ha menos de 30 min. Senao, o lobby oferece retomar.
+ */
+export function shouldAutoResume(room: GameRoom | null | undefined, now = Date.now()): boolean {
+  if (!room || !isResumableGame(room) || !room.activeGame) return false;
+  if (!['playing', 'rules', 'game-over', 'round-summary'].includes(room.screen)) return false;
+  const age = now - (room.lastUpdated || 0);
+  return age >= 0 && age <= AUTO_RESUME_MAX_AGE_MS;
 }
 
 /**
@@ -162,23 +169,13 @@ export function loadRoomStateFromStorage(
       targetStorage.getItem(ACTIVE_STATE_STORAGE_KEY);
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw) as GameRoom;
-    if (!parsed || typeof parsed !== 'object' || !parsed.roomId) return null;
-    if (!hasValidRoomShape(parsed)) return null;
+    // mesma porta de entrada de todo estado que chega (servidor, MQTT, BroadcastChannel, armazenamento)
+    const parsed = normalizeRoomState(JSON.parse(raw));
+    if (!parsed) return null;
     if (parsed.roomId.toUpperCase() !== normalizedId) return null;
-
-    parsed.activeGame ??= null;
-    if (!parsed.teams?.A || !parsed.teams.B) {
-      const defaults = syncTeamsRecordFromPlayers(parsed.teams, parsed.players);
-      parsed.teams = {
-        ...parsed.teams,
-        A: parsed.teams?.A ?? defaults.A,
-        B: parsed.teams?.B ?? defaults.B
-      };
-    }
     if (!isRoomWorthSaving(parsed)) return null;
 
-    return publicFaixaRoom(parsed);
+    return parsed;
   } catch {
     return null;
   }
