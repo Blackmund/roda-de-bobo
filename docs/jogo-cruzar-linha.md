@@ -29,7 +29,7 @@ A TV mantém a pergunta grande à esquerda. Cada pessoa tem uma barra colorida �
 
 Ao confirmar, o aparelho que marcou a linha transmite apenas que ela foi coberta. A posição fica na memória e no `sessionStorage` daquela aba, fora dos snapshots de sala, do armazenamento público e dos transportes. Quando o diretor pede a revelação, a aba original publica a posição e a rodada pode pontuar. Recarregar a mesma aba preserva a posição. Se o aparelho não retornar ou a aba original for fechada, o diretor pode anular a rodada, que termina sem pontos. Uma rodada antiga em andamento, salva no formato que punha a resposta no estado compartilhado, volta ao catálogo com a atualização.
 
-Os bots escolhem faces, marcam linhas privadas e apostam na sua vez. Eles usam resultados já revelados e as barras colocadas no turno. O Fácil reage com maior variação, o Médio pondera as pistas ao colocar barras longa ou média e o Difícil compara os três tamanhos pelo retorno esperado.
+Os bots escolhem faces, marcam linhas privadas e apostam na sua vez. Como líderes, respondem com uma personalidade fixa por partida (um jeito geral e um por tema). Ao apostar, usam só o que está na mesa: a leitura da carta por um banco de expressões em português (`src/ai/faixaLeitura.ts`: respostas moderadas pesam mais, recusas e exageros nas pontas pesam menos), as linhas já reveladas do líder e as barras colocadas antes. O Fácil lembra só às vezes da última linha do líder e prefere a barra longa, o Médio usa o histórico do mesmo tema com barras longa ou média e o Difícil junta a carta, o jeito geral do líder e as barras dos outros e compara os três tamanhos pelo retorno esperado.
 
 ## Rodar localmente
 

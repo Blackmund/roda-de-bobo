@@ -4,7 +4,8 @@
  * atualizacao da sala (a mesma que o celular do jogador faria). O nivel controla acerto, precisao e risco.
  */
 import type { GameRoom, Player, TeamId } from '../types/game';
-import { botParamsOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
+import { botParamsOf, botSkillOf, between, chance, gauss, pickByReading, pickOne, pickRanked, isBot } from './bots';
+import { rememberTry, triedBy, untried } from './botMemory';
 import { botThink } from './botThink';
 import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, repetenteWord, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
 import { resolveCurrentTurnSpotlight, getActiveTeamIds, getNextTeamId } from '../utils/teamUtils';
@@ -44,7 +45,7 @@ const limite: Adapter = (room, bot) => {
       if (!pl || pl.phase !== 'SECRET_GUESS' || pl.submittedPlayers.includes(bot.id)) return prev;
       // fica abaixo do valor com um erro proporcional ao nivel; os niveis baixos as vezes estouram
       const uncertainty = Math.abs(v) * Math.min(0.95, Math.abs(gauss()) * pr.spread);
-      const overshoot = chance((1 - pr.acc) * 0.35);
+      const overshoot = chance(botSkillOf(bot).limiteOvershoot);
       let g = overshoot ? v + uncertainty * 0.6 : v - uncertainty;
       if (pr.spread <= 0.01) g = v;
       const units = Math.abs(v) >= 20 ? 1 : 10;
@@ -68,6 +69,7 @@ const tem: Adapter = (room, bot) => {
   if (!who && room.players.find((p) => p.team === bot.team && !isBot(p))) return null;
   const pr = botParamsOf(bot);
   const step = t.turnStepIndex || 0;
+  const saidWrong = `tem|${room.roomId}|${room.roundNumber}|${t.roundData.pergunta}|${bot.team}`;
   return {
     key: `tem|${t.roundData.pergunta}|${step}|${bot.id}`,
     delay: thinkMs(bot),
@@ -90,8 +92,10 @@ const tem: Adapter = (room, bot) => {
         const pick = chance(pr.acc) ? sorted[0] : weighted;
         text = pick.it.texto;
       } else {
-        const wrong = (Array.isArray(data) ? (data as string[]) : []).filter((w) => findTemMatch(prev, w) === -1);
-        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, pt.items.flatMap((i) => [i.texto, ...(i.sinonimos_aceitos || [])]));
+        // o time não repete um chute errado que já ouviu nesta pergunta
+        const wrong = untried(saidWrong, (Array.isArray(data) ? (data as string[]) : []).filter((w) => findTemMatch(prev, w) === -1));
+        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, [...pt.items.flatMap((i) => [i.texto, ...(i.sinonimos_aceitos || [])]), ...triedBy(saidWrong)]);
+        rememberTry(saidWrong, text);
       }
       return say(applyTemGuess(prev, bot.team, text), bot, text);
     }
@@ -166,8 +170,8 @@ const adedanha: Adapter = (room, bot) => {
   if (!a || !a.playerIds.includes(bot.id)) return null;
   const pr = botParamsOf(bot);
   if ((a.phase === 'WRITING' || a.phase === 'STOPPING') && !a.submitted[bot.id]) {
-    // escreve mais rapido quanto maior o nivel; no STOPPING entrega o que tiver
-    const writeMs = a.phase === 'STOPPING' ? 600 : thinkMs(bot, a.categories.length * (pr.acc > 0.9 ? 900 : 2200));
+    // escreve mais rapido quanto maior o nivel (no maximo ~4 s); no STOPPING entrega o que tiver
+    const writeMs = a.phase === 'STOPPING' ? 600 : Math.round(Math.min(4200, between(pr.think) * 0.9 + a.categories.length * 120));
     return {
       key: `ade|${a.letter}|${a.startedAt}|write|${a.phase}|${bot.id}`,
       delay: writeMs,
@@ -183,11 +187,25 @@ const adedanha: Adapter = (room, bot) => {
           if (!w || !startsWithLetter(w, s.letter)) return '';
           return chance(pr.acc + 0.1) ? w : '';
         });
-        let next = submitAnswers(s, bot.id, answers);
-        const filled = answers.filter(Boolean).length;
-        // completou tudo cedo: pede STOP (os niveis altos)
-        if (next.phase === 'WRITING' && filled === s.categories.length && pr.acc > 0.7 && playerCanStop(next)) next = requestStop(next, bot.id);
-        return say({ ...prev, adedanha: next }, bot, next.phase === 'STOPPING' && next.stopBy === bot.id ? 'STOP!' : 'Folha entregue.');
+        const next = submitAnswers(s, bot.id, answers);
+        return say({ ...prev, adedanha: next }, bot, 'Folha entregue.');
+      }
+    };
+  }
+  // Folha completa: os niveis altos pedem STOP, mas so depois de dar tempo para quem ainda escreve.
+  const stopAfter = botSkillOf(bot).adedanhaStopAfter * 1000;
+  const sheet = a.answers?.[bot.id] || [];
+  if (a.phase === 'WRITING' && a.submitted[bot.id] && Number.isFinite(stopAfter) && playerCanStop(a) && !a.stopVotes?.[bot.id] &&
+      sheet.length === a.categories.length && sheet.every((answer) => !!String(answer || '').trim())) {
+    const elapsed = Date.now() - (a.startedAt || Date.now());
+    return {
+      key: `ade|${a.letter}|${a.startedAt}|stop|${bot.id}`,
+      delay: Math.max(150, Math.round(stopAfter - elapsed + between([0, 4000]))),
+      apply: (prev) => {
+        const s = prev.adedanha;
+        if (!s || s.phase !== 'WRITING' || s.startedAt !== a.startedAt) return prev;
+        const next = requestStop(s, bot.id);
+        return next === s ? prev : say({ ...prev, adedanha: next }, bot, next.phase === 'STOPPING' ? 'STOP!' : 'Pedi STOP.');
       }
     };
   }
@@ -283,9 +301,10 @@ const duvido: Adapter = (room, bot) => {
   const pr = botParamsOf(bot);
   const total = Math.max(1, Number(d.roundData.total_itens_possiveis) || d.roundData.exemplos_validos.length || 5);
   const isNegotiator = Object.values(d.negotiators || {}).includes(bot.id) || !Object.values(d.blindfoldedPlayers || {}).includes(bot.id);
-  // quanto a IA acha que consegue listar (os niveis altos conhecem bem a categoria)
+  // quanto a IA consegue listar de verdade (os niveis altos conhecem bem a categoria)...
+  const skill = botSkillOf(bot);
   const known = new Map(d.roundData.exemplos_validos.filter((item) => item.trim()).map((item) => [norm(item), item]));
-  const capacity = Math.max(1, Math.min(total, Math.round(known.size * (0.55 + 0.45 * pr.acc))));
+  const capacity = Math.max(1, Math.min(total, Math.round(known.size * skill.duvidoKnow)));
   if (d.phase === 'AUCTION' && d.activeTurnTeam === bot.team && isNegotiator) {
     const myTeamHasHuman = room.players.some((p) => p.team === bot.team && !isBot(p) && Object.values(d.negotiators || {}).includes(p.id));
     if (myTeamHasHuman) return null;
@@ -296,14 +315,16 @@ const duvido: Adapter = (room, bot) => {
         const pd = prev.duvido;
         if (!pd || pd.phase !== 'AUCTION' || pd.activeTurnTeam !== bot.team) return prev;
         const teams = getActiveTeamIds(prev);
-        const canRaise = pd.currentBid + 1 <= capacity + (chance(pr.risk * 0.4) ? 1 : 0);
+        // ...e quanto ela ACHA que consegue: o Facil se superestima e blefa; o Dificil se conhece bem
+        const belief = capacity + Math.round(gauss() * skill.duvidoMisjudge) + (chance(skill.duvidoBluff) ? 1 : 0);
+        const canRaise = pd.currentBid + 1 <= belief;
         if (pd.currentBidTeam && pd.currentBidTeam !== bot.team && !canRaise) {
           return say({
             ...prev,
             duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, challengedPlayerId: pd.blindfoldedPlayers?.[pd.currentBidTeam] || null, timerActive: prev.timerConfig > 0 }
           }, bot, 'DUVIDO!');
         }
-        const step = pd.currentBid < capacity - 2 && chance(pr.risk) ? 2 : 1;
+        const step = pd.currentBid < belief - 2 && chance(pr.risk) ? 2 : 1;
         const bid = pd.currentBid + step;
         return say({ ...prev, duvido: { ...pd, currentBid: bid, currentBidTeam: bot.team as TeamId, activeTurnTeam: getNextTeamId(bot.team, teams) } }, bot, `Eu falo ${bid}!`);
       }
@@ -322,7 +343,7 @@ const duvido: Adapter = (room, bot) => {
         const pool = [...known.values()];
         const item = pool[i];
         // esgotou o que sabe (ou errou): desiste; o time que duvidou ganha
-        if (!item || i >= capacity || !chance(1 - (1 - pr.acc) * 0.16)) {
+        if (!item || i >= capacity || chance(skill.duvidoSlip)) {
           const winningTeam = getNextTeamId(bot.team, getActiveTeamIds(prev));
           const blefe = temPlausibleWrong(pd.roundData.categoria_secreta, pool);
           return say({ ...prev, duvido: { ...pd, phase: 'RESULT', timerActive: false, resultWinnerTeam: winningTeam, resultReason: `"${blefe}" não vale! Ponto para quem duvidou.` } }, bot, blefe);
@@ -349,18 +370,27 @@ const proibido: Adapter = (room, bot) => {
   if (!p || p.phase !== 'PLAYING') return null;
   const card = p.cards[p.currentCardIndex];
   if (!card) return null;
-  const visit = p.cardOutcomes[p.currentCardIndex] || 'pending';
-  const pr = botParamsOf(bot);
+  const sk = botSkillOf(bot);
   const { isGuesser, isSpeaker, speakerPlayer } = getProibidoPlayerRole(p, bot, room.players);
-  const clue = room.botSay?.playerId === speakerPlayer?.id ? room.botSay?.text : undefined;
+  const said = room.botSay;
+  const clue = said?.playerId === speakerPlayer?.id ? said?.text : undefined;
+  const cardMemory = `proi|${room.roomId}|${room.roundNumber}|${p.currentCardIndex}|${card.palavra_alvo}`;
   if (isGuesser && isBot(speakerPlayer) && clue?.startsWith('Dica: ')) {
+    // palpites errados valem para a rodada toda: quem já ouviu "não é" não oferece a mesma palavra em outra carta
+    const guesses = `proi|${room.roomId}|${room.roundNumber}|palpites|${bot.id}`;
     return {
-      key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|guess|${bot.id}`,
+      key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|guess|${said?.at}|${bot.id}`,
       delay: thinkMs(bot),
       apply: (prev) => {
         const current = prev.proibido;
         if (!current || current.phase !== 'PLAYING' || current.currentCardIndex !== p.currentCardIndex) return prev;
-        const guess = pickRanked(tabooGuessesFor(clue), bot) || siblingWord(card.palavra_alvo);
+        // Só com o que ouviu: as dicas ditas. Quem lê pior não cruza as dicas (Fácil e Médio se prendem à
+        // última que ouviu, o Difícil cruza todas). Não repete palpite errado na rodada.
+        const read = botSkillOf(bot).read;
+        const parts = clue.slice('Dica: '.length).split(' · ');
+        const heard = (read >= 0.9 ? parts : parts.slice(-1)).join(' · ');
+        const guess = pickByReading(untried(guesses, tabooGuessesFor(heard)), bot) || siblingWord(card.palavra_alvo, [...triedBy(guesses)]);
+        rememberTry(guesses, guess);
         if (norm(guess) !== norm(card.palavra_alvo)) {
           const remaining = current.cardOutcomes.filter((outcome) => outcome === 'pending' || outcome === 'skipped').length;
           if (remaining <= 1) return say(prev, bot, `É ${guess}?`);
@@ -373,8 +403,13 @@ const proibido: Adapter = (room, bot) => {
     };
   }
   if (!isSpeaker) return null;
+  // Fala quando a carta chega (ou volta) e depois de um chute errado; a fala anterior desta carta ainda no ar = espera.
+  // Cada nova fala da mesma carta acrescenta uma dica, em vez de repetir a mesma frase.
+  const falas = triedBy(`${cardMemory}|falas`);
+  if (said?.playerId === bot.id && falas.has(String(said.at))) return null;
+  const speeches = falas.size;
   return {
-    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|${bot.id}`,
+    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|fala${speeches}|${bot.id}`,
     delay: thinkMs(bot, -600),
     think: () => botThink('proibido-clues', { word: card.palavra_alvo, forbidden: card.palavras_proibidas }),
     apply: (prev, data) => {
@@ -383,8 +418,27 @@ const proibido: Adapter = (room, bot) => {
       const banned = [card.palavra_alvo, ...card.palavras_proibidas];
       const clean = (Array.isArray(data) ? (data as string[]) : []).filter((c) => tabooClueAllowed(c, banned));
       const dicas = clean.length ? clean : proibidoCluesLocal(card.palavra_alvo, card.palavras_proibidas);
-      const n = Math.max(1, Math.round(dicas.length * (0.4 + 0.6 * pr.acc)));
-      return dicas.length ? say(prev, bot, 'Dica: ' + dicas.slice(0, n).join(' · ')) : prev;
+      if (!dicas.length) return prev;
+      // As dicas vêm da melhor para a mais vaga. O nível decide quantas novas saem por fala e se a IA acha a
+      // melhor que falta (`express`) ou solta uma qualquer; as já ditas desta carta são repetidas para o parceiro.
+      const given = `${cardMemory}|dadas`;
+      const fresh = Math.max(1, Math.round(sk.express * 2));
+      const order: string[] = [];
+      for (let k = 0; k < fresh; k++) {
+        const left = untried(given, dicas);
+        if (!left.length) break;
+        const pick = chance(sk.express) ? left[0] : pickOne(left)!;
+        rememberTry(given, pick);
+        order.push(pick);
+      }
+      // As já ditas vêm antes e a novidade por último; sem novidade, reorganiza o que já disse em vez de repetir igual.
+      const before = dicas.filter((d) => untried(given, [d]).length === 0 && !order.includes(d));
+      const turn = order.length ? 0 : speeches % Math.max(1, before.length);
+      const spoken = [...before.slice(turn), ...before.slice(0, turn), ...order];
+      const again = order.length ? '' : ['Pensa de novo: ', 'Não é essa. ', 'Quase lá: ', 'Vou repetir: ', 'Presta atenção: '][speeches % 5];
+      const next = say(prev, bot, 'Dica: ' + again + (spoken.length ? spoken : dicas.slice(0, 1)).join(' · '));
+      rememberTry(`${cardMemory}|falas`, String(next.botSay!.at));
+      return next;
     }
   };
 };

@@ -7,9 +7,10 @@ import type { BotMove } from './adapters';
 import { say } from './adapters';
 import { ADAPTERS_PHASE2 } from './adapters2';
 import type { ComTerraState, DrawStroke, GameRoom, Player } from '../types/game';
-import { botParamsOf, between, chance, pickRanked, isBot } from './bots';
+import { botParamsOf, botSkillOf, between, chance, pickByReading, pickRanked, isBot } from './bots';
 import { botLlmEnabled, botThink } from './botThink';
-import { identitySibling, mimicaActsLocal, questionsFor, siblingWord } from './knowledge';
+import { identitySibling, mimicaActsLocal, mimicaSpecificActs, questionsFor, siblingWord } from './knowledge';
+import { rememberTry, triedBy, untried } from './botMemory';
 import { applyMimicaOutcome } from '../utils/mimicaEngine';
 import { recordCorrectGuess, recordQuestion, recordWrongGuess } from '../utils/quemSouEuEngine';
 import { addStroke, dismissPadPassGate, dismissTvWordReveal, markDrawn, pintoGuessMatches, setPintoOutcome, skipWord } from '../utils/comoEuPintoEngine';
@@ -64,7 +65,7 @@ const mimica: Adapter = (room, bot) => {
         const fromAi = Array.isArray(data) ? (data as string[]) : [];
         const acts = fromAi.length ? fromAi : mimicaActsLocal(word);
         // os niveis baixos fazem menos gestos (mimica mais pobre)
-        const n = Math.max(1, Math.round(acts.length * (0.4 + 0.6 * pr.acc)));
+        const n = Math.max(1, Math.round(acts.length * botSkillOf(bot).express));
         return say(prev, bot, 'Mímica: ' + acts.slice(0, n).join(' · '));
       }
     };
@@ -76,8 +77,10 @@ const mimica: Adapter = (room, bot) => {
     const sawGesture = room.botSay?.playerId === m.mimePlayerId && room.botSay.text.startsWith('Mímica: ');
     const retry = room.botSay?.playerId === bot.id && room.botSay.text.endsWith('?');
     if (isBot(mime) && !sawGesture && !retry) return null;
-    const specific = sawGesture && mimicaActsLocal(word).some((act) => room.botSay!.text.includes(act) && /imaginári|bigodes|inclina/i.test(act));
-    const correct = chance(pr.acc * (specific ? 0.95 : sawGesture || retry ? 0.72 : 0.35));
+    const specific = sawGesture && mimicaSpecificActs(word).some((act) => room.botSay!.text.includes(act));
+    const memory = `mim|${room.roomId}|${room.roundNumber}|${m.currentIndex}|${word}|${bot.id}`;
+    // ler a mimica: gesto especifico ajuda muito; sem ver o gesto (mimica humana) e quase um chute
+    const correct = chance(botSkillOf(bot).read * (specific ? 0.95 : sawGesture || retry ? 0.6 : 0.3));
     return {
       key: `mim|${word}|${m.currentIndex}|guess|${tick}|${bot.id}`,
       delay: thinkMs(bot, -600),
@@ -86,7 +89,8 @@ const mimica: Adapter = (room, bot) => {
         const s = prev.mimica;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== m.currentIndex) return prev;
         if (correct) return say({ ...prev, mimica: applyMimicaOutcome(s, 'correct') }, bot, word);
-        const g = (Array.isArray(data) ? (data as string[]) : [])[0] || siblingWord(word);
+        const g = untried(memory, Array.isArray(data) ? (data as string[]) : [])[0] || siblingWord(word, [...triedBy(memory)]);
+        rememberTry(memory, g);
         return say(prev, bot, `É ${g}?`);
       }
     };
@@ -117,9 +121,13 @@ const quemSouEu: Adapter = (room, bot) => {
   const pr = botParamsOf(bot);
   // chance de saber cresce com as perguntas feitas; o Impossivel deduz rapido
   const moment = room.activeGame === 'onde-estou';
-  const evidence = Math.max(0, me.questions - me.wrongGuesses);
-  const knows = evidence > 0 && chance(pr.acc * Math.min(1, evidence / Math.max(2, q.maxQuestions * (1 - pr.acc * 0.65))));
+  // cada resposta do grupo e uma pista; um chute errado tambem elimina uma hipotese, mas confunde um pouco
+  const sk = botSkillOf(bot);
+  const evidence = Math.max(0, me.questions - me.wrongGuesses * 0.5);
+  const knows = evidence > 0 && chance(Math.min(0.97, (evidence / sk.qseNeed) ** 1.6));
   const lastChance = me.questions >= q.maxQuestions - 1;
+  // o Facil se apressa e chuta antes de ter certeza; o Dificil so chuta quando sabe (ou na ultima chance)
+  const rush = !knows && me.questions >= 2 && chance(sk.qseRush);
   return {
     key: `qse|${me.identity}|${me.questions}|${me.wrongGuesses}|${bot.id}`,
     delay: thinkMs(bot, 600),
@@ -130,8 +138,10 @@ const quemSouEu: Adapter = (room, bot) => {
       if (!entry || entry.questions !== me.questions || entry.wrongGuesses !== me.wrongGuesses) return prev;
       const prefix = moment ? 'É' : 'Eu sou';
       if (knows) return say({ ...prev, quemSouEu: recordCorrectGuess(s) }, bot, `${prefix} ${entry.identity}!`);
-      if (lastChance || (entry.questions >= 3 && chance(0.3))) {
-        const other = identitySibling(entry.identity, entry.category, s.entries.map((e) => e.identity));
+      if (lastChance || rush) {
+        const memory = `qse|${prev.roomId}|${prev.roundNumber}|${entry.identity}|${bot.id}`;
+        const other = identitySibling(entry.identity, entry.category, [...s.entries.map((e) => e.identity), ...triedBy(memory)]);
+        rememberTry(memory, other);
         return say({ ...prev, quemSouEu: recordWrongGuess(s) }, bot, `${prefix} ${other}?`);
       }
       const qs = moment
@@ -251,7 +261,7 @@ const pinto: Adapter = (room, bot) => {
     }
     const n = p.strokes.length;
     const local = sketchFor(word);
-    const fraction = 0.5 + 0.5 * pr.acc;
+    const fraction = 0.4 + 0.6 * botSkillOf(bot).express;
     if (!botLlmEnabled() && n > 0 && n >= Math.round(local.length * fraction)) return null;
     return {
       key: `pin|${word}|${p.currentIndex}|stroke${n}|${bot.id}`,
@@ -292,11 +302,13 @@ const pinto: Adapter = (room, bot) => {
         const s = prev.comoEuPinto;
         if (!s || s.phase !== 'PLAYING' || s.currentIndex !== p.currentIndex) return prev;
         const guesses = Array.isArray(data) ? (data as string[]) : [];
+        const memory = `pin|${prev.roomId}|${prev.roundNumber}|${s.currentIndex}|${word}|${bot.id}`;
         const options = [...guesses, ...sketchGuesses(s.strokes)];
-        const guess = pickRanked([...new Set(options)], bot) || siblingWord(word);
+        const guess = pickByReading(untried(memory, [...new Set(options)]), bot) || siblingWord(word, [...triedBy(memory)]);
+        rememberTry(memory, guess);
         const right = pintoGuessMatches(guess, word) || (
           isBot(prev.players.find((x) => x.id === s.drawerPlayerId)) &&
-          options[0] && sketchFor(guess) === sketchFor(word) && chance(pr.acc * Math.min(1, s.strokes.length / 2))
+          options[0] && sketchFor(guess) === sketchFor(word) && chance(botSkillOf(bot).read * Math.min(1, s.strokes.length / 2))
         );
         if (right) return say({ ...prev, comoEuPinto: markDrawn(s) }, bot, word);
         return say(prev, bot, `É ${guess}?`);
