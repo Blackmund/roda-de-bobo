@@ -5,6 +5,7 @@
  */
 
 import { normalizeRoomState } from './normalizeRoomState';
+import { setAiRoomCode } from './aiRoomAuth';
 import { removePlayerFromGameState } from '../app/turnControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameRoom, Player, GameId, ScreenState, TeamId, ConnectionMode, DEFAULT_GAME_CUSTOM_CONFIG } from '../types/game';
@@ -310,6 +311,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   rebroadcastRef.current = broadcastState;
 
   const activeRoomCode = (room?.roomId || roomId || 'RODA').toUpperCase();
+
+  // As rotas de IA do servidor pedem o codigo da sala (cabecalho X-Room-Code, ver aiRoomAuth.ts).
+  useEffect(() => {
+    setAiRoomCode(activeRoomCode);
+  }, [activeRoomCode]);
 
   const connectRealtime = useCallback(() => {
     if (unmountedRef.current) return;
