@@ -390,15 +390,22 @@ export function bpPlace(s: BPState, pid: string, uid: string, m: number[][], x: 
   return next.pending.length > 0 ? autoSkipCrew(next) : closeTurn(next, pid);
 }
 
-/** Equipe de obra sem lugar (4 areas, pilhas vazias ou sem encaixe) nao da nada: some da fila. */
+/**
+ * Recompensa que nao tem o que dar some da fila: equipe de obra sem lugar (4 areas, pilhas vazias ou sem encaixe)
+ * e carrinho/betoneira/escavadeira com o estoque daquele tipo vazio. Antes, um carrinho com as Areas Verdes
+ * esgotadas deixava a vez presa para sempre (ninguem conseguia pegar nada).
+ */
 function autoSkipCrew(s: BPState): BPState {
   let out = s;
   while (out.pending.length > 0) {
     const p = out.pending[0];
-    if (p.kind !== 'crew') break;
-    const park = out.parks[p.playerId];
-    const empty = out.areaPiles.every((pile) => pile.length === 0);
-    if (areaSpots(park).length > 0 && !empty) break;
+    if (p.kind === 'crew') {
+      const park = out.parks[p.playerId];
+      const empty = out.areaPiles.every((pile) => pile.length === 0);
+      if (areaSpots(park).length > 0 && !empty) break;
+    } else if (rewardOptions(out, p.kind).length > 0) {
+      break;
+    }
     out = { ...out, pending: out.pending.slice(1) };
   }
   if (out.pending.length === 0 && s.pending.length > 0) return closeTurn(out, s.pending[0].playerId);

@@ -1,6 +1,7 @@
 import type { GameRoom, GameId } from '../types/game';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { normalizeRoomState, ROOM_SCHEMA_VERSION } from './normalizeRoomState';
+import { historyWinnerPlayerIds } from './matchWinners';
 
 export const ROOM_STORAGE_PREFIX = 'rb_room_state_';
 
@@ -28,22 +29,17 @@ export function computePlayerSessionTrophies(room: GameRoom | null | undefined):
 
   const history = room.sessionStats?.history || [];
   history.forEach((entry) => {
+    // Jogo individual (registro novo): o trofeu e so de quem venceu (ou de cada um, na vitoria dividida).
+    // Antes a equipe do campeao inteira levava trofeu, mesmo quem fez 0 ponto.
+    if (entry.scoring === 'individual' && Array.isArray(entry.winnerPlayerIds)) {
+      entry.winnerPlayerIds.forEach((id) => (trophies[id] = (trophies[id] || 0) + 1));
+      return;
+    }
     const isCollective = isTeamCollectiveGame(entry.gameId);
     if (!isCollective && entry.mvp?.playerId) {
       trophies[entry.mvp.playerId] = (trophies[entry.mvp.playerId] || 0) + 1;
     }
-    if (
-      entry.winnerTeam === 'A' ||
-      entry.winnerTeam === 'B' ||
-      entry.winnerTeam === 'C' ||
-      entry.winnerTeam === 'D'
-    ) {
-      (entry.playerScores || []).forEach((ps) => {
-        if (ps.team === entry.winnerTeam) {
-          trophies[ps.id] = (trophies[ps.id] || 0) + 1;
-        }
-      });
-    }
+    historyWinnerPlayerIds(entry).forEach((id) => (trophies[id] = (trophies[id] || 0) + 1));
   });
 
   return trophies;
