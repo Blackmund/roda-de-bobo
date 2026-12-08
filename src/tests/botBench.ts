@@ -6,7 +6,7 @@
  *   pontos dele contam. Assim o nível aparece no resultado (dois bots iguais dividem os pontos e a média fica
  *   presa em 0,5).
  * - Jogos de dupla (Nota, Repetente, Proibido, Mímica, Mega Resenha, Como Eu Pinto): a dupla inteira é do nível
- *   medido. Mímica, Mega Resenha e Como Eu Pinto têm 6 palavras e um orçamento fixo de tentativas, para medir a
+ *   medido. O Proibido joga uma rodada real de 60 s com as 5 cartas de um baralho curado. Mímica, Mega Resenha e Como Eu Pinto têm 6 palavras e um orçamento fixo de tentativas, para medir a
  *   rapidez e não só o acerto de uma palavra.
  * - "aleatorio": o bot medido joga ao acaso (no jogo de dupla, a dupla inteira) contra a mesma referência.
  *
@@ -19,7 +19,7 @@ import { buildFaixaState, chooseFaixaSide, guessFaixa, requestFaixaReveal } from
 import { revealSavedFaixaLine, saveFaixaLine } from '../utils/naSuaFaixaSecret';
 import { bpPlacements } from '../ai/adapters2';
 import { DEFAULT_GAME_CUSTOM_CONFIG, type GameId, type GameRoom, type Player } from '../types/game';
-import { CURATED_DUVIDO, CURATED_LIMITE, CURATED_NOTA, CURATED_TEM_OU_NAO_TEM } from '../data/curatedRounds';
+import { CURATED_DUVIDO, CURATED_LIMITE, CURATED_NOTA, CURATED_PROIBIDO, CURATED_TEM_OU_NAO_TEM } from '../data/curatedRounds';
 import { GEO_LOCAIS } from '../data/geoguessBank';
 import { PONTINHOS } from '../data/pontinhosBank';
 import { QUEM_SOU_EU_IDENTITIES } from '../data/quemSouEuIdentities';
@@ -111,7 +111,9 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
     room = next;
   };
   /** Joga a vez de `bot`. O aleatório só substitui o bot medido (ou a dupla medida). */
+  let lastDelay = 0;
   const step = async (bot: Player, randomMove?: () => GameRoom) => {
+    lastDelay = 0;
     const measured = coop || bot.id === tested.id;
     if (random && measured && randomMove) {
       advance(randomMove());
@@ -122,6 +124,7 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
     done.add(move.key);
     const input = await move.think?.();
     if (measured) delays.push(move.delay);
+    lastDelay = move.delay;
     advance(move.apply(room, input));
     return true;
   };
@@ -333,13 +336,22 @@ async function match(game: GameId, index: number, policy: BenchPolicy): Promise<
       return result(pintoRoundPoints(endDrawing(room.comoEuPinto)).draw);
     }
     case 'proibido': {
-      const word = from(['Abacaxi', 'Tubarão', 'Titanic']);
+      // Rodada real: as 5 cartas de um baralho curado e 60 s de relógio, gastos pelo tempo de cada fala e palpite
+      // (o aleatório gasta ~5,5 s por vez e acerta 1 em 6).
+      const cards = CURATED_PROIBIDO[index % CURATED_PROIBIDO.length];
       room.proibido = {
-        phase: 'PLAYING', cards: [{ palavra_alvo: word, palavras_proibidas: ['Amarelo', 'Cinema'] }], currentCardIndex: 0,
-        cardOutcomes: ['pending'], speakerTeam: a.team, speakerPlayerId: a.id, guesserPlayerId: b.id, roundScore: 0, timerSeconds: 35
+        phase: 'PLAYING', cards, currentCardIndex: 0, pendingQueue: cards.map((_, k) => k),
+        cardOutcomes: cards.map(() => 'pending'), speakerTeam: a.team, speakerPlayerId: a.id, guesserPlayerId: b.id, roundScore: 0, timerSeconds: 60
       } as NonNullable<GameRoom['proibido']>;
-      await step(a);
-      await step(b, () => Math.random() < 1 / 6 ? { ...room, proibido: applyProibidoCardOutcome(room.proibido!, 'correct').nextState } : { ...room });
+      for (let clock = 0; clock < 60_000 && room.proibido.phase === 'PLAYING';) {
+        const spoke = await step(a);
+        const speakMs = lastDelay;
+        const guessed = await step(b, () => ({ ...room, proibido: applyProibidoCardOutcome(room.proibido!, Math.random() < 1 / 6 ? 'correct' : 'skipped').nextState }));
+        if (!spoke && !guessed) break;
+        const used = random ? 5500 : speakMs + lastDelay;
+        clock += used;
+        virtualTime += used;
+      }
       return result(room.proibido.roundScore);
     }
     case 'com-terra': {

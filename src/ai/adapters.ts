@@ -4,7 +4,8 @@
  * atualizacao da sala (a mesma que o celular do jogador faria). O nivel controla acerto, precisao e risco.
  */
 import type { GameRoom, Player, TeamId } from '../types/game';
-import { botParamsOf, botSkillOf, between, chance, gauss, pickOne, pickRanked, isBot } from './bots';
+import { botParamsOf, botSkillOf, between, chance, gauss, pickByReading, pickOne, pickRanked, isBot } from './bots';
+import { rememberTry, triedBy, untried } from './botMemory';
 import { botThink } from './botThink';
 import { adedanhaFitsCategory, adedanhaLocal, notaClueLocal, notaFromClue, proibidoCluesLocal, repetenteLocal, respostasCandidates, respostasPlausibleWrong, repetenteWord, siblingWord, tabooClueAllowed, tabooGuessesFor, temPlausibleWrong } from './knowledge';
 import { resolveCurrentTurnSpotlight, getActiveTeamIds, getNextTeamId } from '../utils/teamUtils';
@@ -67,6 +68,7 @@ const tem: Adapter = (room, bot) => {
   if (!who && room.players.find((p) => p.team === bot.team && !isBot(p))) return null;
   const pr = botParamsOf(bot);
   const step = t.turnStepIndex || 0;
+  const saidWrong = `tem|${room.roomId}|${room.roundNumber}|${t.roundData.pergunta}|${bot.team}`;
   return {
     key: `tem|${t.roundData.pergunta}|${step}|${bot.id}`,
     delay: thinkMs(bot),
@@ -89,8 +91,10 @@ const tem: Adapter = (room, bot) => {
         const pick = chance(pr.acc) ? sorted[0] : weighted;
         text = pick.it.texto;
       } else {
-        const wrong = (Array.isArray(data) ? (data as string[]) : []).filter((w) => findTemMatch(prev, w) === -1);
-        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, pt.items.flatMap((i) => [i.texto, ...(i.sinonimos_aceitos || [])]));
+        // o time não repete um chute errado que já ouviu nesta pergunta
+        const wrong = untried(saidWrong, (Array.isArray(data) ? (data as string[]) : []).filter((w) => findTemMatch(prev, w) === -1));
+        text = wrong[0] || temPlausibleWrong(pt.roundData.pergunta, [...pt.items.flatMap((i) => [i.texto, ...(i.sinonimos_aceitos || [])]), ...triedBy(saidWrong)]);
+        rememberTry(saidWrong, text);
       }
       return say(applyTemGuess(prev, bot.team, text), bot, text);
     }
@@ -363,18 +367,27 @@ const proibido: Adapter = (room, bot) => {
   if (!p || p.phase !== 'PLAYING') return null;
   const card = p.cards[p.currentCardIndex];
   if (!card) return null;
-  const visit = p.cardOutcomes[p.currentCardIndex] || 'pending';
-  const pr = botParamsOf(bot);
+  const sk = botSkillOf(bot);
   const { isGuesser, isSpeaker, speakerPlayer } = getProibidoPlayerRole(p, bot, room.players);
-  const clue = room.botSay?.playerId === speakerPlayer?.id ? room.botSay?.text : undefined;
+  const said = room.botSay;
+  const clue = said?.playerId === speakerPlayer?.id ? said?.text : undefined;
+  const cardMemory = `proi|${room.roomId}|${room.roundNumber}|${p.currentCardIndex}|${card.palavra_alvo}`;
   if (isGuesser && isBot(speakerPlayer) && clue?.startsWith('Dica: ')) {
+    // palpites errados valem para a rodada toda: quem já ouviu "não é" não oferece a mesma palavra em outra carta
+    const guesses = `proi|${room.roomId}|${room.roundNumber}|palpites|${bot.id}`;
     return {
-      key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|guess|${bot.id}`,
+      key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|guess|${said?.at}|${bot.id}`,
       delay: thinkMs(bot),
       apply: (prev) => {
         const current = prev.proibido;
         if (!current || current.phase !== 'PLAYING' || current.currentCardIndex !== p.currentCardIndex) return prev;
-        const guess = pickRanked(tabooGuessesFor(clue), bot) || siblingWord(card.palavra_alvo);
+        // Só com o que ouviu: as dicas ditas. Quem lê pior não cruza as dicas (Fácil e Médio se prendem à
+        // última que ouviu, o Difícil cruza todas). Não repete palpite errado na rodada.
+        const read = botSkillOf(bot).read;
+        const parts = clue.slice('Dica: '.length).split(' · ');
+        const heard = (read >= 0.9 ? parts : parts.slice(-1)).join(' · ');
+        const guess = pickByReading(untried(guesses, tabooGuessesFor(heard)), bot) || siblingWord(card.palavra_alvo, [...triedBy(guesses)]);
+        rememberTry(guesses, guess);
         if (norm(guess) !== norm(card.palavra_alvo)) {
           const remaining = current.cardOutcomes.filter((outcome) => outcome === 'pending' || outcome === 'skipped').length;
           if (remaining <= 1) return say(prev, bot, `É ${guess}?`);
@@ -387,8 +400,13 @@ const proibido: Adapter = (room, bot) => {
     };
   }
   if (!isSpeaker) return null;
+  // Fala quando a carta chega (ou volta) e depois de um chute errado; a fala anterior desta carta ainda no ar = espera.
+  // Cada nova fala da mesma carta acrescenta uma dica, em vez de repetir a mesma frase.
+  const falas = triedBy(`${cardMemory}|falas`);
+  if (said?.playerId === bot.id && falas.has(String(said.at))) return null;
+  const speeches = falas.size;
   return {
-    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|${visit}|${bot.id}`,
+    key: `proi|${card.palavra_alvo}|${p.currentCardIndex}|fala${speeches}|${bot.id}`,
     delay: thinkMs(bot, -600),
     think: () => botThink('proibido-clues', { word: card.palavra_alvo, forbidden: card.palavras_proibidas }),
     apply: (prev, data) => {
@@ -397,8 +415,27 @@ const proibido: Adapter = (room, bot) => {
       const banned = [card.palavra_alvo, ...card.palavras_proibidas];
       const clean = (Array.isArray(data) ? (data as string[]) : []).filter((c) => tabooClueAllowed(c, banned));
       const dicas = clean.length ? clean : proibidoCluesLocal(card.palavra_alvo, card.palavras_proibidas);
-      const n = Math.max(1, Math.round(dicas.length * (0.4 + 0.6 * pr.acc)));
-      return dicas.length ? say(prev, bot, 'Dica: ' + dicas.slice(0, n).join(' · ')) : prev;
+      if (!dicas.length) return prev;
+      // As dicas vêm da melhor para a mais vaga. O nível decide quantas novas saem por fala e se a IA acha a
+      // melhor que falta (`express`) ou solta uma qualquer; as já ditas desta carta são repetidas para o parceiro.
+      const given = `${cardMemory}|dadas`;
+      const fresh = Math.max(1, Math.round(sk.express * 2));
+      const order: string[] = [];
+      for (let k = 0; k < fresh; k++) {
+        const left = untried(given, dicas);
+        if (!left.length) break;
+        const pick = chance(sk.express) ? left[0] : pickOne(left)!;
+        rememberTry(given, pick);
+        order.push(pick);
+      }
+      // As já ditas vêm antes e a novidade por último; sem novidade, reorganiza o que já disse em vez de repetir igual.
+      const before = dicas.filter((d) => untried(given, [d]).length === 0 && !order.includes(d));
+      const turn = order.length ? 0 : speeches % Math.max(1, before.length);
+      const spoken = [...before.slice(turn), ...before.slice(0, turn), ...order];
+      const again = order.length ? '' : ['Pensa de novo: ', 'Não é essa. ', 'Quase lá: ', 'Vou repetir: ', 'Presta atenção: '][speeches % 5];
+      const next = say(prev, bot, 'Dica: ' + again + (spoken.length ? spoken : dicas.slice(0, 1)).join(' · '));
+      rememberTry(`${cardMemory}|falas`, String(next.botSay!.at));
+      return next;
     }
   };
 };

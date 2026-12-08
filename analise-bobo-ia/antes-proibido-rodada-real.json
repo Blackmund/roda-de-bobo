@@ -1,0 +1,138 @@
+[
+ {
+  "jogo": "proibido",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 1380,
+  "aceitas": 1380,
+  "término": 96,
+  "média": 3.125,
+  "mín": 1,
+  "mediana": 3,
+  "máx": 5,
+  "esperaMédia": 3207,
+  "esperaMáx": 4398,
+  "extra": {
+   "falasRepetidas": 2.729
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1080,
+  "aceitas": 1080,
+  "término": 96,
+  "média": 4.5,
+  "mín": 3,
+  "mediana": 5,
+  "máx": 5,
+  "esperaMédia": 2302,
+  "esperaMáx": 3300,
+  "extra": {
+   "falasRepetidas": 0.635
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1066,
+  "aceitas": 1066,
+  "término": 96,
+  "média": 4.542,
+  "mín": 4,
+  "mediana": 5,
+  "máx": 5,
+  "esperaMédia": 1552,
+  "esperaMáx": 2400,
+  "extra": {
+   "falasRepetidas": 0.552
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1929,
+  "aceitas": 1929,
+  "término": 96,
+  "média": 1.969,
+  "mín": 0,
+  "mediana": 2,
+  "máx": 5,
+  "esperaMédia": 2004,
+  "esperaMáx": 2700,
+  "extra": {
+   "falasRepetidas": 4.135
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 661,
+  "aceitas": 661,
+  "término": 96,
+  "média": 30.76,
+  "mín": 0,
+  "mediana": 28,
+  "máx": 100,
+  "esperaMédia": 3508,
+  "esperaMáx": 4392,
+  "extra": {
+   "falasRepetidas": 0.104
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 622,
+  "aceitas": 622,
+  "término": 96,
+  "média": 50.313,
+  "mín": 0,
+  "mediana": 54,
+  "máx": 100,
+  "esperaMédia": 2609,
+  "esperaMáx": 3293,
+  "extra": {
+   "falasRepetidas": 0.01
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 585,
+  "aceitas": 585,
+  "término": 96,
+  "média": 60.74,
+  "mín": 11,
+  "mediana": 63,
+  "máx": 100,
+  "esperaMédia": 1846,
+  "esperaMáx": 2400,
+  "extra": {
+   "falasRepetidas": 0.01
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 674,
+  "aceitas": 674,
+  "término": 96,
+  "média": 24.063,
+  "mín": 0,
+  "mediana": 23,
+  "máx": 72,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ }
+]

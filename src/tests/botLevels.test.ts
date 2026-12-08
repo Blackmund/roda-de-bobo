@@ -7,7 +7,7 @@ import { runBotBench, type BenchRow } from './botBench';
  * sementes fixas pelo mesmo banco de `scripts/botBench.ts` (o bot medido contra uma IA Média de referência; nos
  * jogos de dupla, a dupla inteira do nível).
  */
-const GAMES = ['na-sua-faixa', 'limite', 'duvido', 'quem-sou-eu', 'onde-estou', 'mega-resenha', 'mimica', 'como-eu-pinto', 'estadios', 'adedanha'];
+const GAMES = ['na-sua-faixa', 'limite', 'duvido', 'quem-sou-eu', 'onde-estou', 'mega-resenha', 'mimica', 'como-eu-pinto', 'estadios', 'adedanha', 'proibido', 'tem-ou-nao-tem'];
 let rows: BenchRow[] = [];
 const row = (game: string, policy: string) => rows.find((r) => r.jogo === game && r.perfil === policy)!;
 
@@ -48,4 +48,15 @@ test('Adedanha: a folha sai em até ~4 s, mais rápida quanto maior o nível', (
   const [f, m, d] = ['facil', 'medio', 'dificil'].map((p) => row('adedanha', p));
   for (const r of [f, m, d]) assert.ok((r.esperaMáx ?? 0) <= 4200, `${r.perfil}: ${r.esperaMáx} ms`);
   assert.ok(f.esperaMédia! > m.esperaMédia! && m.esperaMédia! > d.esperaMédia!);
+});
+
+test('Proibido: na rodada de 60 s o Médio fica longe do Difícil e todos batem o acaso', () => {
+  const [f, m, d, r] = ['facil', 'medio', 'dificil', 'aleatorio'].map((p) => row('proibido', p));
+  assert.ok(r.média < f.média, `acaso ${r.média} < Fácil ${f.média}`);
+  assert.ok(d.média - m.média >= 0.5, `Médio ${m.média} perto do Difícil ${d.média}`);
+  for (const x of [f, m, d]) assert.ok(x.extra.falasRepetidas <= 0.5, `${x.perfil}: ${x.extra.falasRepetidas} falas repetidas`);
+});
+
+test('Tem ou Não Tem: o time não repete um chute errado na mesma pergunta', () => {
+  for (const p of ['facil', 'medio', 'dificil']) assert.equal(row('tem-ou-nao-tem', p).extra.falasRepetidas, 0, p);
 });

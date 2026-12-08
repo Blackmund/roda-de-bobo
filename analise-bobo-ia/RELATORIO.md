@@ -11,7 +11,8 @@ Branch `Blackmund/bobo-a4-ia`, a partir de `origin/main` em `4006184`. Mexi em `
 - **Estádios:** Fácil 1,41, Médio 2,57 e Difícil 3,57. Antes eram 1,97, 2,57 e 2,85. No simulador antigo, o Médio (2,71) ganhava do Difícil (2,56); agora fica 1,58 < 2,71 < 3,56.
 - **Adedanha:** a folha sai em até 4,2 s (antes até 15,3 s no Fácil com 5 categorias). O STOP passou a esperar 28 s no Difícil e 40 s no Médio, e o Fácil não pede STOP. Assim, uma folha rápida não encerra a rodada de quem ainda está escrevendo.
 - **Driver:** a jogada só conta como feita quando a sala muda. Se não mudar, ou se o adaptador falhar, o driver avisa com `console.warn` (jogo e fase) e tenta de novo depois de 0,8 s, 1,6 s, 3,2 s e 6,4 s, desistindo na 5ª tentativa. Se a sala andou e a jogada perdeu o sentido, ele desiste sem avisar.
-- **Repetição:** Mímica, Mega Resenha e Quem Sou Eu não repetem mais o mesmo palpite errado na rodada. Antes eram até 0,8 falas repetidas por rodada na Mímica.
+- **Proibido:** medido na rodada real (60 s, as 5 cartas de um baralho, com o tempo de cada fala e palpite descontado do relógio). Antes, o Médio (4,50) e o Difícil (4,54) ficavam juntos. Agora são Fácil 2,56, Médio 3,80 e Difícil 4,99 cartas, contra 1,81 do acaso. O orador repetia a mesma dica quando a carta voltava: eram 2,73 falas repetidas por rodada no Fácil, agora 0,16.
+- **Repetição:** Mímica, Mega Resenha, Quem Sou Eu, Proibido e Tem ou Não Tem não repetem mais o mesmo palpite errado na rodada. Antes eram até 0,8 falas repetidas por rodada na Mímica.
 
 ## O que mudou, jogo a jogo
 
@@ -26,6 +27,8 @@ Branch `Blackmund/bobo-a4-ia`, a partir de `origin/main` em `4006184`. Mexi em `
 | Limite | `spread` de 0,10 para 0,06 no Médio, de 0,03 para 0,015 no Difícil e de 0,005 para 0,004 no Impossível. A chance de arriscar acima do valor (`limiteOvershoot`) é de 20%, 6% e 1,2%. Antes era 17,5%, 8,4% e 2,5%. | `src/ai/bots.ts`, `src/ai/adapters.ts` |
 | Estádios | Mantive o `acc`, que vale para todos os jogos, e criei a curva de reconhecimento por nível: `geoFloor` (chance na 1ª imagem) de 3%, 8% e 16%, e `geoCurve` (expoente) de 2,6, 2 e 1,4. O Difícil reconhece antes. | `src/ai/bots.ts`, `src/ai/adapters2.ts` |
 | Adedanha | A folha sai em `min(4,2 s, 0,9 × pensar + 120 ms × categorias)`: 2,9–4,2 s no Fácil, 2,3–3,6 s no Médio e 1,8–2,8 s no Difícil. O STOP virou uma jogada separada que só vale com a folha completa e depois de `adedanhaStopAfter`. | `src/ai/adapters.ts`, `src/ai/bots.ts` |
+| Proibido | Mesmo modelo da Mega Resenha, com `express` e `read` do `BOT_SKILL`. **Orador:** as dicas vão da melhor para a mais vaga (a descrição da carta, a categoria, o número de letras e a inicial). A cada fala entram 1 dica nova (Fácil e Médio) ou 2 (Difícil). Com chance `express` (45/70/95%), a nova é a melhor que falta, e nas outras vezes é qualquer uma. As já ditas são repetidas antes da novidade. Ele fala quando a carta chega ou volta e depois de um chute errado, sempre acrescentando uma dica. Sem dica nova, reorganiza o que já disse com outra abertura ("Pensa de novo:"). **Quem adivinha:** usa só o texto falado. O Difícil cruza todas as dicas, e o Fácil e o Médio se prendem à última que ouviram. A escolha entre os candidatos usa `pickByReading`. Um palpite errado não volta na mesma rodada, nem em outra carta. Antes, o número de dicas vinha do `acc` geral, e cada volta da carta repetia a mesma frase. | `src/ai/adapters.ts` |
+| Tem ou Não Tem | O time guarda os chutes errados de cada pergunta e não oferece o mesmo de novo, nem vindo do banco nem do Gemini. | `src/ai/adapters.ts` |
 | Driver | A lógica saiu do hook para `createBotDriver`, que pode ser testado sem React. O hook ficou só como invólucro. | `src/ai/botDriverCore.ts` (novo), `src/ai/useBotDriver.ts` |
 | Memória curta | Guarda os palpites que a IA já fez na rodada, até 300 chaves. | `src/ai/botMemory.ts` (novo) |
 
@@ -34,6 +37,8 @@ Branch `Blackmund/bobo-a4-ia`, a partir de `origin/main` em `4006184`. Mexi em `
 ## Medição
 
 `npx tsx scripts/botBench.ts 96 saida.json` roda 96 amostras por jogo e por perfil, com sementes fixas (`101 + i × 7919`), relógio virtual e rede desligada. O "antes" é o mesmo banco rodando sobre o código de `4006184` (numa worktree temporária). Os arquivos estão nesta pasta: `antes.json` / `antes.md`, `depois.json` / `depois.md`, e o simulador antigo em `antes-simulador-antigo.json` e `depois-simulador-antigo.json` (24 amostras, `BOT_REPORT=1`).
+
+O Proibido passou a ser medido na rodada real: 60 s de relógio, as 5 cartas de um baralho curado e o tempo de cada fala e palpite descontado. O acaso gasta ~5,5 s por vez e acerta 1 carta em 6. O "antes" dessa linha é o adaptador de `55769c9` rodando no mesmo banco novo e com as mesmas sementes (`antes-proibido-rodada-real.json`). O `antes.json` original mede só uma carta (0,69 / 0,96 / 0,97 / 0,18).
 
 Os pontos são por amostra: nos jogos de disputa contam só os do bot medido contra a IA Média de referência, e nos de dupla, os da dupla. "Aleatório" é o bot medido (ou a dupla) jogando ao acaso contra a mesma referência. Em Na Sua Faixa, o valor é a média de pontos por barra em 5 rodadas seguidas, com a referência como líder.
 
@@ -48,7 +53,7 @@ Os pontos são por amostra: nos jogos de disputa contam só os do bot medido con
 | adedanha | 25,36 | 36,72 | 42,60 | 7,76 | 100% | 3693→**1629** / 3512→**1471** / 2133→**1350** | 15329→**4200** / 14245→**3520** / 6857→**2721** |
 | nota | 0,38 | 0,68 | 0,86 | 0,10 | 100% | 3979 / 3083 / 2336 | 5897 / 4797 / 3898 |
 | duvido | 0,34 → 0,35 | 0,53 → 0,45 | 0,89 → 0,85 | 0,18 → 0,21 | 100% | 3333 / 2055 / 1294 | 4384 / 3288 / 2390 |
-| proibido | 0,69 | 0,96 | 0,97 | 0,18 | 100% | 3199 / 2300 / 1550 | 4394 / 3295 / 2396 |
+| proibido (cartas em 60 s) | 3,13 → **2,56** | 4,50 → **3,80** | 4,54 → **4,99** | 1,97 → 1,81 | 100% | 3184 / 2283 / 1543 | 4400 / 3299 / 2399 |
 | estadios | 1,97 → **1,41** | 2,57 | 2,85 → **3,57** | 0,07 | 100% | 6008 / 5101 / 4344 | 6900 / 5800 / 4896 |
 | pontinhos | 1,18 | 1,53 | 2,93 | 0,30 | 100% | 4086 / 3180 / 2454 | 4958 / 3868 / 2975 |
 | mega-resenha | 4,24 → 4,19 | 5,41 → **5,19** | 5,94 → 5,96 | 1,26 | 100% | 3749 / 2696 / 1724 | 6894 / 5790 / 4851 |
@@ -60,7 +65,7 @@ Os pontos são por amostra: nos jogos de disputa contam só os do bot medido con
 | como-eu-pinto | 3,54 → **2,55** | 5,10 → 4,94 | 5,87 → 5,85 | 1,19 → 1,11 | 100% | 2713 / 1969 / 1336 | 3996 / 2900 / 1999 |
 | na-sua-faixa | 0,39 → **0,50** | 0,93 → 0,92 | 0,99 → **1,18** | 0,46 → 0,53 | 100% | 3539→4386 / 2597 / 1851 | 4400→5298 / 3297 / 2399 |
 
-Sem seta, o número não mudou. Em Duvido, o Médio contra a referência Média deveria dar ~0,5: o 0,45 é ruído da posição na mesa. Em Na Sua Faixa, o "antes" já ficava acima do acaso com histórico porque o líder antigo repetia a linha do mesmo tema ±110. O "aleatório" mudou porque o líder de referência passou a responder com personalidade.
+Sem seta, o número não mudou. Em Duvido, o Médio contra a referência Média deveria dar ~0,5: o 0,45 é ruído da posição na mesa. Em Na Sua Faixa, o "antes" já ficava acima do acaso com histórico porque o líder antigo repetia a linha do mesmo tema ±110. O "aleatório" mudou porque o líder de referência passou a responder com personalidade. No Proibido, o acaso passou de 1,97 para 1,81 só porque o orador consome o sorteio de outro jeito: o acaso continua acertando 1 carta em 6.
 
 ### Medidas extras (depois; antes entre parênteses quando mudou)
 
@@ -73,9 +78,11 @@ Sem seta, o número não mudou. Em Duvido, o Médio contra a referência Média 
 | quem-sou-eu | palpite repetido | 0 (0,12) | 0 | 0 | — |
 | mega-resenha | falas repetidas | 0 (0,39) | 0 (0,21) | 0 (0,02) | — |
 | mimica | falas repetidas | 0 (0,52) | 0 (0,75) | 0 (0,83) | — |
+| proibido | falas repetidas | **0,16** (2,73) | **0,13** (0,64) | **0** (0,55) | 0,08 (4,14) |
+| tem-ou-nao-tem | falas repetidas | **0** (0,10) | **0** (0,01) | **0** (0,01) | 0 |
 | na-sua-faixa | barras que pontuam | 36,7% | 45,8% | 39,2% | 17,7% |
 
-Em Na Sua Faixa, o Médio acerta mais barras que o Difícil, mas faz menos pontos. O Difícil arrisca a barra curta, de 3 pontos.
+Em Na Sua Faixa, o Médio acerta mais barras que o Difícil, mas faz menos pontos. O Difícil arrisca a barra curta, de 3 pontos. As falas repetidas que sobram no Proibido são a mesma dica genérica ("Começa com a letra C") em cartas diferentes, o que uma pessoa também diria.
 
 ### Simulador antigo (24 amostras, dois bots do mesmo nível): antes → depois
 
@@ -93,7 +100,7 @@ Duvido e Quem Sou Eu continuam iguais nesse simulador por construção: dois bot
 ## Testes e verificação
 
 - `npm run lint` (tsc do app e dos testes): ok.
-- `npm test`: 399 testes, 0 falhas. Os testes novos são `src/tests/botLevels.test.ts` (14 testes: a ordem Fácil < Médio < Difícil nos 10 jogos ajustados, Na Sua Faixa com Difícil ≥ 1,8× o acaso e Médio entre os dois, precisão e estouro do Limite, perguntas e chutes do Quem Sou Eu, folha da Adedanha ≤ 4,2 s) e `src/tests/botDriver.test.ts` (5 testes: só marca quando muda, funciona com updater atrasado, nova tentativa com espera crescente e aviso com jogo e fase, erro do adaptador avisado uma vez, desistência silenciosa quando a jogada perde o sentido).
+- `npm test`: 403 testes, 0 falhas. Os testes novos são `src/tests/botLevels.test.ts` (18 testes: a ordem Fácil < Médio < Difícil nos 12 jogos ajustados, o Proibido com o Médio a pelo menos 0,5 carta do Difícil, todos acima do acaso e no máximo 0,5 fala repetida por rodada, o Tem ou Não Tem sem chute repetido, Na Sua Faixa com Difícil ≥ 1,8× o acaso e Médio entre os dois, precisão e estouro do Limite, perguntas e chutes do Quem Sou Eu, folha da Adedanha ≤ 4,2 s) e `src/tests/botDriver.test.ts` (5 testes: só marca quando muda, funciona com updater atrasado, nova tentativa com espera crescente e aviso com jogo e fase, erro do adaptador avisado uma vez, desistência silenciosa quando a jogada perde o sentido).
 - `npm run build`: ok (só o aviso de chunk acima de 700 kB, que já existia).
 
 ### No navegador
@@ -119,8 +126,7 @@ A Adedanha ainda levou 514 s, quase o mesmo da análise (519 s). Agora as folhas
 
 - **Com Terra (Arquiteto):** os bots repetem "Nenhuma peça cabe agora: passo e pego uma Área Verde." de 27 a 41 vezes por janela. É o loop de passes do `bpPass` (Bug 2 da análise), uma correção de engine que cabe ao worker de regras. A IA não muda isso.
 - **Perguntas e Verdades:** a medida (fichas que sobram depois de um leilão) quase não separa os níveis: 17,42, 17,47 e 18,07. Fichas são recurso, e não vitória. Medir a força real precisaria de um diretor que jogue a partida inteira, que está com o worker de regras.
-- **Proibido:** o Médio (0,96) e o Difícil (0,97) ficam no teto com uma carta só. Não mexi.
-- **Tem ou Não Tem:** sobra uma fala repetida ocasional (0,01 a 0,1 por rodada), quando o palpite errado do banco coincide com um já dito.
+- **Proibido:** o banco de cartas é pequeno, e duas dicas estruturais juntas (letras e inicial) quase sempre apontam uma palavra só. Por isso, o Difícil, que cruza todas as dicas, chega a 5 de 5. A diferença entre os níveis está em cruzar ou não as dicas e no tempo de cada vez. Com Gemini, as dicas são mais ricas e o teto tende a cair. Também não testei o Proibido no navegador nesta rodada: a medida é só a do banco.
 - **Estádios e Mega Resenha** têm as esperas mais longas: até 6,9 s no Fácil. É o tempo de "olhar a imagem" (+2,5 s) e de esperar entre dicas. Não encurtei porque o Fácil deve hesitar.
 - **Quem Sou Eu:** um chute errado não gasta pergunta (regra da engine), então até o Fácil acaba descobrindo (99%). Ele precisa de mais perguntas e erra mais chutes.
 - **Na Sua Faixa com líder humano:** a leitura da carta assume que a pessoa tende ao meio e evita os extremos. Contra um líder que marca ao acaso, a conta (não medida) dá ao Difícil o mesmo que o acaso: ~0,42 por barra, sem ficar abaixo. O ganho grande vem de aprender o jeito do líder ao longo da partida.

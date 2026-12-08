@@ -89,7 +89,7 @@
   "esperaMédia": 3508,
   "esperaMáx": 4392,
   "extra": {
-   "falasRepetidas": 0.104
+   "falasRepetidas": 0
   }
  },
  {
@@ -106,7 +106,7 @@
   "esperaMédia": 2609,
   "esperaMáx": 3293,
   "extra": {
-   "falasRepetidas": 0.01
+   "falasRepetidas": 0
   }
  },
  {
@@ -123,7 +123,7 @@
   "esperaMédia": 1846,
   "esperaMáx": 2400,
   "extra": {
-   "falasRepetidas": 0.01
+   "falasRepetidas": 0
   }
  },
  {
@@ -487,49 +487,49 @@
   "jogo": "proibido",
   "perfil": "facil",
   "amostras": 96,
-  "ações": 192,
-  "aceitas": 192,
+  "ações": 1880,
+  "aceitas": 1880,
   "término": 96,
-  "média": 0.688,
+  "média": 2.563,
   "mín": 0,
-  "mediana": 1,
-  "máx": 1,
-  "esperaMédia": 3199,
-  "esperaMáx": 4394,
+  "mediana": 2,
+  "máx": 5,
+  "esperaMédia": 3184,
+  "esperaMáx": 4400,
   "extra": {
-   "falasRepetidas": 0
+   "falasRepetidas": 0.156
   }
  },
  {
   "jogo": "proibido",
   "perfil": "medio",
   "amostras": 96,
-  "ações": 192,
-  "aceitas": 192,
+  "ações": 2394,
+  "aceitas": 2394,
   "término": 96,
-  "média": 0.958,
-  "mín": 0,
-  "mediana": 1,
-  "máx": 1,
-  "esperaMédia": 2300,
-  "esperaMáx": 3295,
+  "média": 3.802,
+  "mín": 1,
+  "mediana": 4,
+  "máx": 5,
+  "esperaMédia": 2283,
+  "esperaMáx": 3299,
   "extra": {
-   "falasRepetidas": 0
+   "falasRepetidas": 0.125
   }
  },
  {
   "jogo": "proibido",
   "perfil": "dificil",
   "amostras": 96,
-  "ações": 192,
-  "aceitas": 192,
+  "ações": 1094,
+  "aceitas": 1094,
   "término": 96,
-  "média": 0.969,
-  "mín": 0,
-  "mediana": 1,
-  "máx": 1,
-  "esperaMédia": 1550,
-  "esperaMáx": 2396,
+  "média": 4.99,
+  "mín": 4,
+  "mediana": 5,
+  "máx": 5,
+  "esperaMédia": 1543,
+  "esperaMáx": 2399,
   "extra": {
    "falasRepetidas": 0
   }
@@ -538,17 +538,17 @@
   "jogo": "proibido",
   "perfil": "aleatorio",
   "amostras": 96,
-  "ações": 192,
-  "aceitas": 192,
+  "ações": 2102,
+  "aceitas": 2102,
   "término": 96,
-  "média": 0.177,
+  "média": 1.813,
   "mín": 0,
-  "mediana": 0,
-  "máx": 1,
-  "esperaMédia": 1965,
-  "esperaMáx": 2656,
+  "mediana": 2,
+  "máx": 4,
+  "esperaMédia": 1999,
+  "esperaMáx": 2700,
   "extra": {
-   "falasRepetidas": 0
+   "falasRepetidas": 0.083
   }
  },
  {

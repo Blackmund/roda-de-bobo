@@ -7,7 +7,7 @@
 | adedanha | 25,36 | 36,72 | 42,60 | 7,76 | 100% / 100% / 100% | 1629 / 1471 / 1350 | 4200 / 3520 / 2721 | ok |
 | nota | 0,38 | 0,68 | 0,86 | 0,10 | 100% / 100% / 100% | 3979 / 3083 / 2336 | 5897 / 4797 / 3898 | ok |
 | duvido | 0,35 | 0,45 | 0,85 | 0,21 | 100% / 100% / 100% | 3333 / 2055 / 1294 | 4384 / 3288 / 2390 | ok |
-| proibido | 0,69 | 0,96 | 0,97 | 0,18 | 100% / 100% / 100% | 3199 / 2300 / 1550 | 4394 / 3295 / 2396 | ok |
+| proibido | 2,56 | 3,80 | 4,99 | 1,81 | 100% / 100% / 100% | 3184 / 2283 / 1543 | 4400 / 3299 / 2399 | ok |
 | estadios | 1,41 | 2,57 | 3,57 | 0,07 | 100% / 100% / 100% | 6008 / 5101 / 4344 | 6900 / 5800 / 4896 | ok |
 | pontinhos | 1,18 | 1,53 | 2,93 | 0,30 | 100% / 100% / 100% | 4086 / 3180 / 2454 | 4958 / 3868 / 2975 | ok |
 | mega-resenha | 4,19 | 5,19 | 5,96 | 1,26 | 100% / 100% / 100% | 3749 / 2696 / 1724 | 6894 / 5790 / 4851 | ok |
@@ -24,13 +24,13 @@
 | limite | estouro | 0,229 | 0,031 | 0,021 | 0,469 |
 | limite | erroRelativo | 0,176 | 0,046 | 0,011 | 0,498 |
 | limite | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
-| tem-ou-nao-tem | falasRepetidas | 0,104 | 0,010 | 0,010 | 0,000 |
+| tem-ou-nao-tem | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
 | repetente | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
 | respostas-sem-perguntas | falasRepetidas | 0,000 | 0,010 | 0,000 | 0,000 |
 | adedanha | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
 | nota | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
 | duvido | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
-| proibido | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
+| proibido | falasRepetidas | 0,156 | 0,125 | 0,000 | 0,083 |
 | estadios | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
 | pontinhos | falasRepetidas | 0,031 | 0,021 | 0,000 | 0,000 |
 | mega-resenha | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
@@ -48,4 +48,3 @@
 | como-eu-pinto | falasRepetidas | 0,042 | 0,021 | 0,000 | 0,000 |
 | na-sua-faixa | barrasQuePontuam | 0,367 | 0,458 | 0,392 | 0,177 |
 | na-sua-faixa | falasRepetidas | 0,000 | 0,000 | 0,000 | 0,000 |
-72 linhas, 96 amostras, 66736 ms
