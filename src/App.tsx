@@ -50,8 +50,8 @@ const PlayingScreen = lazy(() => import('./app/PlayingScreen').then((m) => ({ de
 const ControllerView = lazy(() => import('./components/controller/ControllerView').then(m => ({ default: m.ControllerView })));
 
 // gerador de rodadas e bancos de perguntas num chunk separado (ver roundLoader.ts)
-let roundModule: Promise<typeof import('./app/roundLoader')> | null = null;
-const loadRoundModule = () => (roundModule ??= import('./app/roundLoader'));
+let roundModule: typeof import('./app/roundLoader') | undefined;
+const loadRoundModule = async () => (roundModule ??= await import('./app/roundLoader'));
 
 export default function App() {
   const parsedQuery = parseRoomQueryParams(window.location.search);
@@ -226,7 +226,7 @@ export default function App() {
     regenerateRoomCode,
     cloudStatus,
     forceSync
-  } = useGameRoom(roomIdParam, currentUserId, viewMode === 'host');
+  } = useGameRoom(roomIdParam, currentUserId, viewMode === 'host', isPadRoute);
 
   // UX-02: rede de segurança. Uma tela de jogo sem jogo ativo (estado salvo/sincronizado incompleto)
   // renderizaria em branco; nesse caso volta ao lobby, onde "Retomar partida" fica disponível.
@@ -553,7 +553,7 @@ export default function App() {
             <Wifi size={12} className="text-emerald-400" />
             <span>Conectado</span>
             <span className="text-[10px] text-emerald-400/80 border-l border-emerald-500/40 pl-1.5">
-              {presenceCount} ON
+              {presenceCount} on-line
             </span>
           </>
         ) : isReconnecting ? (

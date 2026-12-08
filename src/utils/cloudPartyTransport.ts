@@ -14,6 +14,7 @@ import { applyTimerTickToState, type TimerPatch, type TimerTickMessage } from '.
 import { GameRoom } from '../types/game';
 import { getMqttConfig, getAllBrokerEndpoints, getRoomMqttTopic } from '../config/mqttConfig';
 import { isRoomApiAvailable, postToApi } from './apiAvailability';
+import { roomWriteKey } from './roomWriteKey';
 
 export type TransportStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -77,6 +78,7 @@ export interface CloudPartyTransportOptions {
   roomCode: string;
   clientId: string;
   isHost: boolean;
+  isPad?: boolean;
   initialState?: GameRoom;
   onStatusChange?: (status: TransportStatus, details?: string) => void;
   onStateUpdate?: (state: GameRoom) => void;
@@ -104,6 +106,7 @@ export class CloudPartyTransport {
   private roomCode: string;
   private clientId: string;
   private isHost: boolean;
+  private isPad: boolean;
   private topic: string;
   private isDestroyed = false;
   private broadcastChannel: BroadcastChannel | null = null;
@@ -114,8 +117,6 @@ export class CloudPartyTransport {
   private status: TransportStatus = 'connecting';
   private lastKnownState: GameRoom | null = null;
   private lastTickSyncAt = 0;
-  /** lastUpdated da ultima sala completa publicada pela TV (base dos ticks) */
-  private lastFullTs = 0;
   private pendingMessages: CloudPartyMessage[] = [];
 
   private onStatusChange?: (status: TransportStatus, details?: string) => void;
@@ -128,6 +129,7 @@ export class CloudPartyTransport {
     this.roomCode = (options.roomCode || 'RODA').toUpperCase().trim();
     this.clientId = options.clientId;
     this.isHost = options.isHost;
+    this.isPad = options.isPad === true;
     this.lastKnownState = options.initialState || null;
     this.brokerList = getAllBrokerEndpoints();
     this.topic = getRoomMqttTopic(this.roomCode);
@@ -207,12 +209,15 @@ export class CloudPartyTransport {
               JSON.stringify({
                 type: 'UPDATE_STATE',
                 roomId: this.roomCode,
+                writeKey: roomWriteKey(),
                 state: this.lastKnownState
               })
             );
           } catch {
             // ignore
           }
+        } else {
+          this.sendClientPing();
         }
 
         // Flush any queued messages over WebSocket
@@ -224,7 +229,8 @@ export class CloudPartyTransport {
                   JSON.stringify({
                     type: 'DISPATCH_ACTION',
                     roomId: this.roomCode,
-                    action: pending
+                    action: pending,
+                    ...(pending.type === 'PLAYER_JOIN_REQUEST' ? { writeKey: roomWriteKey() } : {})
                   })
                 );
               }
@@ -247,6 +253,8 @@ export class CloudPartyTransport {
             });
           } else if (parsed.type === 'TIMER_TICK' && Array.isArray(parsed.patch)) {
             this.handleIncomingMessage({ ...parsed, roomCode: this.roomCode });
+          } else if (parsed.type === 'REQUEST_HOST_STATE' && this.isHost) {
+            this.forceSync();
           } else if (parsed.type === 'ACTION' && parsed.action) {
             this.handleIncomingMessage(parsed.action);
           }
@@ -420,7 +428,7 @@ export class CloudPartyTransport {
     switch (msg.type) {
       case 'CLIENT_PING':
       case 'HELLO_HOST': {
-        if (this.isHost && this.lastKnownState) {
+        if (this.isHost) {
           // Notify Host of client ping
           if (this.onClientPing) {
             this.onClientPing({
@@ -429,14 +437,7 @@ export class CloudPartyTransport {
               avatar: msg.avatar
             });
           }
-          // Respond with state pong immediately
-          this.sendDirectMessage({
-            type: 'HOST_PONG',
-            hostId: this.clientId,
-            roomCode: this.roomCode,
-            state: this.lastKnownState,
-            timestamp: Date.now()
-          });
+          if (msg.type === 'HELLO_HOST') this.forceSync();
         }
         break;
       }
@@ -457,7 +458,9 @@ export class CloudPartyTransport {
       case 'HOST_PONG':
       case 'ROOM_STATE_UPDATE': {
         if (msg.state && typeof msg.state === 'object') {
-          this.lastKnownState = msg.state as GameRoom;
+          if (!this.lastKnownState || (msg.state.lastUpdated || 0) >= (this.lastKnownState.lastUpdated || 0)) {
+            this.lastKnownState = msg.state as GameRoom;
+          }
           if (this.onStateUpdate) {
             this.onStateUpdate(msg.state as GameRoom);
           }
@@ -512,9 +515,11 @@ export class CloudPartyTransport {
 
   private sendDirectMessage(msg: CloudPartyMessage) {
     const raw = JSON.stringify(msg);
+    const liveSocket = this.serverWs?.readyState === WebSocket.OPEN ? this.serverWs : null;
+    const localControllerUpdate = !!liveSocket && !this.isHost && msg.type === 'ROOM_STATE_UPDATE';
 
     // 1. Send via MQTT Cloud with retain: true for Host state snapshots
-    if (this.client && this.client.connected) {
+    if (!localControllerUpdate && this.client && this.client.connected) {
       try {
         const isRetained = Boolean(this.isHost && msg.type === 'ROOM_STATE_UPDATE');
         this.client.publish(this.topic, raw, { qos: 0, retain: isRetained });
@@ -529,7 +534,7 @@ export class CloudPartyTransport {
     }
 
     // 2. Send via Local BroadcastChannel
-    if (this.broadcastChannel) {
+    if (!localControllerUpdate && this.broadcastChannel) {
       try {
         this.broadcastChannel.postMessage(msg);
       } catch {
@@ -543,19 +548,24 @@ export class CloudPartyTransport {
         if (msg.type === 'ROOM_STATE_UPDATE') {
           this.serverWs.send(
             JSON.stringify({
-              type: 'UPDATE_STATE',
+              type: this.isHost ? 'UPDATE_STATE' : 'CONTROLLER_UPDATE',
               roomId: this.roomCode,
+              writeKey: roomWriteKey(),
+              ...(this.isHost ? {} : { clientId: this.clientId, isPad: this.isPad }),
               state: msg.state
             })
           );
         } else if (msg.type === 'TIMER_TICK') {
-          this.serverWs.send(JSON.stringify({ ...msg, roomId: this.roomCode }));
-        } else if (msg.type === 'PLAYER_JOIN_REQUEST' || msg.type === 'PLAYER_ACTION') {
+          if (this.isHost) this.serverWs.send(JSON.stringify({ ...msg, roomId: this.roomCode, writeKey: roomWriteKey() }));
+        } else if (msg.type === 'REQUEST_SYNC') {
+          this.serverWs.send(JSON.stringify({ type: 'REQUEST_STATE' }));
+        } else if (msg.type === 'CLIENT_PING' || msg.type === 'PLAYER_JOIN_REQUEST' || msg.type === 'PLAYER_ACTION') {
           this.serverWs.send(
             JSON.stringify({
               type: 'DISPATCH_ACTION',
               roomId: this.roomCode,
-              action: msg
+              action: msg,
+              ...(msg.type === 'PLAYER_JOIN_REQUEST' ? { writeKey: roomWriteKey() } : {})
             })
           );
         }
@@ -569,8 +579,8 @@ export class CloudPartyTransport {
    * TV: so um cronometro andou. Manda o patch (dezenas de bytes) em vez da sala inteira; sem POST,
    * porque o servidor aplica o mesmo patch na sala guardada.
    */
-  public publishTimerTick(state: GameRoom, patch: TimerPatch) {
-    if (!this.lastFullTs) {
+  public publishTimerTick(baseTs: number | undefined, state: GameRoom, patch: TimerPatch) {
+    if (!baseTs) {
       this.publishStateUpdate(state);
       return;
     }
@@ -578,7 +588,7 @@ export class CloudPartyTransport {
     this.sendDirectMessage({
       type: 'TIMER_TICK',
       roomCode: this.roomCode,
-      baseTs: this.lastFullTs,
+      baseTs,
       lastUpdated: state.lastUpdated || Date.now(),
       patch,
       timestamp: Date.now()
@@ -590,7 +600,6 @@ export class CloudPartyTransport {
    */
   public publishStateUpdate(state: GameRoom) {
     this.lastKnownState = state;
-    this.lastFullTs = state.lastUpdated || 0;
     this.sendDirectMessage({
       type: 'ROOM_STATE_UPDATE',
       roomCode: this.roomCode,
@@ -600,7 +609,9 @@ export class CloudPartyTransport {
     });
 
     // Also persist to server REST endpoint
-    postToApi(`/api/rooms/${this.roomCode}/state`, state);
+    if (this.isHost && this.serverWs?.readyState !== WebSocket.OPEN) {
+      postToApi(`/api/rooms/${this.roomCode}/state`, state, { 'X-Room-Write-Key': roomWriteKey() });
+    }
   }
 
   /**

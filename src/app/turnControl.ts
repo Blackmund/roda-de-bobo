@@ -109,7 +109,7 @@ export function skipTurn(room: GameRoom): GameRoom {
     }
     case 'perguntas-e-verdades': {
       const s = room.perguntasEVerdades!;
-      const table = Object.keys(s.tokens || {});
+      const table = ids.filter((id) => Object.hasOwn(s.tokens, id) && !room.players.find((p) => p.id === id)?.waitingNextRound);
       const next = nextPlayerId(table.length ? table : ids, pid);
       return {
         ...room,
@@ -121,10 +121,14 @@ export function skipTurn(room: GameRoom): GameRoom {
           targetOpponentId: table.find((id) => id !== next) ?? s.targetOpponentId,
           currentBids: {},
           bidSubmitted: {},
+          bettingPlayerIndex: 0,
           auctionWinnerId: null,
+          auctionWinningBid: 0,
           auctionRevealPending: false,
           auctionOutcomeType: null,
-          auctionTieMessage: null
+          auctionTieMessage: null,
+          timerSeconds: s.tokenTimerConfig,
+          timerActive: s.tokenTimerConfig > 0
         }
       };
     }
@@ -255,12 +259,19 @@ export function removePlayerFromGameState(room: GameRoom, pid: string, players: 
   }
   if (room.perguntasEVerdades) {
     const s = room.perguntasEVerdades;
-    if (s.activeTurnPlayerId === pid || s.targetOpponentId === pid) {
-      const rest = Object.keys(s.tokens || {}).filter((id) => id !== pid);
+    if (Object.hasOwn(s.tokens, pid)) {
+      const rest = players.filter((p) => !p.waitingNextRound && Object.hasOwn(s.tokens, p.id)).map((p) => p.id);
+      const turn = s.activeTurnPlayerId === pid ? rest[0] ?? null : s.activeTurnPlayerId;
+      const target = s.targetOpponentId;
+      const submitted = without(s.bidSubmitted, pid);
+      const nextBidder = rest.findIndex((id) => !submitted[id]);
       next.perguntasEVerdades = {
         ...s,
-        activeTurnPlayerId: s.activeTurnPlayerId === pid ? rest[0] ?? null : s.activeTurnPlayerId,
-        targetOpponentId: s.targetOpponentId === pid ? rest.find((id) => id !== s.activeTurnPlayerId) ?? null : s.targetOpponentId
+        currentBids: without(s.currentBids, pid),
+        bidSubmitted: submitted,
+        bettingPlayerIndex: nextBidder < 0 ? Math.max(0, rest.length - 1) : nextBidder,
+        activeTurnPlayerId: turn,
+        targetOpponentId: target && target !== turn && rest.includes(target) ? target : rest.find((id) => id !== turn) ?? null
       };
     }
   }

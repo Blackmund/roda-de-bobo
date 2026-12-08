@@ -14,7 +14,7 @@ export type TimerPatch = Array<[string[], number]>;
 export interface TimerTickMessage {
   type: 'TIMER_TICK';
   roomCode: string;
-  /** lastUpdated da ultima sala completa publicada: o patch so vale sobre ela (ou sobre um tick posterior) */
+  /** lastUpdated exato do estado ao qual este patch se aplica. */
   baseTs: number;
   lastUpdated: number;
   patch: TimerPatch;
@@ -57,6 +57,30 @@ export function timerOnlyPatch(prev: GameRoom | null | undefined, next: GameRoom
   return patch.length > 0 ? patch : null;
 }
 
+/**
+ * A sala mudou de verdade? Ignora so os carimbos do nivel de cima (lastUpdated, serverUpdatedAt).
+ * Atualizacoes que devolvem um objeto novo com o mesmo conteudo nao precisam ser publicadas.
+ */
+export function sameRoomContent(prev: GameRoom | null | undefined, next: GameRoom | null | undefined): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  const eq = (a: unknown, b: unknown, depth: number): boolean => {
+    if (a === b) return true;
+    if (depth > 40 || !isObj(a) || !isObj(b)) return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a).filter((k) => a[k] !== undefined);
+    const kb = Object.keys(b).filter((k) => b[k] !== undefined);
+    if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
+    if (depth > 0 && ka.length !== kb.length) return false;
+    for (const k of new Set([...ka, ...kb])) {
+      if (depth === 0 && STAMP_KEYS.has(k)) continue;
+      if (!eq(a[k], b[k], depth + 1)) return false;
+    }
+    return true;
+  };
+  return eq(prev, next, 0);
+}
+
 /** Aplica o patch copiando so o caminho tocado. Caminho que nao existe mais invalida o patch (null). */
 export function applyTimerPatch<T>(state: T, patch: TimerPatch): T | null {
   let out: unknown = state;
@@ -81,15 +105,15 @@ export function applyTimerPatch<T>(state: T, patch: TimerPatch): T | null {
   return out as T;
 }
 
-/** Celular: aplica o tick se ele vem depois do estado conhecido e se esse estado ja inclui a base do tick. */
+/** Aplica o tick somente sobre o estado usado para calcular o patch. */
 export function applyTimerTickToState(current: GameRoom | null | undefined, msg: Pick<TimerTickMessage, 'baseTs' | 'lastUpdated' | 'patch'>):
   | { kind: 'applied'; state: GameRoom }
   | { kind: 'stale' }
   | { kind: 'needs-sync' } {
-  if (!current) return { kind: 'needs-sync' };
+  if (!current || !Number.isFinite(msg.baseTs) || !Number.isFinite(msg.lastUpdated)) return { kind: 'needs-sync' };
   const known = current.lastUpdated || 0;
   if (msg.lastUpdated <= known) return { kind: 'stale' };
-  if (known < msg.baseTs) return { kind: 'needs-sync' };
+  if (known !== msg.baseTs) return { kind: 'needs-sync' };
   const patched = applyTimerPatch(current, msg.patch);
   if (!patched) return { kind: 'needs-sync' };
   return { kind: 'applied', state: { ...patched, lastUpdated: msg.lastUpdated } };

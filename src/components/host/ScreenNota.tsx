@@ -154,6 +154,7 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
 
   // Step 3 -> Step 4: Trigger Pião do Baú Reveal
   const handleGoToStep4Reveal = () => {
+    if (notaSecretOf(nota) === undefined) return;
     sounds.playPowerup();
     onUpdateNotaState((prev) => ({
       // so agora a nota entra no estado publico
@@ -446,7 +447,8 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
                 <span key={idea}>{idea.replace('💡 ', '')}</span>
               ))}
             </div>
-            <button type="button" data-testid="nota-go-step-4-reveal-btn" className="rdb-btn rdb-setup-start" onClick={handleGoToStep4Reveal}>
+            {notaSecretOf(nota) === undefined && <p role="status">Abra a sala no navegador em que a nota foi sorteada.</p>}
+            <button type="button" data-testid="nota-go-step-4-reveal-btn" className="rdb-btn rdb-setup-start" disabled={notaSecretOf(nota) === undefined} onClick={handleGoToStep4Reveal}>
               <Dices /> Revelar a nota
             </button>
           </div>

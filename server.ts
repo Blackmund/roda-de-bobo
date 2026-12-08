@@ -24,7 +24,7 @@ import {
   isValidRoomCodeFormat,
   stableStringify
 } from './src/server/serverGuards.ts';
-import { DEFAULT_GAME_CUSTOM_CONFIG } from './src/types/game.ts';
+import { DEFAULT_GAME_CUSTOM_CONFIG, type GameId, type GameRoom } from './src/types/game.ts';
 import {
   AI_HEALTH_TTL_MS,
   aiStatusPayload,
@@ -325,6 +325,60 @@ interface RoomStateStore {
 }
 
 const rooms: RoomStateStore = {};
+const roomHostKeys = new Map<string, string>();
+const roomControllerKeys = new Map<string, Map<string, string>>();
+
+function validWriteKey(key: unknown): key is string {
+  return typeof key === 'string' && /^[a-f0-9]{48}$/.test(key);
+}
+
+function canPublishRoom(roomId: string, key: unknown): key is string {
+  const hostKey = roomHostKeys.get(roomId);
+  return validWriteKey(key) && (!hostKey || hostKey === key);
+}
+
+function bindControllerKey(roomId: string, clientId: string, key: string) {
+  const controllers = roomControllerKeys.get(roomId) ?? new Map<string, string>();
+  controllers.set(clientId, key);
+  roomControllerKeys.set(roomId, controllers);
+}
+
+const controllerGameFields: Partial<Record<GameId, keyof GameRoom>> = {
+  limite: 'limite', duvido: 'duvido', proibido: 'proibido', 'tem-ou-nao-tem': 'temOuNaoTem',
+  'perguntas-e-verdades': 'perguntasEVerdades', mimica: 'mimica', 'quem-sou-eu': 'quemSouEu',
+  'onde-estou': 'quemSouEu', 'mega-resenha': 'megaResenha', repetente: 'repetente',
+  'respostas-sem-perguntas': 'respostasSemPerguntas', estadios: 'geoguess', pontinhos: 'pontinhos',
+  'com-terra': 'comTerra', 'na-sua-faixa': 'naSuaFaixa', adedanha: 'adedanha', 'como-eu-pinto': 'comoEuPinto'
+};
+
+function controllerUpdate(roomId: string, current: GameRoom, incoming: GameRoom, clientId: unknown, key: unknown, isPad: boolean) {
+  const actor = typeof clientId === 'string' && validWriteKey(key) && roomControllerKeys.get(roomId)?.get(clientId) === key
+    ? current.players?.find((player) => player.deviceClientId === clientId || player.id === clientId)
+    : undefined;
+  if (actor && actor.isVip) return { ...incoming, hostId: current.hostId };
+
+  const field = current.activeGame && controllerGameFields[current.activeGame];
+  const playing = current.screen === 'playing' && incoming.screen === 'playing' &&
+    current.roundNumber === incoming.roundNumber && current.activeGame === incoming.activeGame;
+  if (!actor && !(isPad && playing && field === 'comoEuPinto')) return null;
+
+  const next = { ...current };
+  if (playing && field && !actor?.waitingNextRound && incoming[field] && current[field]) {
+    Object.assign(next, { [field]: incoming[field] });
+  }
+  if (actor && Array.isArray(incoming.players)) {
+    const proposed = incoming.players.find((player) => player.id === actor.id);
+    if (proposed) {
+      next.players = current.players.map((player) => player.id === actor.id ? {
+        ...player,
+        avatar: typeof proposed.avatar === 'string' ? proposed.avatar : player.avatar,
+        ...(current.screen !== 'playing' && ['A', 'B', 'C', 'D'].includes(proposed.team) ? { team: proposed.team } : {}),
+        ...(playing && field === 'limite' ? { powerCards: proposed.powerCards, powerCardUsed: proposed.powerCardUsed } : {})
+      } : player);
+    }
+  }
+  return next;
+}
 // WebSocket connections per room
 const roomClients = new Map<string, Set<WebSocket>>();
 // SSE connections per room (for environments without WS upgrade)
@@ -341,6 +395,8 @@ setInterval(() => {
     const lastActivity = Number(rooms[id]?.lastUpdated) || 0;
     if (!hasClients && now - lastActivity > ROOM_IDLE_TTL_MS) {
       delete rooms[id];
+      roomHostKeys.delete(id);
+      roomControllerKeys.delete(id);
     }
   }
 }, ROOM_SWEEP_INTERVAL_MS).unref();
@@ -508,16 +564,23 @@ wss.on('connection', (ws, req) => {
     }
     try {
       const data = JSON.parse(message.toString());
-      if (data.type === 'UPDATE_STATE' && data.roomId && data.state && typeof data.state === 'object') {
-        const targetRoomId = String(data.roomId).toUpperCase();
+      if (data.roomId && String(data.roomId).toUpperCase() !== roomId) return;
+      if ((data.type === 'UPDATE_STATE' || data.type === 'CONTROLLER_UPDATE') && data.state && typeof data.state === 'object' && !Array.isArray(data.state)) {
+        const targetRoomId = roomId;
         const existingRoom = rooms[targetRoomId];
+        const hostWrite = data.type === 'UPDATE_STATE';
+        const incoming = hostWrite
+          ? (canPublishRoom(roomId, data.writeKey) ? data.state : null)
+          : (existingRoom ? controllerUpdate(roomId, existingRoom, data.state, data.clientId, data.writeKey, data.isPad === true) : null);
+        if (!incoming) return;
         const check = checkIncomingState(data.state?.lastUpdated, existingRoom?.lastUpdated);
         if (!check.ok && check.reason === 'future') {
           ws.send(JSON.stringify({ type: 'STATE_REJECTED', reason: 'future_timestamp', serverTime: Date.now() }));
         }
         if (check.ok) {
           // Preserve existing players if an uninitialized client sends 0 players
-          const mergedState = { ...data.state, serverUpdatedAt: Date.now() };
+          if (hostWrite) roomHostKeys.set(roomId, data.writeKey);
+          const mergedState = { ...incoming, roomId, lastUpdated: data.state.lastUpdated, serverUpdatedAt: Date.now() };
           if (
             existingRoom &&
             Array.isArray(existingRoom.players) &&
@@ -531,6 +594,7 @@ wss.on('connection', (ws, req) => {
           broadcastToRoom(targetRoomId, { type: 'ROOM_SYNC', state: mergedState }, ws);
         }
       } else if (data.type === 'TIMER_TICK' && data.roomId && Array.isArray(data.patch) && data.patch.length <= 20) {
+        if (!roomHostKeys.has(roomId) || !canPublishRoom(roomId, data.writeKey)) return;
         // so um cronometro andou: aplica o patch na sala guardada e repassa (poucos bytes em vez da sala inteira)
         const targetRoomId = String(data.roomId).toUpperCase();
         const existingRoom = rooms[targetRoomId];
@@ -546,22 +610,31 @@ wss.on('connection', (ws, req) => {
               { type: 'TIMER_TICK', roomId: targetRoomId, baseTs: data.baseTs, lastUpdated, patch: data.patch },
               ws
             );
+          } else if (res.kind === 'needs-sync') {
+            ws.send(JSON.stringify({ type: 'REQUEST_HOST_STATE' }));
           }
         }
+      } else if (data.type === 'REQUEST_STATE' && rooms[roomId]) {
+        ws.send(JSON.stringify({ type: 'ROOM_SYNC', state: rooms[roomId] }));
       } else if (data.type === 'DISPATCH_ACTION' && data.roomId) {
         const targetRoomId = String(data.roomId).toUpperCase();
         const action = data.action;
         if (action?.type === 'PLAYER_JOIN_REQUEST' && cleanPlayerName(String(action.playerName || ''))) {
+          const registeredKey = roomControllerKeys.get(roomId)?.get(action.clientId);
+          if (registeredKey && registeredKey !== data.writeKey) return;
           const baseRoom = ensureServerRoom(targetRoomId);
-          const { nextRoom } = claimOrRegisterPlayerInRoom(baseRoom, {
+          const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
             clientId: action.clientId || `cli_${Date.now()}`,
             playerName: cleanPlayerName(String(action.playerName)),
             avatar: action.avatar,
             color: action.color,
-            role: action.role || 'player',
+            role: 'player',
             roomCode: targetRoomId,
             fixedPlayerId: action.fixedPlayerId
           });
+          if (claimedPlayer && typeof action.clientId === 'string' && validWriteKey(data.writeKey)) {
+            bindControllerKey(roomId, action.clientId, data.writeKey);
+          }
           nextRoom.lastUpdated = Math.max(Date.now(), (baseRoom.lastUpdated || 0) + 1);
           rooms[targetRoomId] = nextRoom;
           broadcastToRoom(targetRoomId, { type: 'ROOM_SYNC', state: nextRoom });
@@ -698,13 +771,19 @@ app.post('/api/rooms/:roomId/state', (req, res) => {
     return;
   }
   const existingRoom = rooms[roomId];
+  const key = req.get('X-Room-Write-Key');
+  if (!canPublishRoom(roomId, key)) {
+    res.status(403).json({ success: false, error: 'room_write_forbidden' });
+    return;
+  }
   const check = checkIncomingState(req.body?.lastUpdated, existingRoom?.lastUpdated);
   if (!check.ok && check.reason === 'future') {
     res.status(409).json({ success: false, error: 'future_timestamp', serverTime: Date.now(), state: rooms[roomId] || null });
     return;
   }
   if (check.ok) {
-    const mergedState = { ...req.body, serverUpdatedAt: Date.now() };
+    roomHostKeys.set(roomId, key);
+    const mergedState = { ...req.body, roomId, serverUpdatedAt: Date.now() };
     if (
       existingRoom &&
       Array.isArray(existingRoom.players) &&
@@ -723,7 +802,13 @@ app.post('/api/rooms/:roomId/state', (req, res) => {
 // Atomic endpoint for mobile controllers joining a room over LAN or Cloud Server
 app.post('/api/rooms/:roomId/join', (req, res) => {
   const roomId = req.params.roomId.toUpperCase();
-  const { clientId, playerName, avatar, color, role, fixedPlayerId } = req.body || {};
+  const { clientId, playerName, avatar, color, fixedPlayerId } = req.body || {};
+  const key = req.get('X-Room-Write-Key');
+  const registeredKey = roomControllerKeys.get(roomId)?.get(clientId);
+  if (registeredKey && registeredKey !== key) {
+    res.status(403).json({ success: false, error: 'room_write_forbidden' });
+    return;
+  }
   const cleanName = typeof playerName === 'string' ? cleanPlayerName(playerName) : '';
   if (!cleanName) {
     res.status(400).json({ success: false, error: 'Nome do jogador é obrigatório' });
@@ -735,10 +820,11 @@ app.post('/api/rooms/:roomId/join', (req, res) => {
     playerName: cleanName,
     avatar: avatar ? String(avatar) : undefined,
     color: color ? String(color) : undefined,
-    role: role === 'master' ? 'master' : 'player',
+    role: 'player',
     roomCode: roomId,
     fixedPlayerId: fixedPlayerId ? String(fixedPlayerId) : undefined
   });
+  if (claimedPlayer && typeof clientId === 'string' && validWriteKey(key)) bindControllerKey(roomId, clientId, key);
   nextRoom.lastUpdated = Math.max(Date.now(), (baseRoom.lastUpdated || 0) + 1);
   rooms[roomId] = nextRoom;
   broadcastToRoom(roomId, { type: 'ROOM_SYNC', state: nextRoom });

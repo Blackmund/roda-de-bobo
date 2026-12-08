@@ -50,8 +50,9 @@ import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailabi
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
 import { mergeConcurrentSubmissions } from './concurrentSubmissions';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
-import { timerOnlyPatch } from './timerTick';
+import { timerOnlyPatch, sameRoomContent } from './timerTick';
 import { limitRoomGrowth } from './limitRoomGrowth';
+import { roomWriteKey } from './roomWriteKey';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -129,7 +130,7 @@ export function createDefaultRoom(roomId: string, hostId: string): GameRoom {
   };
 }
 
-export function useGameRoom(roomId: string, currentUserId: string, isHost: boolean = false) {
+export function useGameRoom(roomId: string, currentUserId: string, isHost: boolean = false, isPad = false) {
   const [resumableRoom, setResumableRoom] = useState<GameRoom | null>(() => {
     if (!isHost) return null;
     const saved = loadRoomStateFromStorage(roomId);
@@ -250,11 +251,14 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   }, [isHost]);
 
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
-  const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom) => {
+  const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom, opts?: { force?: boolean }) => {
     setRoom((prev) => {
       // limitRoomGrowth: historico, assinaturas e perguntas do PV nao crescem sem fim
       const updated = limitRoomGrowth(publicFaixaRoom(stateUpdater(prev)));
       if (updated === prev) return prev;
+      // objeto novo com o mesmo conteudo: nada a publicar (era a maioria das publicacoes completas numa partida).
+      // Reenvios pedidos de proposito (rebroadcastRef) passam com force.
+      if (!opts?.force && sameRoomContent(prev, updated)) return prev;
       const nextTs = Math.max(Date.now(), (prev?.lastUpdated || 0) + 1, lastLocalUpdateRef.current + 1);
       updated.lastUpdated = nextTs;
       lastLocalUpdateRef.current = nextTs;
@@ -265,9 +269,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       // So um cronometro andou: patch pequeno para os celulares, sem republicar a sala inteira
       // (antes eram ~50 KB por segundo em MQTT, WS, POST e localStorage durante cada timer).
-      const tick = timerOnlyPatch(prev, updated);
+      const tick = isHost ? timerOnlyPatch(prev, updated) : null;
       if (tick && cloudTransportRef.current) {
-        cloudTransportRef.current.publishTimerTick(updated, tick);
+        cloudTransportRef.current.publishTimerTick(prev.lastUpdated, updated, tick);
         if (Date.now() - lastTickStoreRef.current > 5000) {
           lastTickStoreRef.current = Date.now();
           saveRoomStateToStorage(updated);
@@ -288,8 +292,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       // Nuvem: MQTT, BroadcastChannel do transporte, WebSocket do servidor e POST (publishStateUpdate)
       if (cloudTransportRef.current) {
         cloudTransportRef.current.publishStateUpdate(updated);
-      } else {
-        postToApi(`/api/rooms/${updated.roomId}/state`, updated);
+      } else if (isHost) {
+        postToApi(`/api/rooms/${updated.roomId}/state`, updated, { 'X-Room-Write-Key': roomWriteKey() });
       }
 
       // Send to BroadcastChannel for instant multi-tab sync
@@ -308,9 +312,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       return updated;
     });
-  }, []);
+  }, [isHost]);
 
-  rebroadcastRef.current = broadcastState;
+  rebroadcastRef.current = (updater) => broadcastState(updater, { force: true });
 
   const activeRoomCode = (room?.roomId || roomId || 'RODA').toUpperCase();
 
@@ -475,6 +479,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       clientId: currentUserId,
       isHost,
       initialState: isHost ? roomRef.current : undefined,
+      isPad,
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
         setCloudStatus(status);
@@ -544,7 +549,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
     // If Host is initializing or switching room codes, immediately publish state to local REST server
     if (isHost && roomRef.current) {
-      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...roomRef.current, roomId: activeRoomCode });
+      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...roomRef.current, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
     }
 
     // If Mobile Controller switched room codes while joining, immediately dispatch the pending join request
@@ -786,7 +791,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         esRef.current = null;
       }
     };
-  }, [activeRoomCode, roomId, currentUserId, isHost, applyRemoteState, connectRealtime, broadcastState]);
+  }, [activeRoomCode, roomId, currentUserId, isHost, isPad, applyRemoteState, connectRealtime, broadcastState]);
 
   const reconnectRoom = useCallback(() => {
     reconnectAttemptRef.current = 0;
@@ -935,7 +940,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         // Atomic REST Join on local/Node server
         fetch(`/api/rooms/${effectiveRoomCode}/join`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Room-Write-Key': roomWriteKey() },
           body: JSON.stringify({
             clientId: effectiveClientId,
             playerName: claimedPlayer.name,

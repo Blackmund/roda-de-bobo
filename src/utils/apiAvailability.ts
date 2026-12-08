@@ -63,7 +63,7 @@ export function looksLikeApiHealth(res: { ok?: boolean; status?: number; headers
  * Sem isso, cada mudanca de estado no site estatico geraria um POST /api/rooms/... com 404.
  * O corpo e serializado na hora, antes de esperar a sondagem.
  */
-export function postToApi(path: string, body: unknown): void {
+export function postToApi(path: string, body: unknown, headers: Record<string, string> = {}): void {
   // (usa isRoomApiAvailable: so envia estado de sala quando o servidor mantem salas)
   let payload: string;
   try {
@@ -73,7 +73,7 @@ export function postToApi(path: string, body: unknown): void {
   }
   void isRoomApiAvailable().then((available) => {
     if (!available || typeof fetch === 'undefined') return;
-    fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }).catch(() => {
+    fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: payload }).catch(() => {
       // offline: ignora
     });
   });

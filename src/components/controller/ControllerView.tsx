@@ -566,7 +566,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
           }));
         }}
         onSyncState={() => {
-          onUpdateRoom((prev) => ({ ...prev }));
+          onForceSync?.();
         }}
         onLeaveOrSwitchPlayer={() => {
           clearLastPartySession();
@@ -598,7 +598,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         room={room}
         player={player}
         isMasterOrLeader={isMasterOrLeader}
-        onSyncState={() => onUpdateRoom((prev) => ({ ...prev }))}
+        onSyncState={() => onForceSync?.()}
         onLeaveOrSwitchPlayer={() => {
           clearLastPartySession();
           setForceJoinScreen(true);
@@ -649,7 +649,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         isLeader={isLeader}
         activeTimerSeconds={activeTimer.secondsRemaining}
         isInfiniteTimer={activeTimer.isInfinite}
-        onSyncState={() => onUpdateRoom((prev) => ({ ...prev }))}
+        onSyncState={() => onForceSync?.()}
         onLeaveRoom={() => {
           clearLastPartySession();
           setForceJoinScreen(true);

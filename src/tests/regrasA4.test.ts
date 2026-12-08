@@ -16,7 +16,7 @@ import {
   markStalePlayersOffline,
   MAX_PLAYER_NAME_LENGTH
 } from '../utils/partyNetworkEngine.ts';
-import { canControlTurn, currentTurnPlayerId, removePlayerFromGameState, skipTurn } from '../app/turnControl.ts';
+import { canControlTurn, currentTurnPlayerId, removeFromRound, removePlayerFromGameState, skipTurn } from '../app/turnControl.ts';
 import { normalizeRoomState } from '../utils/normalizeRoomState.ts';
 import { matchRoundsFor } from '../app/buildStartedRoundUpdater.ts';
 import type { GameRoom, Player, TeamId } from '../types/game.ts';
@@ -211,6 +211,30 @@ test('TV: "Pular a vez" passa a vez nos jogos de turno e "Tirar da rodada" limpa
   assert.equal(currentTurnPlayerId(skipTurn(room)), 'c');
   const removed = removePlayerFromGameState(room, 'b');
   assert.notEqual(removed.pontinhos!.turnPlayerId, 'b');
+});
+
+test('PV: pular uma vez reinicia o leilão e tirar o jogador escolhe um alvo diferente', () => {
+  const room = {
+    screen: 'playing',
+    activeGame: 'perguntas-e-verdades',
+    players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd', waitingNextRound: true }],
+    perguntasEVerdades: {
+      phase: 'PLAYER_ACTION', activeTurnPlayerId: 'a', targetOpponentId: 'b',
+      auctionRound: 1, bettingPlayerIndex: 2, tokenTimerConfig: 30,
+      auctionWinnerId: 'a', auctionWinningBid: 3,
+      tokens: { a: 7, b: 10, c: 10 },
+      currentBids: { a: 3, b: 2, c: 0 }, bidSubmitted: { a: true, b: true, c: true }
+    }
+  } as unknown as GameRoom;
+  const skipped = skipTurn(room).perguntasEVerdades!;
+  assert.equal(skipped.phase, 'TOKEN_AUCTION');
+  assert.equal(skipped.bettingPlayerIndex, 0);
+  assert.equal(skipped.timerSeconds, 30);
+  assert.deepEqual(skipped.bidSubmitted, {});
+  const removed = removeFromRound(room, 'a');
+  assert.equal(removed.perguntasEVerdades?.activeTurnPlayerId, 'b');
+  assert.equal(removed.perguntasEVerdades?.targetOpponentId, 'c');
+  assert.equal(removed.players[0].waitingNextRound, true);
 });
 
 // ---------------------------------------------------------------- normalizacao e F5

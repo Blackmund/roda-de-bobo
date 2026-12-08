@@ -187,7 +187,7 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
   const [truthFailedThisTurn, setTruthFailedThisTurn] = useState(false);
 
   const maxPlayers = Math.min(6, Math.max(2, room.customConfig?.pvMaxPlayers || 6));
-  const activePlayers = room.players.slice(0, maxPlayers);
+  const activePlayers = room.players.slice(0, maxPlayers).filter((p) => !p.waitingNextRound);
 
   const setupPlayerIndex = pv?.setupPlayerIndex ?? 0;
   const currentSetupPlayer = activePlayers[setupPlayerIndex] || activePlayers[0];
@@ -249,9 +249,8 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
   const activeTurnPlayer =
     activePlayers.find((p) => p.id === pv.activeTurnPlayerId) || activePlayers[0];
   const targetOpponent =
-    activePlayers.find((p) => p.id === pv.targetOpponentId) ||
-    activePlayers.find((p) => p.id !== activeTurnPlayer?.id) ||
-    activePlayers[0];
+    activePlayers.find((p) => p.id === pv.targetOpponentId && p.id !== activeTurnPlayer?.id) ||
+    activePlayers.find((p) => p.id !== activeTurnPlayer?.id);
 
   const toggleTokenVisibility = (playerId: string) => {
     sounds.playTick();
@@ -1048,5 +1047,8 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
   // ===========================================================================
   // FASE C & D: ESCOLHA DE AÇÃO, SPOTLIGHT DA PERGUNTA & DECLARAR A VERDADE
   // ===========================================================================
+  if (!targetOpponent) {
+    return <div className="rdb-pv-center">A mesa precisa de pelo menos dois jogadores.</div>;
+  }
   return <PVPlayingView tvWrapperClass={tvWrapperClass} pv={pv} handleStartNextMatchRound={handleStartNextMatchRound} totalMatchRounds={totalMatchRounds} matchRoundNumber={matchRoundNumber} activeTurnPlayer={activeTurnPlayer} formatTimer={formatTimer} onUpdatePVState={onUpdatePVState} renderPlayerRosterStrip={renderPlayerRosterStrip} room={room} setActionMode={setActionMode} actionMode={actionMode} targetOpponent={targetOpponent} activeQuestionObj={activeQuestionObj} formattedActiveQuestion={formattedActiveQuestion} handleTogglePosForQ1={handleTogglePosForQ1} handleSelectValueQ7={handleSelectValueQ7} handleSelectSuitQ8={handleSelectSuitQ8} handleRecordQuestionInLog={handleRecordQuestionInLog} lastAnsweredBanner={lastAnsweredBanner} truthFailedThisTurn={truthFailedThisTurn} handleAdvanceNextRoundWithRecharge={handleAdvanceNextRoundWithRecharge} handleSelectQuestion={handleSelectQuestion} handleRevealAllForPlayer={handleRevealAllForPlayer} handleToggleSingleCardReveal={handleToggleSingleCardReveal} truthFilledCount={truthFilledCount} handleClearTruthSlotsForTarget={handleClearTruthSlotsForTarget} currentTargetTruthSlots={currentTargetTruthSlots} truthSelectedSlotIdx={truthSelectedSlotIdx} truthDraggedCard={truthDraggedCard} handlePlaceCardInTruthSlot={handlePlaceCardInTruthSlot} setTruthDraggedCard={setTruthDraggedCard} setTruthSelectedSlotIdx={setTruthSelectedSlotIdx} handleRemoveCardFromTruthSlot={handleRemoveCardFromTruthSlot} cardsInCurrentTruthSlots={cardsInCurrentTruthSlots} handleConfirmTruthAttempt={handleConfirmTruthAttempt} setIsHistoryOpen={setIsHistoryOpen} isHistoryOpen={isHistoryOpen} setIsBenchOpen={setIsBenchOpen} isBenchOpen={isBenchOpen} setShowManualWinnerModal={setShowManualWinnerModal} setDeductionNotes={setDeductionNotes} deductionNotes={deductionNotes} showManualWinnerModal={showManualWinnerModal} activePlayers={activePlayers} handleAwardRoundWinToPlayer={handleAwardRoundWinToPlayer} />;
 };

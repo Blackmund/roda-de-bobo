@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyTimerPatch, applyTimerTickToState, timerOnlyPatch } from '../utils/timerTick.ts';
+import { applyTimerPatch, applyTimerTickToState, sameRoomContent, timerOnlyPatch } from '../utils/timerTick.ts';
 import type { GameRoom } from '../types/game.ts';
 
 const base = {
@@ -37,7 +37,8 @@ test('applyTimerTickToState: aplica sobre a base, ignora atrasado e pede sync qu
   assert.deepEqual((s1 as any).mimica.words, ['x', 'y']);
   assert.equal((base as any).mimica.timerSeconds, 60, 'nao muta o estado de origem');
   // o seguinte encadeia sobre o tick anterior
-  assert.equal(applyTimerTickToState(s1, { baseTs: 1000, lastUpdated: 1002, patch: [[['mimica', 'timerSeconds'], 58]] }).kind, 'applied');
+  assert.equal(applyTimerTickToState(s1, { baseTs: 1001, lastUpdated: 1002, patch: [[['mimica', 'timerSeconds'], 58]] }).kind, 'applied');
+  assert.equal(applyTimerTickToState(s1, { baseTs: 1000, lastUpdated: 1002, patch: [[['mimica', 'timerSeconds'], 58]] }).kind, 'needs-sync');
   // atrasado
   assert.equal(applyTimerTickToState(s1, { baseTs: 1000, lastUpdated: 1001, patch: [[['mimica', 'timerSeconds'], 59]] }).kind, 'stale');
   // o celular perdeu a sala completa mais nova
@@ -67,4 +68,13 @@ test('limitRoomGrowth: historico, assinaturas e perguntas do PV param de crescer
   assert.equal(out.perguntasEVerdades.questionHistory.length, MAX_PV_QUESTION_HISTORY);
   assert.equal(out.perguntasEVerdades.questionHistory[0].id, 'q199', 'a mais nova fica primeiro');
   assert.equal(limitRoomGrowth(base), base, 'sala pequena: mesma referencia (nada a publicar a mais)');
+});
+
+test('sameRoomContent: so carimbo novo nao conta como mudanca; qualquer campo conta', () => {
+  assert.ok(sameRoomContent(base, { ...base, lastUpdated: 5000 } as GameRoom));
+  assert.ok(sameRoomContent(base, { ...base, mimica: { ...(base as any).mimica } } as GameRoom), 'copia rasa igual');
+  assert.ok(sameRoomContent(base, { ...base, extra: undefined } as unknown as GameRoom), 'campo undefined e o mesmo que ausente');
+  assert.equal(sameRoomContent(base, tickOf(base, 59, 1001)), false, 'cronometro mudou');
+  assert.equal(sameRoomContent(base, { ...base, players: [{ id: 'a', name: 'Ana', score: 1 }] } as unknown as GameRoom), false);
+  assert.equal(sameRoomContent(base, { ...base, players: [] } as unknown as GameRoom), false);
 });

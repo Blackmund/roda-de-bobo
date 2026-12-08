@@ -2,7 +2,7 @@ import type { NotaGameState } from '../types/game';
 
 /**
  * Nota secreta do Jogo da Nota, no mesmo padrao de Na Sua Faixa (naSuaFaixaSecret.ts): o numero sorteado fica
- * so no aparelho que sorteou (a TV), na memoria e no sessionStorage da aba, e nao vai no estado da sala (que vai
+ * so no aparelho que sorteou (a TV), na memoria e no localStorage, e nao vai no estado da sala (que vai
  * para todos os celulares e para os brokers MQTT publicos). Ele entra no estado publico so na revelacao.
  */
 const key = 'rdb-nota-private-score';
@@ -17,9 +17,9 @@ export function newNotaSecretId(): string {
 export function storeNotaSecret(roundId: string, score: number): void {
   memory = { roundId, score };
   try {
-    if (typeof window !== 'undefined') window.sessionStorage?.setItem(key, JSON.stringify(memory));
+    if (typeof window !== 'undefined') window.localStorage?.setItem(key, JSON.stringify(memory));
   } catch {
-    // sem sessionStorage, fica na memoria da aba
+    // sem localStorage, fica na memoria da aba
   }
 }
 
@@ -27,11 +27,14 @@ function readStored(roundId: string | undefined): number | undefined {
   if (!roundId) return undefined;
   if (memory?.roundId === roundId) return memory.score;
   try {
-    const raw = typeof window !== 'undefined' ? window.sessionStorage?.getItem(key) : null;
-    const s: Secret | undefined = raw ? JSON.parse(raw) : undefined;
-    if (s?.roundId === roundId && typeof s.score === 'number') {
-      memory = s;
-      return s.score;
+    if (typeof window === 'undefined') return undefined;
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      const raw = storage?.getItem(key);
+      const secret: Secret | undefined = raw ? JSON.parse(raw) : undefined;
+      if (secret?.roundId === roundId && typeof secret.score === 'number') {
+        storeNotaSecret(roundId, secret.score);
+        return secret.score;
+      }
     }
   } catch {
     // ignora
