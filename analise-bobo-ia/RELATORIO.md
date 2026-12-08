@@ -58,7 +58,6 @@ Os pontos são por amostra: nos jogos de disputa contam só os do bot medido con
 | pontinhos | 1,18 | 1,53 | 2,93 | 0,30 | 100% | 4086 / 3180 / 2454 | 4958 / 3868 / 2975 |
 | mega-resenha | 4,24 → 4,19 | 5,41 → **5,19** | 5,94 → 5,96 | 1,26 | 100% | 3749 / 2696 / 1724 | 6894 / 5790 / 4851 |
 | com-terra | 43,20 | 45,53 | 48,37 | 18,22 | 100% | 3598 / 2667 / 1858 | 4800 / 3699 / 2800 |
-| perguntas-e-verdades | 17,42 | 17,47 | 18,07 | 8,84 | 100% | 3587 / 2869 / 2047 | 5009 / 4342 / 3406 |
 | mimica | 2,79 → **2,49** | 4,17 → 4,02 | 5,01 → **5,30** | 1,26 | 100% | 2829 / 1917 / 1148 | 3798 / 2698 / 1799 |
 | quem-sou-eu | 1,27 → 1,24 | 1,48 → 1,50 | 1,67 → **1,82** | 0,98 | 100% | 4081 / 3179 / 2421 | 4996 / 3897 / 3000 |
 | onde-estou | 1,27 → 1,24 | 1,48 → 1,50 | 1,67 → **1,82** | 1,16 → 1,23 | 100% | 4081 / 3179 / 2421 | 4996 / 3897 / 3000 |
@@ -122,10 +121,50 @@ Servidor de produção local (`npm run build` + `NODE_ENV=production tsx server.
 
 A Adedanha ainda levou 514 s, quase o mesmo da análise (519 s). Agora as folhas das IAs saem em até 4,2 s, então o tempo da rodada vem do cronômetro, do giro da letra e da votação categoria a categoria, e não mais dos bots. Numa única partida o acaso pesa. Em Estádios, a Média ganhou da Difícil por 22 a 18, uma diferença dentro do desvio de 10 rodadas (~6 pontos). No banco de 96 amostras, a ordem é clara. No Duvido, o primeiro teste travou porque o clicador automático não apertava "+1 ITEM VÁLIDO" / "DESISTIU", que são botões do diretor humano, e não por causa de um bot. Com esses botões, a partida terminou. Nos jogos de dupla, a TV também aperta "ACERTOU" nas vezes humanas, então o placar não mede só os bots.
 
+## Perguntas e Verdades
+
+A IA monta hipóteses para as oito posições usando as cartas abertas do alvo e o histórico público. Como cada jogador monta a mão com seu próprio baralho, uma carta pode aparecer em duas mãos. A busca respeita a ordem crescente por naipe e compara as respostas oficiais de cada mão possível. O Fácil esquece parte das pistas e arrisca a declaração. O Médio retém mais pistas e testa alternativas com uma busca menor. O Difícil escolhe a pergunta que melhor divide as hipóteses amostradas e exige que a busca esgote as alternativas antes de declarar. O motor consulta a mão do alvo para responder à pergunta ou verificar a declaração, depois que o bot escolhe a ação.
+
+O bot inicia o turno após a revelação do leilão e conclui a vez depois da sua pergunta ou de uma tentativa errada. Se não houver ação disponível, ele conclui a vez imediatamente. O adaptador segue o limite de lugares da mesa usado pela TV. A fala “Minhas 8 cartas estão prontas” vinha do adaptador anterior, que podia montar cartas para qualquer IA da sala. Na TV, a montagem termina quando todos os participantes registram as oito cartas, inclusive quando as mãos são registradas no celular ou pelos bots.
+
+O diretor rodou partidas digitais de uma rodada por série, com 24 sementes iguais em cada confronto (`101 + i × 7919`), alternando o assento testado. Ele abre e resolve o leilão. Os próprios jogadores perguntam, passam a vez e declaram a verdade. O aleatório joga uma pergunta e um lance sorteados e, em 4% de suas ações, arrisca uma sequência sorteada. Todas as partidas abaixo terminaram.
+
+| Adversário | Perfil medido | Vitórias | Turnos próprios até a primeira declaração | Turnos próprios até acertar, nas vitórias | Declarações erradas |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Média | Fácil | 3/24 | 14,00 | 14,00 | 0 |
+| Média | Médio | 12/24 | 9,67 | 9,67 | 0 |
+| Média | Difícil | 23/24 | 8,57 | 8,57 | 0 |
+| Média | Aleatório | 0/24 | 5,00 | — | 9 |
+| Aleatório | Fácil | 24/24 | 12,42 | 15,88 | 11 |
+| Aleatório | Médio | 24/24 | 9,38 | 9,38 | 0 |
+| Aleatório | Difícil | 24/24 | 8,42 | 8,42 | 0 |
+
+A média até a primeira declaração inclui somente partidas em que o perfil chegou a declarar. Contra a Média, a taxa de vitórias separa os três níveis. Contra o aleatório, a taxa de vitórias chega a 100% nos três níveis e a diferença aparece nos turnos até a declaração.
+
+Para reproduzir o banco no PowerShell, use as mesmas 24 sementes que o teste de níveis.
+
+```powershell
+$env:BOT_GAMES = 'perguntas-e-verdades'
+$env:PV_OPPONENT = 'medio'
+npx tsx scripts/botBench.ts 24
+$env:PV_OPPONENT = 'aleatorio'
+npx tsx scripts/botBench.ts 24
+```
+
+### Build de produção no navegador
+
+As duas partidas foram jogadas até a tela de vitória com a versão de produção servida pelo Express. O controle móvel usou um navegador emulado em sessão separada, conectado pelo código da sala.
+
+| Cenário | Resultado | Tempo até a tela de vitória | Leilões | Perguntas registradas | Maior turno concluído pela IA |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Só IAs | IA Difícil declarou a verdade contra a IA Média | 1 min 54 s | 8 | 7 | 8,01 s |
+| TV, um celular e IAs | IA Difícil declarou a verdade contra Duda | 2 min 02 s | 9 | 8 | 8,06 s |
+
+No segundo cenário, o celular registrou as oito cartas de Duda e enviou nove lances. A IA espectadora ficou sem mão, lance e fala nas duas partidas. O lint, o build e os 467 testes passaram. O build emitiu o aviso de tamanho de chunk já registrado acima.
+
 ## O que ficou de fora ou continua fraco
 
 - **Com Terra (Arquiteto):** os bots repetem "Nenhuma peça cabe agora: passo e pego uma Área Verde." de 27 a 41 vezes por janela. É o loop de passes do `bpPass` (Bug 2 da análise), uma correção de engine que cabe ao worker de regras. A IA não muda isso.
-- **Perguntas e Verdades:** a medida (fichas que sobram depois de um leilão) quase não separa os níveis: 17,42, 17,47 e 18,07. Fichas são recurso, e não vitória. Medir a força real precisaria de um diretor que jogue a partida inteira, que está com o worker de regras.
 - **Proibido:** o banco de cartas é pequeno, e duas dicas estruturais juntas (letras e inicial) quase sempre apontam uma palavra só. Por isso, o Difícil, que cruza todas as dicas, chega a 5 de 5. A diferença entre os níveis está em cruzar ou não as dicas e no tempo de cada vez. Com Gemini, as dicas são mais ricas e o teto tende a cair. Também não testei o Proibido no navegador nesta rodada: a medida é só a do banco.
 - **Estádios e Mega Resenha** têm as esperas mais longas: até 6,9 s no Fácil. É o tempo de "olhar a imagem" (+2,5 s) e de esperar entre dicas. Não encurtei porque o Fácil deve hesitar.
 - **Quem Sou Eu:** um chute errado não gasta pergunta (regra da engine), então até o Fácil acaba descobrindo (99%). Ele precisa de mais perguntas e erra mais chutes.

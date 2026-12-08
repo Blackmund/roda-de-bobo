@@ -60,13 +60,23 @@ export interface BotSkill {
   express: number;
   /** Adedanha: espera mínima (s) antes de pedir STOP com a folha completa; Infinity = não pede */
   adedanhaStopAfter: number;
+  /** Perguntas e Verdades: quantas buscas independentes a IA faz para montar hipóteses da mão do adversário */
+  pvSamples: number;
+  /** Perguntas e Verdades: chance de esquecer cada resposta já dada sobre o alvo */
+  pvForget: number;
+  /** Perguntas e Verdades: fôlego (nós) da busca que tenta achar outra mão antes de declarar; 0 = confia nas hipóteses */
+  pvProofNodes: number;
+  /** Perguntas e Verdades: chance de escolher a pergunta que mais corta possibilidades (senão uma qualquer das boas) */
+  pvAskBest: number;
+  /** Perguntas e Verdades: chance de arriscar a verdade com uma ou duas hipóteses na cabeça, antes de ter certeza */
+  pvRush: number;
 }
 
 export const BOT_SKILL: Record<BotLevel, BotSkill> = {
-  facil: { geoCurve: 2.6, geoFloor: 0.03, limiteOvershoot: 0.2, duvidoKnow: 0.5, duvidoMisjudge: 2.2, duvidoSlip: 0.12, duvidoBluff: 0.45, qseNeed: 9, qseRush: 0.3, read: 0.45, express: 0.45, adedanhaStopAfter: Infinity },
-  medio: { geoCurve: 2, geoFloor: 0.08, limiteOvershoot: 0.06, duvidoKnow: 0.72, duvidoMisjudge: 1, duvidoSlip: 0.05, duvidoBluff: 0.2, qseNeed: 5, qseRush: 0.12, read: 0.7, express: 0.7, adedanhaStopAfter: 40 },
-  dificil: { geoCurve: 1.4, geoFloor: 0.16, limiteOvershoot: 0.012, duvidoKnow: 0.92, duvidoMisjudge: 0.35, duvidoSlip: 0.012, duvidoBluff: 0.05, qseNeed: 3, qseRush: 0, read: 0.92, express: 0.95, adedanhaStopAfter: 28 },
-  impossivel: { geoCurve: 1, geoFloor: 0.3, limiteOvershoot: 0, duvidoKnow: 1, duvidoMisjudge: 0, duvidoSlip: 0, duvidoBluff: 0, qseNeed: 2, qseRush: 0, read: 0.99, express: 1, adedanhaStopAfter: 20 }
+  facil: { geoCurve: 2.6, geoFloor: 0.03, limiteOvershoot: 0.2, duvidoKnow: 0.5, duvidoMisjudge: 2.2, duvidoSlip: 0.12, duvidoBluff: 0.45, qseNeed: 9, qseRush: 0.3, read: 0.45, express: 0.45, adedanhaStopAfter: Infinity, pvSamples: 3, pvForget: 0.25, pvProofNodes: 0, pvAskBest: 0.15, pvRush: 0.2 },
+  medio: { geoCurve: 2, geoFloor: 0.08, limiteOvershoot: 0.06, duvidoKnow: 0.72, duvidoMisjudge: 1, duvidoSlip: 0.05, duvidoBluff: 0.2, qseNeed: 5, qseRush: 0.12, read: 0.7, express: 0.7, adedanhaStopAfter: 40, pvSamples: 6, pvForget: 0.04, pvProofNodes: 20_000, pvAskBest: 0.5, pvRush: 0 },
+  dificil: { geoCurve: 1.4, geoFloor: 0.16, limiteOvershoot: 0.012, duvidoKnow: 0.92, duvidoMisjudge: 0.35, duvidoSlip: 0.012, duvidoBluff: 0.05, qseNeed: 3, qseRush: 0, read: 0.92, express: 0.95, adedanhaStopAfter: 28, pvSamples: 10, pvForget: 0, pvProofNodes: 400_000, pvAskBest: 1, pvRush: 0 },
+  impossivel: { geoCurve: 1, geoFloor: 0.3, limiteOvershoot: 0, duvidoKnow: 1, duvidoMisjudge: 0, duvidoSlip: 0, duvidoBluff: 0, qseNeed: 2, qseRush: 0, read: 0.99, express: 1, adedanhaStopAfter: 20, pvSamples: 14, pvForget: 0, pvProofNodes: 800_000, pvAskBest: 1, pvRush: 0 }
 };
 
 export const botSkillOf = (p: Pick<Player, 'id'> | string): BotSkill => BOT_SKILL[botLevelOf(p)];
