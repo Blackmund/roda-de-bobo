@@ -78383,23 +78383,25 @@ function staticCompression(distDir) {
     const file = path2.resolve(root, "." + rel);
     if (!file.startsWith(root + path2.sep)) return next();
     const key = `${enc}:${file}`;
-    let body = cache2.get(key);
-    if (!body) {
-      let raw;
-      try {
-        raw = fs3.readFileSync(file);
-      } catch {
-        return next();
+    const immutable = rel.startsWith("/assets/");
+    let entry = cache2.get(key);
+    try {
+      const modified = immutable ? 0 : fs3.statSync(file).mtimeMs;
+      if (!entry || entry.modified !== modified) {
+        const raw = fs3.readFileSync(file);
+        if (raw.length < 1024) return next();
+        entry = { body: compressBuffer(raw, enc), modified };
+        cache2.set(key, entry);
       }
-      if (raw.length < 1024) return next();
-      body = compressBuffer(raw, enc);
-      cache2.set(key, body);
+    } catch {
+      return next();
     }
+    const { body } = entry;
     res.setHeader("Content-Type", type);
     res.setHeader("Content-Encoding", enc);
     res.setHeader("Vary", "Accept-Encoding");
     res.setHeader("Content-Length", String(body.length));
-    res.setHeader("Cache-Control", rel.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+    res.setHeader("Cache-Control", immutable ? "public, max-age=31536000, immutable" : "no-cache");
     if (req.method === "HEAD") return res.end();
     res.end(body);
   };

@@ -41,7 +41,7 @@ export function compressBuffer(buf: Buffer, enc: Encoding): Buffer {
 
 export function staticCompression(distDir: string) {
   const root = path.resolve(distDir);
-  const cache = new Map<string, Buffer>();
+  const cache = new Map<string, { body: Buffer; modified: number }>();
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (req.path.startsWith('/api')) return next();
@@ -57,24 +57,26 @@ export function staticCompression(distDir: string) {
     const file = path.resolve(root, '.' + rel);
     if (!file.startsWith(root + path.sep)) return next();
     const key = `${enc}:${file}`;
-    let body = cache.get(key);
-    if (!body) {
-      let raw: Buffer;
-      try {
-        raw = fs.readFileSync(file);
-      } catch {
-        return next();
+    const immutable = rel.startsWith('/assets/');
+    let entry = cache.get(key);
+    try {
+      const modified = immutable ? 0 : fs.statSync(file).mtimeMs;
+      if (!entry || entry.modified !== modified) {
+        const raw = fs.readFileSync(file);
+        if (raw.length < 1024) return next();
+        entry = { body: compressBuffer(raw, enc), modified };
+        cache.set(key, entry);
       }
-      if (raw.length < 1024) return next();
-      body = compressBuffer(raw, enc);
-      cache.set(key, body);
+    } catch {
+      return next();
     }
+    const { body } = entry;
     res.setHeader('Content-Type', type);
     res.setHeader('Content-Encoding', enc);
     res.setHeader('Vary', 'Accept-Encoding');
     res.setHeader('Content-Length', String(body.length));
     // arquivos de /assets tem hash no nome: podem ficar em cache para sempre; o index.html nao
-    res.setHeader('Cache-Control', rel.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
     if (req.method === 'HEAD') return res.end();
     res.end(body);
   };
