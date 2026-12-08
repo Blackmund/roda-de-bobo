@@ -384,7 +384,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'
               }`}
             >
-              <span>Controle Mestre (VIP Host)</span>
+              <span>Controle Mestre (VIP)</span>
             </button>
           </div>
         </div>
@@ -427,7 +427,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
             }}
             className="mt-1 py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400/60 text-cyan-300 text-xs font-mono-code font-bold uppercase tracking-wider transition-all cursor-pointer text-center"
           >
-            Abrir Modo TV / Host neste aparelho ➔
+            Abrir modo TV neste aparelho ➔
           </button>
         )}
       </div>

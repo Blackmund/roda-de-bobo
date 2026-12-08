@@ -380,6 +380,13 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
         ]
       : activeGame === 'perguntas-e-verdades'
       ? [
+          pickRow('pv-jogadores', 'Lugares na mesa', customConfig.pvMaxPlayers, [
+            [2, '2', { pvMaxPlayers: 2 }],
+            [3, '3', { pvMaxPlayers: 3 }],
+            [4, '4', { pvMaxPlayers: 4 }],
+            [5, '5', { pvMaxPlayers: 5 }],
+            [6, '6', { pvMaxPlayers: 6 }]
+          ]),
           pickRow('pv-baralho', 'Baralho', customConfig.pvDeckStyle || 'padrao', [
             ['padrao', 'Padrão', { pvDeckStyle: 'padrao' }],
             ['compacto', 'Compacto', { pvDeckStyle: 'compacto' }],

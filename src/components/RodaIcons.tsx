@@ -403,7 +403,7 @@ export const PerguntasEVerdadesArt: React.FC<{ className?: string }> = ({ classN
       <ellipse cx="80" cy="109" rx="26" ry="8" fill="#161104" stroke="#FBBF24" strokeWidth="3" />
       <ellipse cx="80" cy="102" rx="26" ry="8" fill="#FBBF24" stroke="#0C0D16" strokeWidth="2.5" />
       <text x="80" y="105" textAnchor="middle" fill="#0C0D16" fontFamily="Anton, sans-serif" fontSize="8.5" fontWeight="bold" letterSpacing="1">
-        10 TOKENS
+        10 FICHAS
       </text>
     </g>
 

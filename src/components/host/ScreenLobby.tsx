@@ -215,7 +215,7 @@ const GAMES: Array<{
   {
     id: 'perguntas-e-verdades',
     name: 'PERGUNTAS E VERDADES',
-    tagline: '8 CARTAS SECRETAS E LEILÃO DE TOKENS',
+    tagline: '8 CARTAS SECRETAS E LEILÃO DE FICHAS',
     badge: 'INDIVIDUAL',
     color: '#FF1E56',
     renderArt: (cls) => (

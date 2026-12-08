@@ -173,13 +173,13 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
             <div>
               <div className="text-[10px] font-mono-code text-amber-300 uppercase font-bold flex items-center gap-1">
                 <Lock size={11} />
-                <span>SEU SALDO SECRETO DE TOKENS</span>
+                <span>SEU SALDO SECRETO DE FICHAS</span>
               </div>
               <div
                 data-testid="controller-pv-token-balance"
                 className="font-anton text-3xl text-white tracking-wider"
               >
-                🪙 {myTokens} TOKENS
+                🪙 {myTokens} FICHAS
               </div>
             </div>
 
@@ -194,7 +194,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 </div>
               )}
               <div className="text-[9px] font-mono-code text-slate-400 mt-1">
-                +2 tokens no fim de cada rodada
+                +2 fichas no fim de cada rodada
               </div>
             </div>
           </div>
@@ -254,7 +254,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
             <div className="flex items-center justify-between">
               <span className="font-anton text-sm text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
                 <Coins size={15} />
-                <span>LEILÃO SECRETO DE TOKENS (RODADA #{pv.auctionRound})</span>
+                <span>LEILÃO SECRETO DE FICHAS (RODADA #{pv.auctionRound})</span>
               </span>
               {pv.bidSubmitted[player.id] && (
                 <span className="text-[10px] font-mono-code text-emerald-400 font-bold">
