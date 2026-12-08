@@ -72,7 +72,12 @@ export const NotaController: React.FC<NotaControllerProps> = ({
                 className="w-32 h-44 mx-auto border-2 border-purple-400 bg-purple-950 flex flex-col items-center justify-center cursor-pointer select-none shadow-md"
               >
                 {holdingSecret ? (
-                  <span className="font-anton text-7xl text-amber-300">{nota.secretScore}</span>
+                  // a nota secreta fica so na TV ate a revelacao (nao vai para os celulares)
+                  nota.secretScore === undefined ? (
+                    <span className="font-mono-code text-xs text-amber-200 p-2">A nota apareceu só na TV, no sorteio.</span>
+                  ) : (
+                    <span className="font-anton text-7xl text-amber-300">{nota.secretScore}</span>
+                  )
                 ) : (
                   <div className="space-y-2 p-2">
                     <span className="text-3xl">👁️</span>

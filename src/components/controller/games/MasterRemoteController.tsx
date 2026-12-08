@@ -434,7 +434,11 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                 className="p-6 border-2 border-amber-400 bg-amber-950/40 cursor-pointer select-none"
               >
                 {holdingSecret ? (
-                  <span className="font-anton text-6xl text-amber-300">{room.nota.secretScore}</span>
+                  room.nota.secretScore === undefined ? (
+                    <span className="font-mono-code text-xs text-amber-200">A nota fica só na TV até a revelação.</span>
+                  ) : (
+                    <span className="font-anton text-6xl text-amber-300">{room.nota.secretScore}</span>
+                  )
                 ) : (
                   <span className="font-mono-code text-xs text-amber-200 font-bold uppercase">
                     SEGURE AQUI PARA ESPIAR A NOTA SECRETA

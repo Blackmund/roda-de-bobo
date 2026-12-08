@@ -16,6 +16,12 @@ import { isRoomApiAvailable, postToApi } from './apiAvailability';
 
 export type TransportStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
+/** Espera antes de reabrir o WebSocket do servidor: 1 s, 2 s, 4 s ... ate 30 s (com um pouco de sorteio). */
+export function wsReconnectDelay(attempt: number, random = Math.random): number {
+  const base = Math.min(30_000, 1000 * 2 ** Math.max(0, attempt));
+  return Math.round(base * (0.8 + random() * 0.4));
+}
+
 export type CloudPartyMessage =
   | {
       type: 'CLIENT_PING' | 'HELLO_HOST';
@@ -100,6 +106,8 @@ export class CloudPartyTransport {
   private isDestroyed = false;
   private broadcastChannel: BroadcastChannel | null = null;
   private serverWs: WebSocket | null = null;
+  private wsReconnectAttempts = 0;
+  private wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingInterval: ReturnType<typeof setInterval> | null = null;
   private status: TransportStatus = 'connecting';
   private lastKnownState: GameRoom | null = null;
@@ -185,6 +193,7 @@ export class CloudPartyTransport {
           return;
         }
         this.serverWs = ws;
+        this.wsReconnectAttempts = 0;
         this.updateStatus('connected', `Conectado na sala (${this.roomCode})`);
 
         if (this.isHost && this.lastKnownState) {
@@ -244,11 +253,24 @@ export class CloudPartyTransport {
       };
 
       ws.onclose = () => {
-        this.serverWs = null;
+        if (this.serverWs === ws) this.serverWs = null;
+        this.scheduleServerWsReconnect();
       };
     } catch {
       // Local WS might not be reachable
+      this.scheduleServerWsReconnect();
     }
+  }
+
+  /** O WebSocket do servidor caiu (servidor reiniciou, Wi-Fi oscilou): tenta de novo com espera crescente. */
+  private scheduleServerWsReconnect() {
+    if (this.isDestroyed || this.wsReconnectTimer || typeof window === 'undefined') return;
+    const delay = wsReconnectDelay(this.wsReconnectAttempts);
+    this.wsReconnectAttempts += 1;
+    this.wsReconnectTimer = setTimeout(() => {
+      this.wsReconnectTimer = null;
+      if (!this.isDestroyed && !this.serverWs) this.openServerWebSocket();
+    }, delay);
   }
 
   private async connectMqtt() {
@@ -635,6 +657,10 @@ export class CloudPartyTransport {
         // ignore
       }
       this.broadcastChannel = null;
+    }
+    if (this.wsReconnectTimer) {
+      clearTimeout(this.wsReconnectTimer);
+      this.wsReconnectTimer = null;
     }
     if (this.serverWs) {
       try {

@@ -368,11 +368,11 @@ export const WindowWrapperView: React.FC<WindowWrapperViewProps> = ({
                     <span>
                       Placar:{' '}
                       <strong className="text-rose-400">
-                        {resumableRoom.teams.A.name} ({resumableScores.scoreA} PTS)
+                        {resumableRoom.teams?.A?.name || 'Equipe A'} ({resumableScores.scoreA} PTS)
                       </strong>{' '}
                       x{' '}
                       <strong className="text-cyan-300">
-                        {resumableRoom.teams.B.name} ({resumableScores.scoreB} PTS)
+                        {resumableRoom.teams?.B?.name || 'Equipe B'} ({resumableScores.scoreB} PTS)
                       </strong>
                     </span>
                   </div>
@@ -394,7 +394,7 @@ export const WindowWrapperView: React.FC<WindowWrapperViewProps> = ({
                   className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-black font-anton text-sm md:text-base uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw size={16} className="shrink-0" />
-                  <span>RESUME GAME // RETOMAR PARTIDA</span>
+                  <span>RETOMAR PARTIDA</span>
                 </button>
                 {onDismissResume && (
                   <button

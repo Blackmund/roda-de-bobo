@@ -8,8 +8,22 @@ import dotenv from 'dotenv';
 import { GoogleGenAI, Type, ThinkingLevel, HarmCategory, HarmBlockThreshold } from '@google/genai';
 import {
   claimOrRegisterPlayerInRoom,
+  cleanPlayerName,
   triggerBuzzReadyInRoom
 } from './src/utils/partyNetworkEngine.ts';
+import {
+  AI_CACHE_TTL_MS,
+  AI_LIGHT_RATE_LIMIT_PER_MIN,
+  AI_RATE_LIMIT_PER_MIN,
+  HTTP_JSON_LIMIT,
+  TokenBucket,
+  TtlCache,
+  WS_MAX_PAYLOAD_BYTES,
+  WindowRateLimiter,
+  checkIncomingState,
+  isValidRoomCodeFormat,
+  stableStringify
+} from './src/server/serverGuards.ts';
 import { DEFAULT_GAME_CUSTOM_CONFIG } from './src/types/game.ts';
 import {
   AI_HEALTH_TTL_MS,
@@ -271,7 +285,8 @@ const IS_SERVERLESS = Boolean(process.env.VERCEL);
 
 const app = express();
 const server = createServer(app);
-const wss = new WebSocketServer({ noServer: true });
+// Mensagem WS acima de 512 KB fecha a conexao (codigo 1009) em vez de ser guardada e retransmitida a sala toda.
+const wss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD_BYTES });
 
 // Route WebSocket upgrades: /ws to app wss, safely handle socket errors
 server.on('upgrade', (req, socket, head) => {
@@ -293,8 +308,14 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 // O estado da sala (histórico, decks, assinaturas de rodadas) pode ultrapassar o limite padrão de 100kb
-// do express.json(), o que fazia o POST de sincronização falhar silenciosamente com 413.
-app.use(express.json({ limit: '5mb' }));
+// do express.json(). 1 MB cobre com folga uma sala grande (~100 KB) sem aceitar corpos gigantes.
+app.use(express.json({ limit: HTTP_JSON_LIMIT }));
+
+// Na Vercel (funcao sem estado) nao existem salas em memoria: as rotas de sala respondem 404 em JSON.
+app.use('/api/rooms', (_req, res, next) => {
+  if (!IS_SERVERLESS) return next();
+  res.status(404).json({ success: false, error: 'rooms_unavailable', message: 'Salas nao ficam neste servidor.' });
+});
 
 // In-Memory Room Store
 interface RoomStateStore {
@@ -456,6 +477,8 @@ function broadcastRoomPresence(roomId: string) {
   }
 }
 
+const lastPresenceBroadcast = new Map<string, number>();
+
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url || '', `http://${req.headers.host}`);
   const roomId = url.searchParams.get('roomId')?.toUpperCase() || 'DEFAULT';
@@ -471,17 +494,28 @@ wss.on('connection', (ws, req) => {
   }
   broadcastRoomPresence(roomId);
 
+  // Limite por conexao: rajada de 60 mensagens, 20 por segundo depois. Quem insiste muito acima disso e desligado.
+  const bucket = new TokenBucket(60, 20);
+  let dropped = 0;
+
   ws.on('message', (message) => {
+    if (!bucket.take()) {
+      dropped += 1;
+      if (dropped > 300) ws.close(1008, 'rate limit');
+      return;
+    }
     try {
       const data = JSON.parse(message.toString());
-      if (data.type === 'UPDATE_STATE' && data.roomId && data.state) {
+      if (data.type === 'UPDATE_STATE' && data.roomId && data.state && typeof data.state === 'object') {
         const targetRoomId = String(data.roomId).toUpperCase();
         const existingRoom = rooms[targetRoomId];
-        const currentTs = existingRoom?.lastUpdated || 0;
-        const incomingTs = data.state?.lastUpdated || 0;
-        if (incomingTs >= currentTs) {
+        const check = checkIncomingState(data.state?.lastUpdated, existingRoom?.lastUpdated);
+        if (!check.ok && check.reason === 'future') {
+          ws.send(JSON.stringify({ type: 'STATE_REJECTED', reason: 'future_timestamp', serverTime: Date.now() }));
+        }
+        if (check.ok) {
           // Preserve existing players if an uninitialized client sends 0 players
-          const mergedState = { ...data.state };
+          const mergedState = { ...data.state, serverUpdatedAt: Date.now() };
           if (
             existingRoom &&
             Array.isArray(existingRoom.players) &&
@@ -497,11 +531,11 @@ wss.on('connection', (ws, req) => {
       } else if (data.type === 'DISPATCH_ACTION' && data.roomId) {
         const targetRoomId = String(data.roomId).toUpperCase();
         const action = data.action;
-        if (action?.type === 'PLAYER_JOIN_REQUEST' && action.playerName) {
+        if (action?.type === 'PLAYER_JOIN_REQUEST' && cleanPlayerName(String(action.playerName || ''))) {
           const baseRoom = ensureServerRoom(targetRoomId);
           const { nextRoom } = claimOrRegisterPlayerInRoom(baseRoom, {
             clientId: action.clientId || `cli_${Date.now()}`,
-            playerName: action.playerName,
+            playerName: cleanPlayerName(String(action.playerName)),
             avatar: action.avatar,
             color: action.color,
             role: action.role || 'player',
@@ -520,7 +554,12 @@ wss.on('connection', (ws, req) => {
         }
         broadcastToRoom(targetRoomId, { type: 'ACTION', action: data.action });
       } else if (data.type === 'PING_PRESENCE') {
-        broadcastRoomPresence(roomId);
+        // No maximo um aviso de presenca por sala por segundo (antes, 2000 pings = 2000 broadcasts).
+        const now = Date.now();
+        if (now - (lastPresenceBroadcast.get(roomId) || 0) >= 1000) {
+          lastPresenceBroadcast.set(roomId, now);
+          broadcastRoomPresence(roomId);
+        }
       }
     } catch (e) {
       console.error('Error handling WS message:', e);
@@ -537,6 +576,7 @@ wss.on('connection', (ws, req) => {
       clients.delete(ws);
       if (clients.size === 0) {
         roomClients.delete(roomId);
+        lastPresenceBroadcast.delete(roomId);
       } else {
         broadcastRoomPresence(roomId);
       }
@@ -638,10 +678,13 @@ app.post('/api/rooms/:roomId/state', (req, res) => {
     return;
   }
   const existingRoom = rooms[roomId];
-  const currentTs = existingRoom?.lastUpdated || 0;
-  const incomingTs = req.body?.lastUpdated || 0;
-  if (incomingTs >= currentTs) {
-    const mergedState = { ...req.body };
+  const check = checkIncomingState(req.body?.lastUpdated, existingRoom?.lastUpdated);
+  if (!check.ok && check.reason === 'future') {
+    res.status(409).json({ success: false, error: 'future_timestamp', serverTime: Date.now(), state: rooms[roomId] || null });
+    return;
+  }
+  if (check.ok) {
+    const mergedState = { ...req.body, serverUpdatedAt: Date.now() };
     if (
       existingRoom &&
       Array.isArray(existingRoom.players) &&
@@ -661,14 +704,15 @@ app.post('/api/rooms/:roomId/state', (req, res) => {
 app.post('/api/rooms/:roomId/join', (req, res) => {
   const roomId = req.params.roomId.toUpperCase();
   const { clientId, playerName, avatar, color, role, fixedPlayerId } = req.body || {};
-  if (!playerName || typeof playerName !== 'string') {
+  const cleanName = typeof playerName === 'string' ? cleanPlayerName(playerName) : '';
+  if (!cleanName) {
     res.status(400).json({ success: false, error: 'Nome do jogador é obrigatório' });
     return;
   }
   const baseRoom = ensureServerRoom(roomId);
   const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
     clientId: String(clientId || `cli_${Date.now()}`),
-    playerName: String(playerName).trim(),
+    playerName: cleanName,
     avatar: avatar ? String(avatar) : undefined,
     color: color ? String(color) : undefined,
     role: role === 'master' ? 'master' : 'player',
@@ -903,6 +947,77 @@ app.get('/api/ai-status', async (_req, res) => {
   }
   return res.json(aiStatusPayload(aiHealth.state, true));
 });
+
+// ---- Protecao das rotas de IA (Gemini) ----
+// Cada chamada precisa de um codigo de sala valido (cabecalho X-Room-Code), tem limite por IP e cache curto:
+// o mesmo pedido (mesmo tema, mesmos parametros) devolve a resposta guardada sem chamar o Gemini de novo.
+const aiCache = new TtlCache<unknown>(AI_CACHE_TTL_MS, 300);
+const aiHeavyLimiter = new WindowRateLimiter(AI_RATE_LIMIT_PER_MIN);
+const aiLightLimiter = new WindowRateLimiter(AI_LIGHT_RATE_LIMIT_PER_MIN);
+const AI_LIGHT_ROUTES = new Set(['/api/bot-think', '/api/duvido-check']);
+// "Gerar novos temas" sempre quer temas novos: essa rota nao usa o cache.
+const AI_NO_CACHE_ROUTES = new Set(['/api/generate-themes']);
+const hasGeminiKey = () => {
+  const k = process.env.GEMINI_API_KEY;
+  return Boolean(k && k.trim() && k !== 'MY_GEMINI_API_KEY');
+};
+
+function clientIp(req: express.Request): string {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return (IS_SERVERLESS && fwd) || req.socket.remoteAddress || 'unknown';
+}
+
+function roomCodeFrom(req: express.Request): string {
+  const raw = req.headers['x-room-code'] ?? (req.body && req.body.roomCode) ?? req.query.roomCode;
+  return String(raw || '').trim().toUpperCase();
+}
+
+function isKnownRoom(code: string): boolean {
+  if (!isValidRoomCodeFormat(code)) return false;
+  // Na Vercel as salas nao ficam no servidor: so da para conferir o formato.
+  if (IS_SERVERLESS) return true;
+  return Boolean(rooms[code]) || roomClients.has(code) || roomSSEClients.has(code);
+}
+
+function aiGuard(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const code = roomCodeFrom(req);
+  if (!isKnownRoom(code)) {
+    res.status(403).json({ error: 'room_required', fallback: true, message: 'Codigo de sala invalido.' });
+    return;
+  }
+  // Sem chave do Gemini, as rotas so devolvem a reserva local: nao ha custo para limitar nem guardar.
+  if (!hasGeminiKey()) return next();
+  const route = req.baseUrl || req.path;
+  const useCache = !AI_NO_CACHE_ROUTES.has(route);
+  const cacheKey = route + '|' + stableStringify(req.body ?? {});
+  const cached = useCache ? aiCache.get(cacheKey) : undefined;
+  if (cached !== undefined) {
+    res.setHeader('X-AI-Cache', 'hit');
+    res.json(cached);
+    return;
+  }
+  const limiter = AI_LIGHT_ROUTES.has(route) ? aiLightLimiter : aiHeavyLimiter;
+  const wait = limiter.hit(clientIp(req));
+  if (wait > 0) {
+    res.setHeader('Retry-After', String(wait));
+    res.status(429).json({ error: 'rate_limited', fallback: true, retryAfter: wait });
+    return;
+  }
+  // Guarda so as respostas boas do Gemini (nao as reservas locais nem os erros).
+  const send = res.json.bind(res);
+  res.json = (body: any) => {
+    if (useCache && res.statusCode === 200 && body && typeof body === 'object' && !body.fallback && !body.error) {
+      aiCache.set(cacheKey, body);
+    }
+    return send(body);
+  };
+  next();
+}
+
+app.use(
+  ['/api/generate-themes', '/api/generate-subthemes', '/api/duvido-check', '/api/bot-think', '/api/onde-estou-moments', '/api/generate-round'],
+  aiGuard
+);
 
 // Gemini AI Dynamic Themes Generator Endpoint ("✨ Gerar Novos Temas com IA")
 app.post('/api/generate-themes', async (req, res) => {
@@ -1707,6 +1822,19 @@ ${buildTemOuNaoTemPrompt(
       error: err?.message || 'Erro ao gerar conteúdo de IA'
     });
   }
+});
+
+// Rota de API que nao existe e qualquer erro (JSON quebrado, corpo grande demais) respondem em JSON, nao em HTML.
+app.use('/api', (_req, res) => {
+  res.status(404).json({ success: false, error: 'not_found' });
+});
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  const status = Number(err?.status || err?.statusCode) || 500;
+  const error =
+    err?.type === 'entity.too.large' ? 'payload_too_large' : err?.type === 'entity.parse.failed' ? 'invalid_json' : 'server_error';
+  if (status >= 500) console.error('[Roda de Bobo] Erro em', req.method, req.path, err);
+  res.status(status).json({ success: false, error });
 });
 
 // Mount Vite or static server

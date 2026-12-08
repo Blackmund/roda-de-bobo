@@ -74988,6 +74988,51 @@ var FIXED_PLAYERS = [
   }
 ];
 
+// src/utils/teamUtils.ts
+var ALL_TEAM_IDS = ["A", "B", "C", "D"];
+function getTeamCount(roomOrCount, overrideCount) {
+  const playerCount = typeof roomOrCount === "object" && roomOrCount !== null && Array.isArray(roomOrCount.players) ? roomOrCount.players.length : void 0;
+  let count = 2;
+  if (typeof overrideCount === "number" && (overrideCount === 2 || overrideCount === 3 || overrideCount === 4)) {
+    count = overrideCount;
+  } else if (typeof roomOrCount === "number") {
+    if (roomOrCount === 3) count = 3;
+    else if (roomOrCount === 4) count = 4;
+    else count = 2;
+  } else {
+    const explicit = roomOrCount?.teamCount || roomOrCount?.customConfig?.teamCount;
+    if (explicit === 3 || explicit === 4) count = explicit;
+    else if (roomOrCount?.players?.some((p2) => p2.team === "D")) count = 4;
+    else if (roomOrCount?.players?.some((p2) => p2.team === "C")) count = 3;
+    else count = 2;
+  }
+  if (playerCount !== void 0 && playerCount > 0) {
+    if (playerCount <= 2 && count > 2) {
+      count = 2;
+    } else if (playerCount === 3 && count > 3) {
+      count = 3;
+    }
+  }
+  return count;
+}
+function getActiveTeamIds(roomOrCount, overrideCount) {
+  const count = getTeamCount(roomOrCount, overrideCount);
+  return ALL_TEAM_IDS.slice(0, count);
+}
+function pickLeastPopulatedTeam(players, activeTeamIds = ["A", "B"]) {
+  const validTeams = activeTeamIds.length > 0 ? activeTeamIds : ["A", "B"];
+  let bestTeam = validTeams[0];
+  let bestCount = Number.POSITIVE_INFINITY;
+  for (const tid of validTeams) {
+    const count = players.filter((p2) => p2.team === tid).length;
+    if (count < bestCount) {
+      bestCount = count;
+      bestTeam = tid;
+    }
+  }
+  return bestTeam;
+}
+
 // src/utils/retroAvatars.ts
 var RETRO_AVATAR_CATEGORIES = [
   {
@@ -75121,9 +75166,9 @@ function extractNormalizedKeys(input) {
   }
   const normalized = [];
   for (const k of rawKeys) {
-    const norm = normalizePlayerAvatarKey(k);
-    if (norm && !normalized.includes(norm)) {
-      normalized.push(norm);
+    const norm2 = normalizePlayerAvatarKey(k);
+    if (norm2 && !normalized.includes(norm2)) {
+      normalized.push(norm2);
     }
   }
   return normalized;
@@ -75144,8 +75189,8 @@ function savePlayerAvatarPreference(playerKeysOrOptions, avatarOrStorage, maybeS
   const current = loadPlayerAvatarPreferences(customStorage);
   if (!cleanAvatar) return current;
   const updated = { ...current };
-  keys.forEach((norm) => {
-    updated[norm] = cleanAvatar;
+  keys.forEach((norm2) => {
+    updated[norm2] = cleanAvatar;
   });
   const storage = getDefaultStorage(customStorage);
   if (storage) {
@@ -75159,9 +75204,9 @@ function savePlayerAvatarPreference(playerKeysOrOptions, avatarOrStorage, maybeS
 function getSavedPlayerAvatar(playerKeysOrOptions, customStorage) {
   const prefs = loadPlayerAvatarPreferences(customStorage);
   const keys = extractNormalizedKeys(playerKeysOrOptions);
-  for (const norm of keys) {
-    if (prefs[norm]) {
-      return prefs[norm];
+  for (const norm2 of keys) {
+    if (prefs[norm2]) {
+      return prefs[norm2];
     }
   }
   return null;
@@ -75201,6 +75246,31 @@ function resolvePlayerAvatar(options, customStorage) {
 }
 
 // src/utils/partyNetworkEngine.ts
+var MAX_PLAYER_NAME_LENGTH = 24;
+var BOT_ID_RE = /^ia-(facil|medio|dificil|impossivel)-/;
+var isBotSeat = (p2) => BOT_ID_RE.test(p2.id);
+var norm = (s2) => s2.trim().toLowerCase();
+function isReservedBotName(name) {
+  return /^ia(\s|$)/i.test((name || "").trim());
+}
+function cleanPlayerName(name) {
+  return (name || "").replace(/\s+/g, " ").trim().slice(0, MAX_PLAYER_NAME_LENGTH).trim();
+}
+function isSeatFreeToClaimByName(p2) {
+  if (isBotSeat(p2)) return false;
+  if (p2.deviceClientId) return false;
+  return p2.connectionType !== "mobile" && p2.connectionType !== "master";
+}
+function suggestFreeName(room, name, ignorePlayerId) {
+  const taken = new Set(room.players.filter((p2) => p2.id !== ignorePlayerId).map((p2) => norm(p2.name)));
+  if (!taken.has(norm(name))) return name;
+  for (let i2 = 2; i2 < 100; i2++) {
+    const suffix = ` ${i2}`;
+    const candidate = name.slice(0, MAX_PLAYER_NAME_LENGTH - suffix.length).trim() + suffix;
+    if (!taken.has(norm(candidate))) return candidate;
+  }
+  return `${name.slice(0, 16)} ${Date.now() % 1e3}`;
+}
 var DEFAULT_COLORS = [
   "#FF1E56",
   // Neon Rose
@@ -75215,17 +75285,28 @@ var DEFAULT_COLORS = [
   "#FFD600"
   // Neon Yellow
 ];
+function withTeamMembers(teams, players) {
+  const next = { ...teams };
+  ["A", "B", "C", "D"].forEach((tid) => {
+    const existing = teams?.[tid];
+    if (!existing) return;
+    next[tid] = { ...existing, members: players.filter((p2) => p2.team === tid).map((p2) => p2.id) };
+  });
+  return next;
+}
 function claimOrRegisterPlayerInRoom(room, request) {
-  const cleanName = (request.playerName || "").trim();
+  const typedName = cleanPlayerName(request.playerName || "");
+  const cleanName = isReservedBotName(typedName) ? "" : typedName;
   const normalizedName = cleanName.toLowerCase();
   const fixedDef = request.fixedPlayerId ? FIXED_PLAYERS.find((fp) => fp.id === request.fixedPlayerId) : FIXED_PLAYERS.find((fp) => fp.name.trim().toLowerCase() === normalizedName);
   const isFixedPlayer = Boolean(fixedDef);
   const fixedPlayerId = fixedDef ? fixedDef.id : request.fixedPlayerId;
-  const finalName = fixedDef ? fixedDef.name : cleanName || `Jogador ${room.players.length + 1}`;
+  const requestedName = fixedDef ? fixedDef.name : cleanName || `Jogador ${room.players.length + 1}`;
   const connectionType = request.role === "master" ? "master" : "mobile";
-  const existingSeat = room.players.find(
-    (p2) => p2.deviceClientId === request.clientId || p2.id === request.clientId || fixedPlayerId && p2.fixedPlayerId === fixedPlayerId || p2.name.trim().toLowerCase() === finalName.trim().toLowerCase()
+  const existingSeat = room.players.find((p2) => p2.deviceClientId === request.clientId || p2.id === request.clientId) || room.players.find(
+    (p2) => isSeatFreeToClaimByName(p2) && (fixedPlayerId && p2.fixedPlayerId === fixedPlayerId || norm(p2.name) === norm(requestedName))
   );
+  const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
   const finalAvatar = resolvePlayerAvatar({
     explicitAvatar: request.avatar || existingSeat?.avatar,
     playerId: existingSeat?.id || request.clientId,
@@ -75256,28 +75337,23 @@ function claimOrRegisterPlayerInRoom(room, request) {
     const updatedPlayers2 = room.players.map(
       (p2) => p2.id === existingSeat.id ? claimedPlayer : p2
     );
-    const membersA2 = updatedPlayers2.filter((p2) => p2.team === "A").map((p2) => p2.id);
-    const membersB2 = updatedPlayers2.filter((p2) => p2.team === "B").map((p2) => p2.id);
     return {
       nextRoom: {
         ...room,
         players: updatedPlayers2,
-        teams: {
-          A: { ...room.teams.A, members: membersA2 },
-          B: { ...room.teams.B, members: membersB2 }
-        },
+        teams: withTeamMembers(room.teams, updatedPlayers2),
         lastUpdated: Date.now()
       },
       claimedPlayer,
       wasExistingSeat: true
     };
   }
-  const teamACount = room.players.filter((p2) => p2.team === "A").length;
-  const teamBCount = room.players.filter((p2) => p2.team === "B").length;
-  const assignedTeam = fixedDef ? fixedDef.defaultTeam : teamACount <= teamBCount ? "A" : "B";
+  const assignedTeam = fixedDef ? fixedDef.defaultTeam : pickLeastPopulatedTeam(room.players, getActiveTeamIds(room));
+  const midMatch = room.screen === "playing" && !!room.activeGame;
   const newPlayer = {
     id: request.clientId,
     name: finalName,
+    ...midMatch ? { waitingNextRound: true } : {},
     avatar: finalAvatar,
     color: finalColor,
     team: assignedTeam,
@@ -75296,16 +75372,11 @@ function claimOrRegisterPlayerInRoom(room, request) {
     isMasterControl: request.role === "master"
   };
   const updatedPlayers = [...room.players, newPlayer];
-  const membersA = updatedPlayers.filter((p2) => p2.team === "A").map((p2) => p2.id);
-  const membersB = updatedPlayers.filter((p2) => p2.team === "B").map((p2) => p2.id);
   return {
     nextRoom: {
       ...room,
       players: updatedPlayers,
-      teams: {
-        A: { ...room.teams.A, members: membersA },
-        B: { ...room.teams.B, members: membersB }
-      },
+      teams: withTeamMembers(room.teams, updatedPlayers),
       lastUpdated: Date.now()
     },
     claimedPlayer: newPlayer,
@@ -75329,6 +75400,96 @@ function triggerBuzzReadyInRoom(room, playerId) {
     },
     lastUpdated: now
   };
+}
+
+// src/server/serverGuards.ts
+var WS_MAX_PAYLOAD_BYTES = 512 * 1024;
+var HTTP_JSON_LIMIT = "1mb";
+var MAX_FUTURE_SKEW_MS = 6e4;
+var AI_RATE_LIMIT_PER_MIN = 10;
+var AI_LIGHT_RATE_LIMIT_PER_MIN = 30;
+var AI_CACHE_TTL_MS = 10 * 6e4;
+function isValidRoomCodeFormat(code) {
+  return typeof code === "string" && /^[A-Z0-9]{4,8}$/.test(code.trim().toUpperCase());
+}
+var TokenBucket = class {
+  constructor(capacity, refillPerSec, now = Date.now()) {
+    this.capacity = capacity;
+    this.refillPerSec = refillPerSec;
+    this.tokens = capacity;
+    this.last = now;
+  }
+  take(now = Date.now()) {
+    const elapsed = Math.max(0, now - this.last) / 1e3;
+    this.last = now;
+    this.tokens = Math.min(this.capacity, this.tokens + elapsed * this.refillPerSec);
+    if (this.tokens < 1) return false;
+    this.tokens -= 1;
+    return true;
+  }
+};
+var WindowRateLimiter = class {
+  constructor(limit, windowMs = 6e4) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+    this.hits = /* @__PURE__ */ new Map();
+  }
+  /** Conta um acesso; devolve quantos segundos esperar quando passou do limite (0 = liberado). */
+  hit(key, now = Date.now()) {
+    const cur = this.hits.get(key);
+    if (!cur || now - cur.start >= this.windowMs) {
+      this.hits.set(key, { start: now, count: 1 });
+      if (this.hits.size > 5e3) this.sweep(now);
+      return 0;
+    }
+    if (cur.count >= this.limit) return Math.ceil((cur.start + this.windowMs - now) / 1e3);
+    cur.count += 1;
+    return 0;
+  }
+  sweep(now) {
+    for (const [k, v] of this.hits) if (now - v.start >= this.windowMs) this.hits.delete(k);
+  }
+};
+var TtlCache = class {
+  constructor(ttlMs, maxEntries = 300) {
+    this.ttlMs = ttlMs;
+    this.maxEntries = maxEntries;
+    this.map = /* @__PURE__ */ new Map();
+  }
+  get(key, now = Date.now()) {
+    const e2 = this.map.get(key);
+    if (!e2) return void 0;
+    if (now - e2.at > this.ttlMs) {
+      this.map.delete(key);
+      return void 0;
+    }
+    return e2.value;
+  }
+  set(key, value, now = Date.now()) {
+    this.map.delete(key);
+    this.map.set(key, { at: now, value });
+    while (this.map.size > this.maxEntries) {
+      const oldest = this.map.keys().next().value;
+      if (oldest === void 0) break;
+      this.map.delete(oldest);
+    }
+  }
+  get size() {
+    return this.map.size;
+  }
+};
+function stableStringify(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  const obj = value;
+  return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(",")}}`;
+}
+function checkIncomingState(incomingTs, currentTs, now = Date.now(), maxSkewMs = MAX_FUTURE_SKEW_MS) {
+  const inc = Number(incomingTs) || 0;
+  if (inc > now + maxSkewMs) return { ok: false, reason: "future" };
+  const stored = Number(currentTs) || 0;
+  const cur = stored > now + maxSkewMs ? 0 : stored;
+  return inc >= cur ? { ok: true, ts: inc } : { ok: false, reason: "stale" };
 }
 
 // src/types/game.ts
@@ -76519,45 +76680,45 @@ function shuffleArray(items) {
   return copy;
 }
 function matchThemeToGoldenCategory(tema) {
-  const norm = normalizeText(tema);
+  const norm2 = normalizeText(tema);
   if (/(futebol|esporte|copa|selecao|clube|brasileirao|libertadores|champions|gol|craque|estadio|olimpiada|nba|basquete|tenis|formula 1|corrida|volei|luta|boxe|ufc|atleta|maracana|caze)/.test(
-    norm
+    norm2
   )) {
     return "Esportes & Futebol";
   }
   if (/(filme|cinema|serie|tv|novela|bbb|reality|netflix|star wars|titanic|chaves|lego|musica|cantor|banda|show|pop|cultura pop|anime|game|jogos|marvel|disney|celebridade|fofoca|hollywood)/.test(
-    norm
+    norm2
   )) {
     return "Cultura Pop & Cinema";
   }
   if (/(ciencia|corpo|humano|biologia|animal|animais|abelha|medicina|saude|anatomia|natureza|espaco|planeta|universo|fisica|quimica|arvore|planta|fruta|morango|bebes|gestacao)/.test(
-    norm
+    norm2
   )) {
     return "Ci\xEAncia & Corpo Humano";
   }
   if (/(guinness|recorde|bizarro|maluco|insano|absurdo|curiosidade|desafio|comida|comer|cachorro-quente|ovo|supermercado|beijo|unha|camiseta|croche)/.test(
-    norm
+    norm2
   )) {
     return "Guinness & Bizarros";
   }
   return "Geral & Curiosidades";
 }
 function getLimiteDifficultyGuideline(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL F\xC1CIL (LEVE / INFANTIL / FAM\xCDLIA):
 - O n\xEDvel selecionado \xE9 F\xC1CIL! A pergunta DEVE ser leve, amig\xE1vel, clara e acess\xEDvel at\xE9 para uma crian\xE7a de 8 a 10 anos jogar com a fam\xEDlia!
 - USE n\xFAmeros pequenos, familiares, intuitivos e do cotidiano (ex: quantos dentes de leite uma crian\xE7a tem normalmente [20], quantos jogadores entram em campo em cada time num jogo de futebol [11], quantos dias tem o m\xEAs de fevereiro em ano comum [28], quantas cores tem o arco-\xEDris cl\xE1ssico [7], quantos minutos tem um tempo de futebol [45], quantas letras tem o alfabeto [26]).
 - \xC9 ESTRITAMENTE PROIBIDO fazer perguntas complexas, acad\xEAmicas, recordes bizarros do Guinness, or\xE7amentos milion\xE1rios de produ\xE7\xF5es, estat\xEDsticas obscuras ou contagens microsc\xF3picas!
 - O n\xFAmero deve ser f\xE1cil de estimar para crian\xE7as e iniciantes.`;
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL M\xC9DIO (CONHECIMENTOS GERAIS DEDUT\xCDVEIS):
 - O n\xEDvel selecionado \xE9 M\xC9DIO! A pergunta \xE9 um pouco mais elaborada, mas ainda perfeitamente acess\xEDvel para adolescentes e adultos antenados deduzirem ou saberem a resposta com boa aproxima\xE7\xE3o!
 - Curiosidades consagradas de cultura pop, esportes, geografia e hist\xF3ria (ex: capacidade aproximada de p\xFAblico de um grande est\xE1dio como o Maracan\xE3 em milhares, ano de lan\xE7amento de um filme cl\xE1ssico, quantos pa\xEDses comp\xF5em a Am\xE9rica do Sul [12], velocidade m\xE1xima em km/h de um animal conhecido como o guepardo [120], ossos no corpo humano [206]).
 - O jogador consegue deduzir a faixa do n\xFAmero com l\xF3gica de senso comum e cultura geral.`;
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL IMPOSS\xCDVEL (EXTREMO / INACREDIT\xC1VEL / N\xDAMEROS ASTRON\xD4MICOS OU MICROSC\xD3PICOS):
 - O n\xEDvel selecionado \xE9 IMPOSS\xCDVEL! A pergunta DEVE ser de um n\xEDvel extraordin\xE1rio, algo que NINGU\xC9M no mundo decoraria, mas que POSSUI UM N\xDAMERO CIENT\xCDFICO OU HIST\xD3RICO REALMENTE COMPROVADO E DOCUMENTADO!
 - Fatos chocantes, n\xFAmeros astron\xF4micos, contagens biol\xF3gicas microsc\xF3picas, propor\xE7\xF5es c\xF3smicas, censos globais inacredit\xE1veis ou recordes extremos (ex: quantas formigas vivas existem na Terra segundo estudo da Universidade de Hong Kong [20 quatrilh\xF5es], quantos tijolos de pedra foram usados na Grande Pir\xE2mide de Giz\xE9 [2.3 milh\xF5es], quantos batimentos por minuto d\xE1 o cora\xE7\xE3o de um beija-flor em voo [1260], quantos metros percorreu o avi\xE3o dos irm\xE3os Wright no 1\xBA voo de 1903 [37 metros], quantos gr\xE3os de areia existem em m\xE9dia em 1 metro c\xFAbico de praia [8000 milh\xF5es]).
@@ -76569,14 +76730,14 @@ function getLimiteDifficultyGuideline(dificuldade) {
 - Quase imposs\xEDvel saber o n\xFAmero cravado de cabe\xE7a, exigindo intenso debate de l\xF3gica e aproxima\xE7\xE3o entre os jogadores.`;
 }
 function getLimiteRule3ByDifficulty(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return "3. N\xCDVEL F\xC1CIL: Use n\xFAmeros pequenos, intuitivos e do cotidiano acess\xEDveis a crian\xE7as. PROIBIDO perguntas com or\xE7amentos milion\xE1rios, termos acad\xEAmicos ou recordes obscuros!";
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return "3. N\xCDVEL M\xC9DIO: Fatos de cultura geral consagrados que o jogador antenado consegue deduzir a faixa com bom senso.";
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return "3. N\xCDVEL IMPOSS\xCDVEL: Perguntas extraordin\xE1rias sobre n\xFAmeros astron\xF4micos, contagens microsc\xF3picas ou propor\xE7\xF5es absurdas com comprova\xE7\xE3o cient\xEDfica ou hist\xF3rica real!";
   }
   return "3. N\xCDVEL DIF\xCDCIL: Recordes oficiais do Guinness, estat\xEDsticas curiosas de bastidores e somat\xF3rios complexos onde ningu\xE9m sabe o n\xFAmero de cabe\xE7a.";
@@ -77126,47 +77287,47 @@ function shuffleArray2(items) {
   return copy;
 }
 function matchThemeToDuvidoMacro(theme) {
-  const norm = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const norm2 = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/(futebol|esporte|copa|olimpiada|atleta|selecao|brasileirao|champions|nba|formula 1|f1|corrida|tenis|volei|lutas|ufc)/.test(
-    norm
+    norm2
   )) {
     return "Esportes & Futebol";
   }
   if (/(filme|cinema|cultura pop|serie|novela|tv|musica|anime|game|celebridade|oscar|marvel|disney|streaming|netflix|bbb|reality|chaves|ator|atriz)/.test(
-    norm
+    norm2
   )) {
     return "Cultura Pop & Cinema";
   }
   if (/(musica|cantor|banda|carnaval|samba|pagode|sertanejo|rock|pop|show|instrumento|festival|spotify|karaoke)/.test(
-    norm
+    norm2
   )) {
     return "M\xFAsica & Artistas";
   }
   if (/(geografia|pais|mundo|cidade|capital|estado|continente|viagem|turismo|mapa|europa|brasil|historia)/.test(
-    norm
+    norm2
   )) {
     return "Geografia & Mundo";
   }
   if (/(ciencia|corpo|humano|animal|natureza|biologia|espaco|planeta|universo|fisica|quimica|medicina|bicho|anatomia|elemento)/.test(
-    norm
+    norm2
   )) {
     return "Ci\xEAncia & Natureza";
   }
   return "Cotidiano & Marcas";
 }
 function getDuvidoDifficultyGuideline(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL F\xC1CIL (LEVE / INFANTIL / FAM\xCDLIA):
 - O n\xEDvel selecionado \xE9 F\xC1CIL! A categoria de listagem DEVE ser ampla, familiar e com dezenas de itens que qualquer crian\xE7a ou fam\xEDlia conhece (ex: "Sabores comuns de sorvete", "Personagens da Disney ou Pixar", "Animais que voam", "Cores do arco-\xEDris e prim\xE1rias", "Frutas populares no Brasil").
 - Garanta que qualquer jogador consiga citar pelo menos 8 a 15 respostas sem esfor\xE7o acad\xEAmico!`;
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL M\xC9DIO (CONHECIMENTOS GERAIS):
 - O n\xEDvel selecionado \xE9 M\xC9DIO! Categorias de cultura geral para jovens e adultos (ex: "Capitais de pa\xEDses da Europa", "Clubes de futebol que j\xE1 venceram a Copa Libertadores", "Vencedores da Copa do Mundo", "Filmes da Marvel").
 - D\xE1 para listar os primeiros 6 a 10 com tranquilidade antes de come\xE7ar a apertar.`;
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL IMPOSS\xCDVEL (EXTREMO / HIPER-ESPEC\xCDFICO):
 - O n\xEDvel selecionado \xE9 IMPOSS\xCDVEL! A categoria deve ser ultra-espec\xEDfica e desafiadora at\xE9 para especialistas (ex: "Pa\xEDses que possuem exatamente uma \xFAnica vogal no nome", "Capitais mundiais com mais de 2.000 metros de altitude", "Elementos qu\xEDmicos cujo s\xEDmbolo n\xE3o tem nenhuma letra do nome em portugu\xEAs").
 - Lembrar de mais de 2 ou 3 itens sob a press\xE3o do rel\xF3gio \xE9 um verdadeiro milagre!`;
@@ -77363,51 +77524,51 @@ function shuffleArray3(items) {
   return copy;
 }
 function matchThemeToProibidoCategory(theme) {
-  const norm = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const norm2 = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/(futebol|esporte|copa|olimpiada|atleta|selecao|brasileirao|champions|nba|formula 1|f1|corrida|tenis|volei|lutas|ufc)/.test(
-    norm
+    norm2
   )) {
     return "Esportes & Futebol";
   }
   if (/(filme|cinema|cultura pop|serie|novela|tv|anime|game|celebridade|oscar|marvel|disney|streaming|netflix|bbb|reality|chaves|star wars)/.test(
-    norm
+    norm2
   )) {
     return "Cultura Pop & Cinema";
   }
   if (/(musica|cantor|banda|carnaval|samba|pagode|sertanejo|rock|pop|show|instrumento|festival|spotify|karaoke)/.test(
-    norm
+    norm2
   )) {
     return "M\xFAsica & Entretenimento";
   }
-  if (/(ciencia|corpo|humano|medicina|anatomia|saude|biologia)/.test(norm)) {
+  if (/(ciencia|corpo|humano|medicina|anatomia|saude|biologia)/.test(norm2)) {
     return "Ci\xEAncia & Corpo Humano";
   }
-  if (/(espaco|planeta|universo|astronomia|estrela|nasa|fisica)/.test(norm)) {
+  if (/(espaco|planeta|universo|astronomia|estrela|nasa|fisica)/.test(norm2)) {
     return "Ci\xEAncia & Espa\xE7o";
   }
-  if (/(geografia|natureza|animal|pais|mundo|viagem|clima|deserto|oceano|floresta)/.test(norm)) {
+  if (/(geografia|natureza|animal|pais|mundo|viagem|clima|deserto|oceano|floresta)/.test(norm2)) {
     return "Geografia & Natureza";
   }
   if (/(brasil|mineiro|nordeste|rio de janeiro|sao paulo|comida|culinaria|boteco|churrasco)/.test(
-    norm
+    norm2
   )) {
     return "Brasil & Cultura";
   }
   return "Geral & Cotidiano";
 }
 function getProibidoDifficultyGuideline(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL F\xC1CIL (LEVE / INFANTIL / FAM\xCDLIA):
 - O n\xEDvel selecionado \xE9 F\xC1CIL! As palavras-alvo DEVEM ser termos universais, cotidianos e conhecidos por qualquer crian\xE7a de 8-10 anos (ex: animais como LE\xC3O, GATO; comidas como PIZZA, PIPOCA; objetos como CELULAR, BICICLETA; her\xF3is como HOMEM-ARANHA; lugares como PRAIA, ESCOLA).
 - As 5 palavras proibidas devem ser as palavras mais \xF3bvias, mas AINDA DEIXANDO caminhos simples e naturais para uma crian\xE7a descrever sem travar o c\xE9rebro!`;
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL M\xC9DIO (CONHECIMENTOS GERAIS):
 - O n\xEDvel selecionado \xE9 M\xC9DIO! Palavras-alvo de conhecimento geral para jovens e adultos: profiss\xF5es comuns, filmes consagrados, pa\xEDses tur\xEDsticos, monumentos conhecidos (ex: ARQUITETO, EGITO, TITANIC, TORRE EIFFEL).
 - 5 palavras proibidas que exigem aten\xE7\xE3o e criatividade moderada.`;
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL IMPOSS\xCDVEL (EXTREMO / ULTRA DESAFIADOR):
 - O n\xEDvel selecionado \xE9 IMPOSS\xCDVEL! As palavras-alvo devem ser altamente complexas, abstratas ou espec\xEDficas (ex: tratados hist\xF3ricos, animais ex\xF3ticos como ORNITORRINCO, constela\xE7\xF5es como \xD3RION, expedi\xE7\xF5es hist\xF3ricas, termos cient\xEDficos).
 - As 5 palavras proibidas bloqueiam impiedosamente todas as conex\xF5es diretas!`;
@@ -77598,27 +77759,27 @@ function shuffleArray4(items) {
   return copy;
 }
 function matchThemeToNotaCategory(theme) {
-  const norm = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const norm2 = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/(futebol|esporte|copa|olimpiada|atleta|selecao|brasileirao|champions|nba|formula 1|f1|corrida|tenis|volei|lutas|ufc)/.test(
-    norm
+    norm2
   )) {
     return "Esportes & Futebol";
   }
-  if (/(animal|natureza|selva|bicho|pet|cachorro|gato|oceano|floresta|biologia)/.test(norm)) {
+  if (/(animal|natureza|selva|bicho|pet|cachorro|gato|oceano|floresta|biologia)/.test(norm2)) {
     return "Animais & Natureza";
   }
   if (/(comida|bebida|boteco|churrasco|pizza|restaurante|culinaria|doce|sobremesa|geladeira|cozinha|fome)/.test(
-    norm
+    norm2
   )) {
     return "Comidas & Bebidas";
   }
   if (/(trabalho|profissao|emprego|chefe|escritorio|carreira|faculdade|escola|boleto|adulto)/.test(
-    norm
+    norm2
   )) {
     return "Trabalho & Vida Adulta";
   }
   if (/(date|encontro|namoro|casal|relacionamento|festa|aniversario|cotidiano|rotina|viagem|ferias)/.test(
-    norm
+    norm2
   )) {
     return "Cotidiano & Dates";
   }
@@ -77637,17 +77798,17 @@ function selectFewShotNotaExamples(theme, count = 6, excludeQuestions = []) {
   return [...matching, ...others].slice(0, clampedCount);
 }
 function getNotaDifficultyGuideline(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL F\xC1CIL (LEVE / INFANTIL / FAM\xCDLIA):
 - O n\xEDvel selecionado \xE9 F\xC1CIL! A pergunta para a escala de 1 a 10 DEVE ser leve, fofa, familiar e compreens\xEDvel at\xE9 para uma crian\xE7a (ex: "Qual sabor de sorvete?", "Qual animal da floresta?", "Voc\xEA ganhou um presente surpresa: o que era?").
 - Nada de situa\xE7\xF5es complexas ou inadequadas para crian\xE7as.`;
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL M\xC9DIO:
 - Situa\xE7\xF5es sociais do dia a dia, divertidas e relacion\xE1veis para amigos e fam\xEDlia (ex: "Qual filme para assistir em dia de chuva?", "O que comer num domingo \xE0 noite?").`;
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL IMPOSS\xCDVEL:
 - Dilemas surreais, situa\xE7\xF5es c\xF3smicas ou absurdas (ex: "Voc\xEA foi abduzido por alien\xEDgenas e tem que convencer eles a salvar a Terra: qual \xE9 o seu argumento?", "Um g\xEAnio da l\xE2mpada apareceu mas ele tem muito mau humor: o que voc\xEA pediu?").`;
   }
@@ -77995,40 +78156,40 @@ function shuffleArray5(items) {
   return copy;
 }
 function matchThemeToTemOuNaoTemCategory(theme) {
-  const norm = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const norm2 = (theme || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/(futebol|esporte|copa|olimpiada|atleta|selecao|brasileirao|champions|nba|formula 1|f1|corrida|tenis|volei|lutas|ufc)/.test(
-    norm
+    norm2
   )) {
     return "Esportes & Futebol";
   }
   if (/(comida|bebida|pizza|churrasco|boteco|restaurante|culinaria|doce|sobremesa|cozinha)/.test(
-    norm
+    norm2
   )) {
     return "Comidas & Bebidas";
   }
   if (/(filme|cinema|cultura pop|serie|novela|tv|heroi|marvel|disney|anime|game|celebridade)/.test(
-    norm
+    norm2
   )) {
     return "Cultura Pop & Cinema";
   }
-  if (/(ciencia|corpo|humano|medicina|anatomia|saude|biologia|animal|natureza)/.test(norm)) {
+  if (/(ciencia|corpo|humano|medicina|anatomia|saude|biologia|animal|natureza)/.test(norm2)) {
     return "Ci\xEAncia & Corpo Humano";
   }
   return "Cotidiano & Brasil";
 }
 function getTemOuNaoTemDifficultyGuideline(dificuldade) {
-  const norm = (dificuldade || "dificil").toLowerCase().trim();
-  if (norm === "facil") {
+  const norm2 = (dificuldade || "dificil").toLowerCase().trim();
+  if (norm2 === "facil") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL F\xC1CIL (LEVE / INFANTIL / FAM\xCDLIA):
 - O n\xEDvel selecionado \xE9 F\xC1CIL! A pesquisa simulada DEVE ser sobre situa\xE7\xF5es cotidianas, \xF3bvias e familiares at\xE9 para crian\xE7as de 8-10 anos (ex: "Cite um animal de estima\xE7\xE3o comum", "Cite algo que toda crian\xE7a leva para a escola", "Cite uma comida doce de festa de anivers\xE1rio", "Cite algo que se leva para a praia").
 - As respostas devem ter alt\xEDssima concord\xE2ncia e respostas \xF3bvias e cl\xE1ssicas nas primeiras posi\xE7\xF5es (ex: Cachorro, Gato, P\xE1ssaro).`;
   }
-  if (norm === "medio") {
+  if (norm2 === "medio") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL M\xC9DIO (CONHECIMENTOS GERAIS E COTIDIANO):
 - O n\xEDvel selecionado \xE9 M\xC9DIO! Situa\xE7\xF5es sociais do dia a dia de jovens e adultos (ex: "Cite uma desculpa comum para chegar atrasado", "Cite algo que as pessoas esquecem com frequ\xEAncia ao sair de casa", "Cite uma profiss\xE3o que trabalha aos s\xE1bados e domingos").
 - Requer observa\xE7\xE3o do cotidiano e bom senso social.`;
   }
-  if (norm === "impossivel") {
+  if (norm2 === "impossivel") {
     return `DIRETRIZ ESTRITA DE N\xCDVEL IMPOSS\xCDVEL (INCONVENCIONAL / SURPREENDENTE):
 - O n\xEDvel selecionado \xE9 IMPOSS\xCDVEL! Pesquisas com temas inusitados, dilemas bizarros ou curiosidades humanas onde as respostas do p\xFAblico s\xE3o surpreendentes, imprevis\xEDveis e contraintuitivas (ex: "Cite a coisa mais estranha que algu\xE9m j\xE1 colecionou", "Cite o motivo mais bizarro para terminar um relacionamento").
 - As respostas do painel chocam e divertem a sala inteira quando s\xE3o reveladas!`;
@@ -78432,7 +78593,7 @@ var __dirname = path2.dirname(__filename);
 var IS_SERVERLESS = Boolean(process.env.VERCEL);
 var app = (0, import_express.default)();
 var server = createServer(app);
-var wss = new import_websocket_server.default({ noServer: true });
+var wss = new import_websocket_server.default({ noServer: true, maxPayload: WS_MAX_PAYLOAD_BYTES });
 server.on("upgrade", (req, socket, head) => {
   socket.on("error", () => {
   });
@@ -78449,7 +78610,11 @@ server.on("upgrade", (req, socket, head) => {
     socket.destroy();
   }
 });
-app.use(import_express.default.json({ limit: "5mb" }));
+app.use(import_express.default.json({ limit: HTTP_JSON_LIMIT }));
+app.use("/api/rooms", (_req, res, next) => {
+  if (!IS_SERVERLESS) return next();
+  res.status(404).json({ success: false, error: "rooms_unavailable", message: "Salas nao ficam neste servidor." });
+});
 var rooms = {};
 var roomClients = /* @__PURE__ */ new Map();
 var roomSSEClients = /* @__PURE__ */ new Map();
@@ -78584,6 +78749,7 @@ function broadcastRoomPresence(roomId) {
     });
   }
 }
+var lastPresenceBroadcast = /* @__PURE__ */ new Map();
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url || "", `http://${req.headers.host}`);
   const roomId = url.searchParams.get("roomId")?.toUpperCase() || "DEFAULT";
@@ -78595,16 +78761,25 @@ wss.on("connection", (ws, req) => {
     ws.send(JSON.stringify({ type: "ROOM_SYNC", state: rooms[roomId] }));
   }
   broadcastRoomPresence(roomId);
+  const bucket = new TokenBucket(60, 20);
+  let dropped = 0;
   ws.on("message", (message) => {
+    if (!bucket.take()) {
+      dropped += 1;
+      if (dropped > 300) ws.close(1008, "rate limit");
+      return;
+    }
     try {
       const data = JSON.parse(message.toString());
-      if (data.type === "UPDATE_STATE" && data.roomId && data.state) {
+      if (data.type === "UPDATE_STATE" && data.roomId && data.state && typeof data.state === "object") {
         const targetRoomId = String(data.roomId).toUpperCase();
         const existingRoom = rooms[targetRoomId];
-        const currentTs = existingRoom?.lastUpdated || 0;
-        const incomingTs = data.state?.lastUpdated || 0;
-        if (incomingTs >= currentTs) {
-          const mergedState = { ...data.state };
+        const check = checkIncomingState(data.state?.lastUpdated, existingRoom?.lastUpdated);
+        if (!check.ok && check.reason === "future") {
+          ws.send(JSON.stringify({ type: "STATE_REJECTED", reason: "future_timestamp", serverTime: Date.now() }));
+        }
+        if (check.ok) {
+          const mergedState = { ...data.state, serverUpdatedAt: Date.now() };
           if (existingRoom && Array.isArray(existingRoom.players) && existingRoom.players.length > 0 && (!Array.isArray(mergedState.players) || mergedState.players.length === 0) && mergedState.hostId !== existingRoom.hostId) {
             mergedState.players = existingRoom.players;
           }
@@ -78614,11 +78789,11 @@ wss.on("connection", (ws, req) => {
       } else if (data.type === "DISPATCH_ACTION" && data.roomId) {
         const targetRoomId = String(data.roomId).toUpperCase();
         const action = data.action;
-        if (action?.type === "PLAYER_JOIN_REQUEST" && action.playerName) {
+        if (action?.type === "PLAYER_JOIN_REQUEST" && cleanPlayerName(String(action.playerName || ""))) {
           const baseRoom = ensureServerRoom(targetRoomId);
           const { nextRoom } = claimOrRegisterPlayerInRoom(baseRoom, {
             clientId: action.clientId || `cli_${Date.now()}`,
-            playerName: action.playerName,
+            playerName: cleanPlayerName(String(action.playerName)),
             avatar: action.avatar,
             color: action.color,
             role: action.role || "player",
@@ -78637,7 +78812,11 @@ wss.on("connection", (ws, req) => {
         }
         broadcastToRoom(targetRoomId, { type: "ACTION", action: data.action });
       } else if (data.type === "PING_PRESENCE") {
-        broadcastRoomPresence(roomId);
+        const now = Date.now();
+        if (now - (lastPresenceBroadcast.get(roomId) || 0) >= 1e3) {
+          lastPresenceBroadcast.set(roomId, now);
+          broadcastRoomPresence(roomId);
+        }
       }
     } catch (e2) {
       console.error("Error handling WS message:", e2);
@@ -78651,6 +78830,7 @@ wss.on("connection", (ws, req) => {
       clients.delete(ws);
       if (clients.size === 0) {
         roomClients.delete(roomId);
+        lastPresenceBroadcast.delete(roomId);
       } else {
         broadcastRoomPresence(roomId);
       }
@@ -78737,10 +78917,13 @@ app.post("/api/rooms/:roomId/state", (req, res) => {
     return;
   }
   const existingRoom = rooms[roomId];
-  const currentTs = existingRoom?.lastUpdated || 0;
-  const incomingTs = req.body?.lastUpdated || 0;
-  if (incomingTs >= currentTs) {
-    const mergedState = { ...req.body };
+  const check = checkIncomingState(req.body?.lastUpdated, existingRoom?.lastUpdated);
+  if (!check.ok && check.reason === "future") {
+    res.status(409).json({ success: false, error: "future_timestamp", serverTime: Date.now(), state: rooms[roomId] || null });
+    return;
+  }
+  if (check.ok) {
+    const mergedState = { ...req.body, serverUpdatedAt: Date.now() };
     if (existingRoom && Array.isArray(existingRoom.players) && existingRoom.players.length > 0 && (!Array.isArray(mergedState.players) || mergedState.players.length === 0) && mergedState.hostId !== existingRoom.hostId) {
       mergedState.players = existingRoom.players;
     }
@@ -78752,14 +78935,15 @@ app.post("/api/rooms/:roomId/state", (req, res) => {
 app.post("/api/rooms/:roomId/join", (req, res) => {
   const roomId = req.params.roomId.toUpperCase();
   const { clientId, playerName, avatar, color, role, fixedPlayerId } = req.body || {};
-  if (!playerName || typeof playerName !== "string") {
+  const cleanName = typeof playerName === "string" ? cleanPlayerName(playerName) : "";
+  if (!cleanName) {
     res.status(400).json({ success: false, error: "Nome do jogador \xE9 obrigat\xF3rio" });
     return;
   }
   const baseRoom = ensureServerRoom(roomId);
   const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
     clientId: String(clientId || `cli_${Date.now()}`),
-    playerName: String(playerName).trim(),
+    playerName: cleanName,
     avatar: avatar ? String(avatar) : void 0,
     color: color ? String(color) : void 0,
     role: role === "master" ? "master" : "player",
@@ -78935,6 +79119,64 @@ app.get("/api/ai-status", async (_req, res) => {
   }
   return res.json(aiStatusPayload(aiHealth.state, true));
 });
+var aiCache = new TtlCache(AI_CACHE_TTL_MS, 300);
+var aiHeavyLimiter = new WindowRateLimiter(AI_RATE_LIMIT_PER_MIN);
+var aiLightLimiter = new WindowRateLimiter(AI_LIGHT_RATE_LIMIT_PER_MIN);
+var AI_LIGHT_ROUTES = /* @__PURE__ */ new Set(["/api/bot-think", "/api/duvido-check"]);
+var AI_NO_CACHE_ROUTES = /* @__PURE__ */ new Set(["/api/generate-themes"]);
+var hasGeminiKey = () => {
+  const k = process.env.GEMINI_API_KEY;
+  return Boolean(k && k.trim() && k !== "MY_GEMINI_API_KEY");
+};
+function clientIp(req) {
+  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return IS_SERVERLESS && fwd || req.socket.remoteAddress || "unknown";
+}
+function roomCodeFrom(req) {
+  const raw = req.headers["x-room-code"] ?? (req.body && req.body.roomCode) ?? req.query.roomCode;
+  return String(raw || "").trim().toUpperCase();
+}
+function isKnownRoom(code) {
+  if (!isValidRoomCodeFormat(code)) return false;
+  if (IS_SERVERLESS) return true;
+  return Boolean(rooms[code]) || roomClients.has(code) || roomSSEClients.has(code);
+}
+function aiGuard(req, res, next) {
+  const code = roomCodeFrom(req);
+  if (!isKnownRoom(code)) {
+    res.status(403).json({ error: "room_required", fallback: true, message: "Codigo de sala invalido." });
+    return;
+  }
+  if (!hasGeminiKey()) return next();
+  const route = req.baseUrl || req.path;
+  const useCache = !AI_NO_CACHE_ROUTES.has(route);
+  const cacheKey = route + "|" + stableStringify(req.body ?? {});
+  const cached = useCache ? aiCache.get(cacheKey) : void 0;
+  if (cached !== void 0) {
+    res.setHeader("X-AI-Cache", "hit");
+    res.json(cached);
+    return;
+  }
+  const limiter = AI_LIGHT_ROUTES.has(route) ? aiLightLimiter : aiHeavyLimiter;
+  const wait = limiter.hit(clientIp(req));
+  if (wait > 0) {
+    res.setHeader("Retry-After", String(wait));
+    res.status(429).json({ error: "rate_limited", fallback: true, retryAfter: wait });
+    return;
+  }
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    if (useCache && res.statusCode === 200 && body && typeof body === "object" && !body.fallback && !body.error) {
+      aiCache.set(cacheKey, body);
+    }
+    return send(body);
+  };
+  next();
+}
+app.use(
+  ["/api/generate-themes", "/api/generate-subthemes", "/api/duvido-check", "/api/bot-think", "/api/onde-estou-moments", "/api/generate-round"],
+  aiGuard
+);
 app.post("/api/generate-themes", async (req, res) => {
   const { excludeThemes = [] } = req.body || {};
   const apiKey = process.env.GEMINI_API_KEY;
@@ -79613,6 +79855,16 @@ ${buildTemOuNaoTemPrompt(
       error: err?.message || "Erro ao gerar conte\xFAdo de IA"
     });
   }
+});
+app.use("/api", (_req, res) => {
+  res.status(404).json({ success: false, error: "not_found" });
+});
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = Number(err?.status || err?.statusCode) || 500;
+  const error = err?.type === "entity.too.large" ? "payload_too_large" : err?.type === "entity.parse.failed" ? "invalid_json" : "server_error";
+  if (status >= 500) console.error("[Roda de Bobo] Erro em", req.method, req.path, err);
+  res.status(status).json({ success: false, error });
 });
 async function setupServer() {
   const isDev = process.env.NODE_ENV !== "production";

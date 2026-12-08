@@ -3,21 +3,10 @@ import { GAME_NAMES } from '../gameNames';
 import { TEAM_META, getActiveTeamIds } from '../../utils/teamUtils';
 import { GAME_EXTRAS, teamOwner, type ExtraDef } from '../../utils/matchExtras';
 
-/** Jogos em que cada um joga por si (os demais pontuam por equipe). */
-export const INDIVIDUAL_GAMES: GameId[] = [
-  'nota',
-  'limite',
-  'quem-sou-eu',
-  'onde-estou',
-  'respostas-sem-perguntas',
-  'estadios',
-  'pontinhos',
-  'na-sua-faixa',
-  'com-terra',
-  'perguntas-e-verdades'
-];
+import { isIndividualGame } from '../../config/gameLimits';
 
-export const isIndividualGame = (g: GameId | null | undefined) => !!g && INDIVIDUAL_GAMES.includes(g);
+/** Jogos em que cada um joga por si (fonte única em config/gameLimits.ts). */
+export { INDIVIDUAL_GAMES, isIndividualGame } from '../../config/gameLimits';
 
 export interface VictoryEntry {
   /** id do jogador ou `team:X` */
@@ -122,6 +111,13 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
     );
   }
 
+  // Os campeoes saem do registro da partida (buildNextRoundUpdater), que ja aplicou o desempate: no empate final
+  // (inclusive 0 a 0) todos os empatados aparecem, e nao so o primeiro da lista.
+  const lastMatch = room.sessionStats?.history?.at(-1);
+  const recorded = lastMatch && lastMatch.gameId === gameId ? (individual ? lastMatch.winnerPlayerIds : lastMatch.winnerTeams) : undefined;
+  if (Array.isArray(recorded) && recorded.length > 0) {
+    ranking = ranking.map((e) => ({ ...e, isWinner: recorded.includes(individual ? e.id : (e.teamId as string)) }));
+  }
   const champions = ranking.filter((e) => e.isWinner);
   const tie = champions.length !== 1;
   const champ = champions[0] || ranking[0];

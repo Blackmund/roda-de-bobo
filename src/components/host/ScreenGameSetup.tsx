@@ -11,7 +11,7 @@ import {
 } from '../../types/game';
 import { getActiveTeamIds, getTeamCount, TEAM_META, cyclePlayerTeamId } from '../../utils/teamUtils';
 import { sounds } from '../../utils/soundEffects';
-import { validatePlayerCount } from '../../config/gameLimits';
+import { isIndividualGame, validatePlayerCount } from '../../config/gameLimits';
 import {
   PRESET_THEMES,
   prefetchRoundsForTheme,
@@ -280,18 +280,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
     }
   };
 
-  const isIndividualMode =
-    room.activeGame === 'nota' ||
-    room.activeGame === 'limite' ||
-    room.activeGame === 'quem-sou-eu' ||
-    room.activeGame === 'onde-estou' ||
-    room.activeGame === 'respostas-sem-perguntas' ||
-    room.activeGame === 'estadios' ||
-    room.activeGame === 'pontinhos' ||
-    room.activeGame === 'adedanha' ||
-    room.activeGame === 'na-sua-faixa' ||
-    room.activeGame === 'com-terra' ||
-    room.activeGame === 'perguntas-e-verdades';
+  const isIndividualMode = isIndividualGame(room.activeGame);
 
   const effectiveTeamCount = getTeamCount(room, customConfig.teamCount);
 

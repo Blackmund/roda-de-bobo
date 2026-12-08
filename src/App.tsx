@@ -1,5 +1,6 @@
 import { isVisualTheme } from './utils/themeUtils';
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGameRoom } from './utils/roomManager';
 import {
@@ -506,6 +507,7 @@ export default function App() {
   const resetMatchFields = (prev: GameRoom): GameRoom => ({
     ...prev,
     roundNumber: 1,
+    tiebreak: null,
     roundLog: [],
     matchExtras: {},
     players: prev.players.map((p) => ({
@@ -692,6 +694,12 @@ export default function App() {
             </div>
           }
         >
+          <ScreenErrorBoundary
+            where="celular"
+            resetKey={`${room.screen}:${room.activeGame || ''}:${room.roundNumber}`}
+            backLabel="Tentar de novo"
+            onBackToLobby={() => forceSync()}
+          >
           <ControllerView
             room={room}
             currentPlayerId={currentUserId}
@@ -707,6 +715,7 @@ export default function App() {
             onNextRound={handleNextRound}
             onForceSync={forceSync}
           />
+          </ScreenErrorBoundary>
         </Suspense>
 
         {renderJoinRoomModal()}
@@ -794,6 +803,11 @@ export default function App() {
             {suddenDeathBanner}
           </div>
         )}
+        <ScreenErrorBoundary
+          where="tv"
+          resetKey={`${room.screen}:${room.activeGame || ''}`}
+          onBackToLobby={handleReturnToLobby}
+        >
         <AnimatePresence initial={false} mode="wait">
           {showLoadingRound ? (
             <motion.div
@@ -1047,6 +1061,7 @@ export default function App() {
             <GameOverScreen room={room} setShareFeedback={setShareFeedback} setActiveGameOverPanel={setActiveGameOverPanel} setIsCompareModalOpen={setIsCompareModalOpen} shareFeedback={shareFeedback} isCompareModalOpen={isCompareModalOpen} activeGameOverPanel={activeGameOverPanel} handleReturnToLobby={handleReturnToLobby} handleRematch={handleRematch} handleRematchSetup={handleRematchSetup} handleResetSessionStats={handleResetSessionStats} />
           ) : null}
         </AnimatePresence>
+        </ScreenErrorBoundary>
       </WindowWrapper>
 
       {/* Dev Multi-Player Simulator Drawer */}

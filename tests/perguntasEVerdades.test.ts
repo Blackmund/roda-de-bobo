@@ -99,12 +99,13 @@ describe('Perguntas e Verdades Engine (O Jogo do Diabo)', () => {
     assert.equal(computeTokenAlertLight(7, true), false); // turns OFF at > 6!
   });
 
-  it('resolves secret token auction and awards +2 bonus on tie', () => {
+  it('resolves secret token auction; a tie at the top is broken without bonus tokens', () => {
     const tieRes = resolveTokenAuction({ p1: 10, p2: 10 }, { p1: 4, p2: 4 }, { p1: false, p2: false });
-    assert.equal(tieRes.status, 'TIE');
-    assert.equal(tieRes.winnerPlayerId, null);
-    assert.equal(tieRes.updatedTokens.p1, 12);
-    assert.equal(tieRes.updatedTokens.p2, 12);
+    assert.equal(tieRes.status, 'WINNER');
+    assert.equal(tieRes.winnerPlayerId, 'p1');
+    assert.equal(tieRes.tieBroken, true);
+    assert.equal(tieRes.updatedTokens.p1, 6);
+    assert.equal(tieRes.updatedTokens.p2, 6);
 
     const winRes = resolveTokenAuction({ p1: 10, p2: 10 }, { p1: 3, p2: 6 }, { p1: false, p2: false });
     assert.equal(winRes.status, 'WINNER');

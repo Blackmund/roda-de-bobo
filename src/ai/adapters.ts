@@ -14,6 +14,7 @@ import { submitRepetenteAnswer, repetenteWriters } from '../utils/repetenteEngin
 import { pickPosition, judgeGuess } from '../utils/respostasEngine';
 import { applyProibidoCardOutcome, getProibidoPlayerRole } from '../utils/proibidoRound';
 import { submitAnswers, requestStop, castVote, startsWithLetter, voteKey, answerOf, playerCanStop } from '../utils/adedanhaEngine';
+import { notaSecretOf } from '../utils/notaSecret';
 
 export interface BotMove {
   key: string;
@@ -239,13 +240,15 @@ const nota: Adapter = (room, bot) => {
   const min = n.scaleMin ?? 1;
   const max = n.scaleMax || 10;
   const q = n.roundData?.pergunta || '';
+  // a nota fica so na TV (onde as IAs rodam) ate a revelacao
+  const secret = notaSecretOf(n) ?? Math.round((min + max) / 2);
   if (n.speakerPlayerId === bot.id && (n.phase === 'STEP_2_CLUE_1' || n.phase === 'STEP_3_CLUE_2')) {
     // a IA da a dica de uma nota proxima (o facil se engana mais de numero)
     const off = chance(pr.acc) ? 0 : Math.round(gauss() * 2);
-    const target = Math.min(max, Math.max(min, n.secretScore + off));
+    const target = Math.min(max, Math.max(min, secret + off));
     const which = n.phase === 'STEP_2_CLUE_1' ? 0 : 1;
     return {
-      key: `nota|${q}|${n.secretScore}|clue${which}|${bot.id}`,
+      key: `nota|${q}|${n.secretId ?? secret}|clue${which}|${bot.id}`,
       delay: thinkMs(bot),
       think: () => botThink('nota-clue', { score: target, min, max, question: q }),
       apply: (prev, data) => {
@@ -261,13 +264,13 @@ const nota: Adapter = (room, bot) => {
     const speaker = room.players.find((player) => player.id === n.speakerPlayerId);
     if (isBot(speaker) && (room.botSay?.playerId !== speaker?.id || !room.botSay?.text.startsWith('Segunda dica: '))) return null;
     return {
-      key: `nota|${q}|${n.secretScore}|vote|${bot.id}`,
+      key: `nota|${q}|${n.secretId ?? secret}|vote|${bot.id}`,
       delay: thinkMs(bot, 1500),
       apply: (prev) => {
         const pn = prev.nota;
         if (!pn || pn.phase !== 'STEP_3_CLUE_2' || pn.votes?.[bot.id] !== undefined) return prev;
         const clue = prev.botSay?.playerId === pn.speakerPlayerId ? prev.botSay.text : '';
-        const estimate = notaFromClue(clue, min, max) ?? pn.secretScore;
+        const estimate = notaFromClue(clue, min, max) ?? notaSecretOf(pn) ?? secret;
         const error = chance(pr.acc) ? 0 : (chance(0.5) ? 1 : -1) * Math.max(1, Math.round(Math.abs(gauss()) * (max - min) * 0.2));
         const guess = Math.min(max, Math.max(min, estimate + error));
         // Mantém a dica visível para os demais bots que ainda vão votar.
@@ -276,10 +279,10 @@ const nota: Adapter = (room, bot) => {
       }
     };
   }
-  if (n.phase === 'STEP_4_REVEAL' && n.revealSubState === 'SPINNING' && n.votes?.[bot.id] === n.secretScore && !(n.selectedCorrectPlayerIds || []).includes(bot.id)) {
+  if (n.phase === 'STEP_4_REVEAL' && n.revealSubState === 'SPINNING' && n.votes?.[bot.id] === secret && !(n.selectedCorrectPlayerIds || []).includes(bot.id)) {
     // acertou: marca a si mesmo como certo antes do piao parar (o diretor ainda pode desmarcar)
     return {
-      key: `nota|${q}|${n.secretScore}|right|${bot.id}`,
+      key: `nota|${q}|${n.secretId ?? secret}|right|${bot.id}`,
       delay: 200,
       apply: (prev) => {
         const pn = prev.nota;

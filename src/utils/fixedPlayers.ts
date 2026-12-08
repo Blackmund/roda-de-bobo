@@ -4,6 +4,7 @@
  */
 
 import { GameRoom, GameId, TeamId, GameHistoryEntry } from '../types/game';
+import { historyWinnerPlayerIds } from './matchWinners';
 
 export interface FixedPlayerDefinition {
   id: string;
@@ -403,6 +404,9 @@ export function updateFixedPlayersAfterMatch(room: GameRoom): Record<string, Fix
       ? 'B'
       : 'EMPATE';
 
+  const lastEntry = room.sessionStats?.history?.[room.sessionStats.history.length - 1];
+  const matchWinners = lastEntry && lastEntry.gameId === room.activeGame ? historyWinnerPlayerIds(lastEntry) : null;
+
   const isCollectiveTeamGame =
     room.activeGame === 'tem-ou-nao-tem' ||
     room.activeGame === 'proibido' ||
@@ -437,7 +441,8 @@ export function updateFixedPlayersAfterMatch(room: GameRoom): Record<string, Fix
       lastPlayed: Date.now()
     };
 
-    const isWinner = winningTeam !== 'EMPATE' && player.team === winningTeam;
+    // o historico da partida (gravado antes desta chamada) diz quem venceu: jogador nos individuais, equipe nos demais
+    const isWinner = matchWinners ? matchWinners.includes(player.id) : winningTeam !== 'EMPATE' && player.team === winningTeam;
     const isMvp = player.id === mvpPlayerId && player.score > 0;
     const matchScore = player.score || 0;
     const roundsPlayed = player.roundsPlayed || room.roundNumber || 1;

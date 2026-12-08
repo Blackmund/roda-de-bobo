@@ -326,12 +326,22 @@ describe('Perguntas e Verdades Logic (Questions & Truth)', () => {
       assert.equal(goodMove.valid, true);
     });
 
-    it('treats 0 vs 0 auction bids as a TIE awarding +2 bonus tokens', () => {
+    it('0 a 0 no leilao: desempate deterministico, sem fichas de bonus e sem repetir (regressao do loop)', () => {
       const res = resolveEngineAuction({ p1: 10, p2: 10 }, { p1: 0, p2: 0 }, {});
-      assert.equal(res.status, 'TIE');
+      assert.equal(res.status, 'WINNER');
+      assert.equal(res.winnerPlayerId, 'p1');
+      assert.equal(res.tieBroken, true);
       assert.deepEqual(res.tiedPlayerIds, ['p1', 'p2']);
-      assert.equal(res.updatedTokens.p1, 12);
-      assert.equal(res.updatedTokens.p2, 12);
+      assert.equal(res.updatedTokens.p1, 10);
+      assert.equal(res.updatedTokens.p2, 10);
+      // a ordem da mesa decide quando as fichas empatam
+      assert.equal(resolveEngineAuction({ p1: 10, p2: 10 }, { p1: 0, p2: 0 }, {}, ['p2', 'p1']).winnerPlayerId, 'p2');
+      // quem tem menos fichas leva antes da ordem da mesa
+      assert.equal(resolveEngineAuction({ p1: 10, p2: 6 }, { p1: 3, p2: 3 }, {}, ['p1', 'p2']).winnerPlayerId, 'p2');
+      // repetir o mesmo leilao 50 vezes nunca cria fichas
+      let tokens = { p1: 10, p2: 10 };
+      for (let i = 0; i < 50; i++) tokens = resolveEngineAuction(tokens, { p1: 0, p2: 0 }, {}).updatedTokens as typeof tokens;
+      assert.deepEqual(tokens, { p1: 10, p2: 10 });
     });
   });
 });

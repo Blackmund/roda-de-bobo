@@ -75,6 +75,8 @@ export interface Player {
   lastBuzzAt?: number;
   /** Ilustracao do jogador para a tela de vitoria (opcional; sem ela a tela usa a marca com iniciais). */
   winnerSpriteUrl?: string;
+  /** Entrou no meio de uma partida: espera a proxima rodada para jogar (o celular mostra o aviso). */
+  waitingNextRound?: boolean;
 }
 
 export interface Team {
@@ -483,6 +485,8 @@ export interface BPState {
   endTriggeredBy: string | null;
   /** depois do gatilho do fim: quantas vezes ainda faltam */
   turnsLeft: number | null;
+  /** passes seguidos; uma volta inteira so de passes encerra a partida */
+  passStreak?: number;
   finished: boolean;
   log: Array<{ id: number; playerId: string; text: string }>;
 }
@@ -639,7 +643,13 @@ export interface NotaGameState {
   revealSubState?: 'SPINNING' | 'REVEALED_LOCKED' | 'SCORING' | 'REVEALED';
   roundData: NotaRoundData;
   speakerPlayerId: string;
-  secretScore: number; // scaleMin to scaleMax
+  /**
+   * Nota secreta (scaleMin a scaleMax). So vai no estado publico depois da revelacao; antes disso fica so na TV
+   * que sorteou (utils/notaSecret.ts, ligada a `secretId`).
+   */
+  secretScore?: number;
+  /** id da nota sorteada nesta rodada (para achar o numero guardado na TV) */
+  secretId?: string;
   scaleMin?: number; // default 1
   scaleMax: number; // default 10 (can be 5, 10, 15, 20, or custom)
   allowCloseVote?: boolean;
@@ -886,6 +896,19 @@ export interface RoundActivityEvent {
   timestamp: number;
 }
 
+export interface TiebreakState {
+  /** 1, 2 ou 3: qual rodada extra de desempate e esta */
+  round: number;
+  /** 'player' nos jogos individuais, 'team' nos de equipe */
+  mode: 'player' | 'team';
+  /** ids dos jogadores (mode player) ou das equipes (mode team) empatados */
+  contenders: string[];
+  /** primeira rodada (roundNumber da sala) deste desempate */
+  startRound: number;
+  /** quantas rodadas da sala este desempate usa (uma por equipe nos jogos de vez por equipe) */
+  rounds: number;
+}
+
 export interface GameHistoryEntry {
   id: string;
   gameId: GameId;
@@ -901,6 +924,16 @@ export interface GameHistoryEntry {
   playerScores?: PlayerScoreSnapshot[];
   mvp?: MatchMVPSnapshot;
   roundLog?: RoundActivityEvent[];
+  /** 'individual' nos jogos em que cada um joga por si (o vencedor e um jogador, nao a equipe) */
+  scoring?: 'individual' | 'team';
+  /** quem venceu (jogadores); no empate final, todos os empatados dividem a vitoria */
+  winnerPlayerIds?: string[];
+  /** equipes que venceram (mais de uma quando a vitoria foi dividida) */
+  winnerTeams?: TeamId[];
+  /** a partida terminou empatada mesmo depois das rodadas de desempate */
+  sharedVictory?: boolean;
+  /** rodadas de desempate jogadas */
+  tiebreakRounds?: number;
 }
 
 export interface SessionStats {
@@ -954,6 +987,8 @@ export interface GameRoom {
   matchExtras?: Record<string, Record<string, number>>;
   /** Rodadas escolhidas no inicio da partida (antes de morte subita), para a revanche. */
   baseMaxRounds?: number;
+  /** Desempate em andamento (app/tiebreak.ts): so os empatados disputam as rodadas extras. */
+  tiebreak?: TiebreakState | null;
   limite?: LimiteGameState;
   duvido?: DuvidoGameState;
   proibido?: ProibidoGameState;

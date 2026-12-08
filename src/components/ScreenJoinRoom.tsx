@@ -5,6 +5,7 @@ import {
   PartyRole,
   QuickSelectSeatOption,
   getUnclaimedQuickSelectPlayers,
+  checkJoinName,
   sanitizeRoomCode
 } from '../utils/partyNetworkEngine';
 import {
@@ -184,6 +185,19 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     if (!cleanName) {
       sounds.playBuzzer();
       setErrorMessage('Selecione seu nome da casa ou digite seu apelido para entrar.');
+      return;
+    }
+
+    // nome repetido ou de IA nao toma o lugar de ninguem: avisa e sugere "Carla 2"
+    const nameCheck = checkJoinName(cleanCode === room.roomId ? room : { players: [] }, cleanName, currentClientId);
+    if (!nameCheck.ok) {
+      sounds.playBuzzer();
+      if (nameCheck.suggestion) setPlayerName(nameCheck.suggestion);
+      setErrorMessage(
+        nameCheck.suggestion
+          ? `${nameCheck.message} Que tal "${nameCheck.suggestion}"? Toque em entrar de novo.`
+          : nameCheck.message
+      );
       return;
     }
 

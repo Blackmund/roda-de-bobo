@@ -329,7 +329,13 @@ function log(s: BPState, playerId: string, text: string): BPState {
   return { ...s, log: [...s.log.slice(-29), { id: (s.log[s.log.length - 1]?.id ?? 0) + 1, playerId, text }] };
 }
 
-function nextTurn(s: BPState): BPState {
+function nextTurn(s0: BPState, passed = false): BPState {
+  // Passar a vez sem levar nada conta o turno, e uma volta inteira so desses passes (ninguem consegue colocar nem
+  // pegar peca) encerra a partida: sem isso o jogo ficava para sempre em "passar a vez" quando os parques nao fecham
+  // e o estoque verde acaba. Passar levando uma Area Verde e progresso (o estoque e finito) e zera a contagem.
+  const passStreak = passed ? (s0.passStreak || 0) + 1 : 0;
+  const s = { ...s0, passStreak };
+  if (passed && passStreak >= s.order.length) return { ...s, turnsLeft: 0, finished: true, pending: [] };
   if (s.turnsLeft !== null) {
     const left = s.turnsLeft - 1;
     if (left <= 0) return { ...s, turnsLeft: 0, finished: true, pending: [] };
@@ -384,15 +390,22 @@ export function bpPlace(s: BPState, pid: string, uid: string, m: number[][], x: 
   return next.pending.length > 0 ? autoSkipCrew(next) : closeTurn(next, pid);
 }
 
-/** Equipe de obra sem lugar (4 areas, pilhas vazias ou sem encaixe) nao da nada: some da fila. */
+/**
+ * Recompensa que nao tem o que dar some da fila: equipe de obra sem lugar (4 areas, pilhas vazias ou sem encaixe)
+ * e carrinho/betoneira/escavadeira com o estoque daquele tipo vazio. Antes, um carrinho com as Areas Verdes
+ * esgotadas deixava a vez presa para sempre (ninguem conseguia pegar nada).
+ */
 function autoSkipCrew(s: BPState): BPState {
   let out = s;
   while (out.pending.length > 0) {
     const p = out.pending[0];
-    if (p.kind !== 'crew') break;
-    const park = out.parks[p.playerId];
-    const empty = out.areaPiles.every((pile) => pile.length === 0);
-    if (areaSpots(park).length > 0 && !empty) break;
+    if (p.kind === 'crew') {
+      const park = out.parks[p.playerId];
+      const empty = out.areaPiles.every((pile) => pile.length === 0);
+      if (areaSpots(park).length > 0 && !empty) break;
+    } else if (rewardOptions(out, p.kind).length > 0) {
+      break;
+    }
     out = { ...out, pending: out.pending.slice(1) };
   }
   if (out.pending.length === 0 && s.pending.length > 0) return closeTurn(out, s.pending[0].playerId);
@@ -459,7 +472,7 @@ export function topAreaIcons(s: BPState, pileIdx: 0 | 1): Array<BPIcon | null> |
 export function bpPass(s: BPState, pid: string): BPState {
   if (s.finished || bpCurrent(s) !== pid || s.pending.length > 0) return s;
   if (bpCanPlaceAny(s.parks[pid])) return s;
-  if (rewardOptions(s, 'pass').length === 0) return log(nextTurn(s), pid, 'passou a vez');
+  if (rewardOptions(s, 'pass').length === 0) return log(nextTurn(s, true), pid, 'passou a vez');
   return log({ ...s, pending: [{ playerId: pid, kind: 'pass' }] }, pid, 'passou a vez');
 }
 
@@ -637,3 +650,25 @@ export function bpBoard(s: BPState, pid: string): CTBoard {
 
 /** Ordem de "donos" usada para colorir: Areas Verdes teal, Casas crimson, Cercados ambar. */
 export const BP_COLOR_ORDER = ['green', 'house', 'enclosure'];
+
+/** Diretor pula a vez de quem sumiu: perde a vez sem levar nada (conta como passe). */
+export function bpSkipTurn(s: BPState): BPState {
+  const pid = bpCurrent(s);
+  if (!pid) return s;
+  return log(nextTurn({ ...s, pending: [] }, true), pid, 'perdeu a vez');
+}
+
+/** Tira um jogador da partida: sai da ordem de vez (o parque dele fica so para consulta). */
+export function bpRemovePlayer(s: BPState, pid: string): BPState {
+  const idx = s.order.indexOf(pid);
+  if (idx < 0 || s.finished) return s;
+  const order = s.order.filter((id) => id !== pid);
+  if (order.length === 0) return { ...s, order, finished: true, pending: [] };
+  const n = s.order.length;
+  const cur = ((s.turnIdx % n) + n) % n;
+  // quem estava na vez continua na vez; se era o removido, a vez passa para o proximo
+  const turnIdx = idx < cur ? cur - 1 : cur === idx ? idx % order.length : cur;
+  const pending = s.pending.filter((p) => p.playerId !== pid);
+  const turnsLeft = s.turnsLeft === null ? null : Math.min(s.turnsLeft, order.length);
+  return { ...s, order, turnIdx, pending, turnsLeft, passStreak: 0 };
+}

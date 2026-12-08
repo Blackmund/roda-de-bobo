@@ -1,3 +1,4 @@
+import type { PerguntasEVerdadesGameState } from "../types/game";
 /**
  * Official Game Engine & Pure Mathematical/Logical Rules for:
  * "PERGUNTAS E VERDADES" (Questions and Truth — O Jogo do Diabo: Death Room)
@@ -564,6 +565,19 @@ export function computeTokenAlertLight(
   return previousAlertState;
 }
 
+/**
+ * Resposta da vez para o banner da TV: a pergunta mais recente do historico (questionHistory guarda a mais nova
+ * primeiro), se foi feita nesta vez e por quem esta jogando. Derivada do estado sincronizado.
+ */
+export function latestTurnAnswer(
+  pv: Pick<PerguntasEVerdadesGameState, 'questionHistory' | 'auctionRound' | 'activeTurnPlayerId'> | null | undefined
+): { question: string; answer: string; asker: string; target?: string } | null {
+  const last = pv?.questionHistory?.[0];
+  if (!pv || !last) return null;
+  if (last.roundNumber !== pv.auctionRound || last.askerPlayerId !== pv.activeTurnPlayerId) return null;
+  return { question: last.formattedQuestion, answer: last.answerSummary, asker: last.askerName, target: last.targetName };
+}
+
 export interface TokenAuctionResolution {
   status: 'WINNER' | 'TIE' | 'NO_BIDS';
   winnerPlayerId: string | null;
@@ -574,17 +588,38 @@ export interface TokenAuctionResolution {
   updatedAlerts: Record<string, boolean>;
   updatedAlertLights: Record<string, boolean>;
   message: string;
+  /** o maior lance empatou e o vencedor saiu pelo desempate (menos fichas, depois a ordem da mesa) */
+  tieBroken?: boolean;
+}
+
+/**
+ * Desempate deterministico do leilao: entre os empatados no maior lance, vence quem tem MENOS fichas;
+ * se ainda empatar, o primeiro na ordem da mesa (`tableOrder`, que a TV gira a cada leilao a partir de quem
+ * jogou por ultimo). Sem ficha de bonus e sem repetir o leilao: antes o empate devolvia os lances, dava +2 fichas
+ * e reabria o leilao, e um 0 a 0 repetia para sempre.
+ */
+export function breakAuctionTie(
+  tied: string[],
+  playerTokens: Record<string, number>,
+  tableOrder: string[] = Object.keys(playerTokens)
+): string {
+  const pos = (id: string) => {
+    const i = tableOrder.indexOf(id);
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return [...tied].sort((a, b) => (playerTokens[a] ?? 10) - (playerTokens[b] ?? 10) || pos(a) - pos(b))[0];
 }
 
 /**
  * Resolves the secret token auction for a round:
- * - If highest bidders tie: tied players recover their bid AND receive +2 bonus tokens, and auction repeats!
- * - If single highest bidder: all players pay their bid, highest bidder wins the action turn.
+ * - All players pay their bid, the highest bidder wins the action turn.
+ * - Tie at the top (including everybody at 0): decided by `breakAuctionTie` (no bonus, no new auction).
  */
 export function resolveTokenAuction(
   playerTokens: Record<string, number>,
   bids: Record<string, number>,
-  currentAlerts: Record<string, boolean> = {}
+  currentAlerts: Record<string, boolean> = {},
+  tableOrder?: string[]
 ): TokenAuctionResolution {
   const entries = Object.entries(bids);
   if (entries.length === 0) {
@@ -628,30 +663,9 @@ export function resolveTokenAuction(
   const updatedTokens = { ...playerTokens };
   const updatedAlerts = { ...currentAlerts };
 
-  // Official Tie Rule: Top tied bidders recover their submitted tokens + gain +2 bonus tokens!
-  if (topBidders.length > 1) {
-    topBidders.forEach((pid) => {
-      const current = updatedTokens[pid] ?? 10;
-      const next = current + 2;
-      updatedTokens[pid] = next;
-      updatedAlerts[pid] = computeTokenAlertLight(next, updatedAlerts[pid] ?? false);
-    });
-
-    return {
-      status: 'TIE',
-      winnerPlayerId: null,
-      winningBid: maxBid,
-      highestBid: maxBid,
-      tiedPlayerIds: topBidders,
-      updatedTokens,
-      updatedAlerts,
-      updatedAlertLights: updatedAlerts,
-      message: `EMPATE NO MAIOR LANCE (${maxBid} tokens)! Os jogadores empatados no topo recuperaram seus tokens e ganharam +2 TOKENS BÔNUS! Façam um novo lance secreto.`
-    };
-  }
-
-  // Single winner: deduct submitted tokens from each bidder
-  const winnerPlayerId = topBidders[0];
+  // Empate no maior lance: desempate deterministico, sem bonus e sem novo leilao.
+  const tieBroken = topBidders.length > 1;
+  const winnerPlayerId = tieBroken ? breakAuctionTie(topBidders, playerTokens, tableOrder) : topBidders[0];
   entries.forEach(([pid, bid]) => {
     const current = updatedTokens[pid] ?? 10;
     const clampedBid = Math.min(current, Math.max(0, Math.round(bid || 0)));
@@ -665,11 +679,14 @@ export function resolveTokenAuction(
     winnerPlayerId,
     winningBid: maxBid,
     highestBid: maxBid,
-    tiedPlayerIds: [],
+    tiedPlayerIds: tieBroken ? topBidders : [],
     updatedTokens,
     updatedAlerts,
     updatedAlertLights: updatedAlerts,
-    message: `Leilão encerrado! Maior lance venceu o direito de agir na rodada.`
+    tieBroken,
+    message: tieBroken
+      ? `Empate no maior lance (${maxBid} fichas): desempata quem tem menos fichas e, depois, a ordem da mesa.`
+      : `Leilão encerrado! Maior lance venceu o direito de agir na rodada.`
   };
 }
 

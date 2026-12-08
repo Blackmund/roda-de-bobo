@@ -1,3 +1,4 @@
+import { TurnControls } from '../components/host/TurnControls';
 import React from 'react';
 import { Suspense } from 'react';
 import { useDevMode } from './devMode';
@@ -68,6 +69,7 @@ export const PlayingScreen: React.FC<PlayingScreenProps> = ({
                   <ActiveTurnBanner room={room} />
                 </div>
               )}
+              {isTvMode && <TurnControls room={room} broadcastState={broadcastState} />}
               <div className="flex-1 min-h-0 relative">
               <Suspense
                 fallback={

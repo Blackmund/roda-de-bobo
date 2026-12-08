@@ -19,6 +19,7 @@ import {
   formatOfficialQuestionText,
   computeOfficialQuestionAnswer,
   resolveTokenAuction,
+  latestTurnAnswer,
   applyRoundEndTokenRecharge,
   verifyTruthDeclaration,
   dealValidRandomHand,
@@ -160,12 +161,9 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
   const [showManualWinnerModal, setShowManualWinnerModal] = useState(false);
   const [oralAnswerInput, setOralAnswerInput] = useState('');
   const [revealedTokensMap, setRevealedTokensMap] = useState<Record<string, boolean>>({});
-  const [lastAnsweredBanner, setLastAnsweredBanner] = useState<{
-    question: string;
-    answer: string;
-    asker: string;
-    target?: string;
-  } | null>(null);
+  // A resposta da vez vem do estado sincronizado (a pergunta mais recente do historico, desta vez e de quem joga),
+  // e nao de um estado local: assim a pergunta feita por uma IA ou por outro aparelho aparece com a resposta certa.
+  const lastAnsweredBanner = latestTurnAnswer(pv);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isBenchOpen, setIsBenchOpen] = useState(false);
   const [deductionNotes, setDeductionNotes] = useState<string[]>(new Array(8).fill(''));
@@ -547,13 +545,6 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
       timestamp: Date.now()
     };
 
-    setLastAnsweredBanner({
-      question: formattedText,
-      answer: finalAnswer,
-      asker: activeTurnPlayer.name,
-      target: targetOpponent.name
-    });
-
     onUpdatePVState((prev) => ({
       ...prev,
       questionHistory: [entry, ...(prev.questionHistory || [])]
@@ -627,7 +618,10 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
 
   const handleResolveAuctionOnTV = () => {
     onUpdatePVState((prev) => {
-      const res = resolveTokenAuction(prev.tokens, prev.currentBids, prev.tokenAlertLight);
+      // ordem da mesa para o desempate: comeca por quem vem depois de quem jogou por ultimo
+      const lastIdx = activePlayers.findIndex((p) => p.id === prev.activeTurnPlayerId);
+      const tableOrder = activePlayers.map((_, i) => activePlayers[(Math.max(0, lastIdx) + 1 + i) % activePlayers.length].id);
+      const res = resolveTokenAuction(prev.tokens, prev.currentBids, prev.tokenAlertLight, tableOrder);
       if (res.status === 'TIE') {
         sounds.playPowerup();
         const tiedNames = res.tiedPlayerIds
@@ -685,7 +679,9 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
         targetOpponentId: defaultOpponent,
         auctionWinnerId: winnerId,
         auctionWinningBid: res.highestBid,
-        auctionTieMessage: null,
+        auctionTieMessage: res.tieBroken
+          ? `Empate em ${res.highestBid} fichas: ${(activePlayers.find((p) => p.id === winnerId)?.name || '').toUpperCase()} leva por ter menos fichas (ou pela ordem da mesa).`
+          : null,
         timerActive: false
       };
     });
@@ -705,7 +701,6 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
 
   const handleAdvanceNextRoundWithRecharge = () => {
     sounds.playPowerup();
-    setLastAnsweredBanner(null);
     setTruthFailedThisTurn(false);
     setActionMode('QUESTION');
     onUpdatePVState((prev) => {
@@ -787,7 +782,6 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
 
   const handleStartNextMatchRound = () => {
     sounds.playPowerup();
-    setLastAnsweredBanner(null);
     setTruthFailedThisTurn(false);
     setActionMode('QUESTION');
     onUpdatePVState((prev) => {

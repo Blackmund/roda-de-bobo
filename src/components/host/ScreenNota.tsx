@@ -14,6 +14,7 @@ import { isShowRuleset } from '../../config/rulesets';
 import confetti from 'canvas-confetti';
 import { EyeOff, RefreshCw, ArrowRight, Check, Dices, Info, RotateCcw, X as XIcon } from 'lucide-react';
 import { PlayerMark } from '../rdb/PlayerMark';
+import { newNotaSecretId, notaSecretOf, revealNotaSecret, storeNotaSecret } from '../../utils/notaSecret';
 
 interface ScreenNotaProps {
   room: GameRoom;
@@ -82,11 +83,15 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
   // Step 1A -> 1B: Draw CSPRNG secret score and start Pião do Baú spin
   const handleStartSecretDraw = () => {
     sounds.playPowerup();
+    // a nota fica so nesta TV (utils/notaSecret.ts); o estado publico leva apenas o id
     const freshScore = drawRandomScoreCSPRNG(scaleMin, scaleMax);
+    const secretId = newNotaSecretId();
+    storeNotaSecret(secretId, freshScore);
     onUpdateNotaState((prev) => ({
       ...prev,
       phase: 'STEP_1_DRAW',
-      secretScore: freshScore,
+      secretScore: undefined,
+      secretId,
       drawSubState: 'SPINNING'
     }));
   };
@@ -151,7 +156,8 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
   const handleGoToStep4Reveal = () => {
     sounds.playPowerup();
     onUpdateNotaState((prev) => ({
-      ...prev,
+      // so agora a nota entra no estado publico
+      ...revealNotaSecret(prev),
       phase: 'STEP_4_REVEAL',
       revealSubState: 'SPINNING',
       selectedCorrectPlayerIds: [],
@@ -384,7 +390,7 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
                 <h2>Só {speaker?.name} olha. Memorize a nota.</h2>
                 <div className="rdb-nota-wheel">
                   <SpinningNumberWheel
-                    targetNumber={nota.secretScore}
+                    targetNumber={notaSecretOf(nota) ?? scaleMin}
                     minRange={scaleMin}
                     maxRange={scaleMax}
                     durationMs={3400}
@@ -454,7 +460,7 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
                 <h2>{revealSubState === 'REVEALED_LOCKED' ? `A nota de ${speaker?.name} é` : `Qual foi a nota de ${speaker?.name}?`}</h2>
                 <div className="rdb-nota-wheel">
                   <SpinningNumberWheel
-                    targetNumber={nota.secretScore}
+                    targetNumber={notaSecretOf(nota) ?? scaleMin}
                     minRange={scaleMin}
                     maxRange={scaleMax}
                     durationMs={3500}

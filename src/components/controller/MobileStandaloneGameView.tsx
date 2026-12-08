@@ -44,8 +44,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
   onUpdateRoom,
   children
 }) => {
-  const isIndividual =
-    isIndividualGame(room.activeGame) || room.activeGame === 'adedanha';
+  const isIndividual = isIndividualGame(room.activeGame);
 
   const currentQuestionHeadline = (() => {
     if (room.activeGame === 'limite' && room.limite?.roundData) {
@@ -269,7 +268,7 @@ export const MobileStandaloneGameView: React.FC<MobileStandaloneGameViewProps> =
               </div>
               <div className="flex justify-center">
                 <SpinningNumberWheel
-                  targetNumber={room.nota.secretScore}
+                  targetNumber={room.nota.secretScore ?? room.nota.scaleMin ?? 1}
                   scaleMin={room.nota.scaleMin ?? 1}
                   scaleMax={room.nota.scaleMax || 10}
                   isSpinning={false}

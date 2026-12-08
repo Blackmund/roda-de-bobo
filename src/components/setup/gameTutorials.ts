@@ -284,7 +284,7 @@ export const GAME_TUTORIALS: Record<GameId, GameTutorialDefinition> = {
       'DECLARAR A VERDADE CRAVANDO AS 8 CARTAS DO RIVAL PARA VENCER'
     ],
     scoringSummary: [
-      'Empate no leilão devolve as fichas e bonifica ambos com +2 fichas extras.',
+      'Empate no leilão: leva quem tem menos fichas; se ainda empatar, quem vem primeiro na ordem da mesa.',
       'Cravar todas as 8 cartas do oponente na Declaração da Verdade garante vitória imediata!'
     ]
   },

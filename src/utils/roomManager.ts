@@ -4,6 +4,9 @@
  * localStorage persistence, and REST fallback with automatic reconnection.
  */
 
+import { normalizeRoomState } from './normalizeRoomState';
+import { setAiRoomCode } from './aiRoomAuth';
+import { removePlayerFromGameState } from '../app/turnControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameRoom, Player, GameId, ScreenState, TeamId, ConnectionMode, DEFAULT_GAME_CUSTOM_CONFIG } from '../types/game';
 import { sounds } from './soundEffects';
@@ -18,7 +21,8 @@ import {
   saveRoomStateToStorage,
   loadRoomStateFromStorage,
   clearRoomStateFromStorage,
-  isResumableGame
+  isResumableGame,
+  shouldAutoResume
 } from './sessionPersistence';
 import { FIXED_PLAYERS } from './fixedPlayers';
 import {
@@ -31,6 +35,7 @@ import {
   PartyRole,
   claimOrRegisterPlayerInRoom,
   reconnectPlayerInRoom,
+  markStalePlayersOffline,
   triggerPingOnPlayerInRoom,
   triggerBuzzReadyInRoom,
   emitPartyProtocolMessage,
@@ -45,7 +50,8 @@ import {
   syncTeamsRecordFromPlayers,
   normalizePlayersToTeamCount
 } from './teamUtils';
-import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
+import { isRoomApiAvailable, markApiUnavailable, postToApi } from './apiAvailability';
+
 import { applyRuleset, getRulesetPreset } from '../config/rulesets';
 import { mergeConcurrentSubmissions } from './concurrentSubmissions';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
@@ -163,6 +169,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     typeof navigator !== 'undefined' && !navigator.onLine ? 'Offline' : 'Reconnecting'
   );
   const [presenceCount, setPresenceCount] = useState<number>(1);
+  // ultimo sinal (CLIENT_PING) de cada celular, para a presenca expirar depois de 15 s
+  const lastSeenRef = useRef<Map<string, number>>(new Map());
   const [presencePeers, setPresencePeers] = useState<PresencePeer[]>([
     { userId: currentUserId, isHost, onlineAt: new Date().toISOString() }
   ]);
@@ -192,10 +200,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
 
-  const applyRemoteState = useCallback((incoming: GameRoom) => {
+  const applyRemoteState = useCallback((raw: GameRoom) => {
+    // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
+    const incoming = normalizeRoomState(raw);
     if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
         incoming.naSuaFaixa?.rulesVersion !== 2)) return;
-    const newState = publicFaixaRoom(incoming);
+    const newState = incoming;
     setRoom((prev) => {
       // Prevent an uninitialized remote client with 0 players from wiping out the Host's existing players
       if (isHost && (prev?.players?.length || 0) > 0 && (newState.players?.length || 0) === 0) {
@@ -302,6 +312,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   rebroadcastRef.current = broadcastState;
 
   const activeRoomCode = (room?.roomId || roomId || 'RODA').toUpperCase();
+
+  // As rotas de IA do servidor pedem o codigo da sala (cabecalho X-Room-Code, ver aiRoomAuth.ts).
+  useEffect(() => {
+    setAiRoomCode(activeRoomCode);
+  }, [activeRoomCode]);
 
   const connectRealtime = useCallback(() => {
     if (unmountedRef.current) return;
@@ -496,8 +511,31 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           broadcastState((prev) => triggerBuzzReadyInRoom(prev, action.playerId));
         }
       },
-      onClientPing: () => {
+      onClientPing: (ping) => {
         if (unmountedRef.current || !isHost) return;
+        // presenca: guarda o ultimo sinal do celular; se ele estava offline, volta a aparecer conectado
+        const now = Date.now();
+        lastSeenRef.current.set(ping.clientId, now);
+        const isBack = (p: Player) => (p.deviceClientId === ping.clientId || p.id === ping.clientId) && p.connected === false;
+        // a volta e publicada como a saida (senao o servidor e os outros celulares continuam vendo "offline")
+        if (roomRef.current?.players.some(isBack) && rebroadcastRef.current) {
+          rebroadcastRef.current((prev) =>
+            prev.players.some(isBack)
+              ? { ...prev, players: prev.players.map((p) => (isBack(p) ? { ...p, connected: true, lastActive: now } : p)) }
+              : prev
+          );
+          return;
+        }
+        setRoom((prev) =>
+          prev.players.some((p) => (p.deviceClientId === ping.clientId || p.id === ping.clientId) && p.connected === false)
+            ? {
+                ...prev,
+                players: prev.players.map((p) =>
+                  p.deviceClientId === ping.clientId || p.id === ping.clientId ? { ...p, connected: true, lastActive: now } : p
+                )
+              }
+            : prev
+        );
       }
     });
     cloudTransportRef.current = cloudTransport;
@@ -642,6 +680,14 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     const heartbeatInterval = window.setInterval(() => {
       if (unmountedRef.current) return;
       if (isHost) {
+        // celular sem sinal ha mais de 15 s aparece offline na TV e em todos os aparelhos: a mudanca e publicada
+        // (antes ficava so no estado local da TV, e o servidor e os celulares continuavam vendo "conectado")
+        const lastSeen = (p: Player) =>
+          Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0);
+        const current = roomRef.current;
+        if (current && markStalePlayersOffline(current, Date.now(), undefined, lastSeen) !== current) {
+          rebroadcastRef.current?.((prev) => markStalePlayersOffline(prev, Date.now(), undefined, lastSeen));
+        }
         emitPartyProtocolMessage({
           type: 'HEARTBEAT_PING',
           payload: {
@@ -668,7 +714,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       .then((json) => {
         if (unmountedRef.current) return;
         setConnectionStatus('Connected');
-        const serverState = json.state as GameRoom | null;
+        const serverState = normalizeRoomState(json?.state);
 
         if (isHost) {
           // Determine the best saved state between localStorage and server memory
@@ -677,7 +723,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
               ? localSaved
               : serverState;
 
-          if (candidateSaved && isResumableGame(candidateSaved)) {
+          if (candidateSaved && lastLocalUpdateRef.current === 0 && shouldAutoResume(candidateSaved)) {
+            // F5 no meio da partida: volta sozinha para a mesma partida (e os celulares junto)
+            setResumableRoom(null);
+            broadcastState(() => ({ ...candidateSaved }));
+          } else if (candidateSaved && isResumableGame(candidateSaved)) {
             saveRoomStateToStorage(candidateSaved);
             setResumableRoom(candidateSaved);
             // Keep host in Lobby after refresh so the 'Resume Game' prompt is presented,
@@ -704,8 +754,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
       })
       .catch(() => {
-        if (!unmountedRef.current && !navigator.onLine) {
-          setConnectionStatus('Offline');
+        if (unmountedRef.current) return;
+        if (!navigator.onLine) setConnectionStatus('Offline');
+        // sem servidor: a sala salva neste aparelho ainda volta sozinha para a partida
+        if (isHost && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
+          setResumableRoom(null);
+          broadcastState(() => ({ ...localSaved }));
         }
       });
 
@@ -1084,9 +1138,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       if (updatedPlayers.length > 0 && !updatedPlayers.some((p) => p.isVip)) {
         updatedPlayers[0] = { ...updatedPlayers[0], isVip: true };
       }
+      // limpa o jogador do estado do jogo em andamento (ordem de vez, papeis, palpites)
+      const cleaned = removePlayerFromGameState(prev, playerId, updatedPlayers);
 
       return {
-        ...prev,
+        ...cleaned,
         players: updatedPlayers,
         teams: syncTeamsRecordFromPlayers(prev.teams, updatedPlayers, false)
       };

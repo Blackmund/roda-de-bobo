@@ -26,6 +26,64 @@ export interface SavedPartySession {
   updatedAt: number;
 }
 
+/** Tamanho maximo do nome de um jogador (o servidor tambem corta). */
+export const MAX_PLAYER_NAME_LENGTH = 24;
+
+const BOT_ID_RE = /^ia-(facil|medio|dificil|impossivel)-/;
+const isBotSeat = (p: Pick<Player, 'id'>) => BOT_ID_RE.test(p.id);
+const norm = (s: string) => s.trim().toLowerCase();
+
+/** Nomes que comecam com "IA " sao das IAs: um celular nao pode usar. */
+export function isReservedBotName(name: string): boolean {
+  return /^ia(\s|$)/i.test((name || '').trim());
+}
+
+/** Limpa o nome digitado: tira espacos duplos e corta em 24 caracteres. */
+export function cleanPlayerName(name: string): string {
+  return (name || '').replace(/\s+/g, ' ').trim().slice(0, MAX_PLAYER_NAME_LENGTH).trim();
+}
+
+/**
+ * Um lugar ja existente so pode ser assumido PELO NOME quando esta livre: nao e de uma IA e nunca teve um
+ * celular ligado (lugar criado na TV, offline). Antes, um 2o celular com o mesmo nome (ou "IA Facil") tomava o
+ * lugar de outro jogador sem aviso.
+ */
+export function isSeatFreeToClaimByName(p: Player): boolean {
+  if (isBotSeat(p)) return false;
+  if (p.deviceClientId) return false;
+  return p.connectionType !== 'mobile' && p.connectionType !== 'master';
+}
+
+/** Nome livre na sala: "Carla" ja usado (por um lugar que nao da para assumir) vira "Carla 2", "Carla 3"... */
+export function suggestFreeName(room: Pick<GameRoom, 'players'>, name: string, ignorePlayerId?: string): string {
+  const taken = new Set(room.players.filter((p) => p.id !== ignorePlayerId).map((p) => norm(p.name)));
+  if (!taken.has(norm(name))) return name;
+  for (let i = 2; i < 100; i++) {
+    const suffix = ` ${i}`;
+    const candidate = name.slice(0, MAX_PLAYER_NAME_LENGTH - suffix.length).trim() + suffix;
+    if (!taken.has(norm(candidate))) return candidate;
+  }
+  return `${name.slice(0, 16)} ${Date.now() % 1000}`;
+}
+
+export type JoinNameCheck =
+  | { ok: true; name: string; claimsSeatId?: string }
+  | { ok: false; reason: 'empty' | 'reserved' | 'taken'; message: string; suggestion?: string };
+
+/** Checagem do nome antes de entrar (o celular mostra o aviso e a sugestao). */
+export function checkJoinName(room: Pick<GameRoom, 'players'>, rawName: string, clientId?: string): JoinNameCheck {
+  const name = cleanPlayerName(rawName);
+  if (!name) return { ok: false, reason: 'empty', message: 'Digite seu nome.' };
+  if (isReservedBotName(name)) {
+    return { ok: false, reason: 'reserved', message: 'Nomes que começam com "IA" são das IAs. Escolha outro nome.' };
+  }
+  const same = room.players.find((p) => norm(p.name) === norm(name));
+  if (!same || (clientId && (same.deviceClientId === clientId || same.id === clientId))) return { ok: true, name };
+  if (isSeatFreeToClaimByName(same)) return { ok: true, name, claimsSeatId: same.id };
+  const suggestion = suggestFreeName(room, name);
+  return { ok: false, reason: 'taken', message: `Já tem alguém chamado ${same.name} na sala.`, suggestion };
+}
+
 export interface JoinRequestPayload {
   clientId: string;
   playerName: string;
@@ -318,10 +376,10 @@ export function getUnclaimedQuickSelectPlayers(
     });
   }
 
-  // 2. Any custom players already added on TV who are not in FIXED_PLAYERS
+  // 2. Any custom players already added on TV who are not in FIXED_PLAYERS (IAs nao entram na lista)
   for (const p of room.players) {
     const normName = p.name.trim().toLowerCase();
-    if (seenNames.has(normName)) continue;
+    if (seenNames.has(normName) || isBotSeat(p)) continue;
     seenNames.add(normName);
 
     const isClaimedByAnotherPhone = Boolean(
@@ -375,7 +433,9 @@ export function claimOrRegisterPlayerInRoom(
   claimedPlayer: Player;
   wasExistingSeat: boolean;
 } {
-  const cleanName = (request.playerName || '').trim();
+  // nome de IA ("IA Facil") nao vale para um celular: vira um nome comum
+  const typedName = cleanPlayerName(request.playerName || '');
+  const cleanName = isReservedBotName(typedName) ? '' : typedName;
   const normalizedName = cleanName.toLowerCase();
   const fixedDef = request.fixedPlayerId
     ? FIXED_PLAYERS.find((fp) => fp.id === request.fixedPlayerId)
@@ -383,20 +443,21 @@ export function claimOrRegisterPlayerInRoom(
 
   const isFixedPlayer = Boolean(fixedDef);
   const fixedPlayerId = fixedDef ? fixedDef.id : request.fixedPlayerId;
-  const finalName = fixedDef ? fixedDef.name : cleanName || `Jogador ${room.players.length + 1}`;
+  const requestedName = fixedDef ? fixedDef.name : cleanName || `Jogador ${room.players.length + 1}`;
   const connectionType: 'mobile' | 'master' = request.role === 'master' ? 'master' : 'mobile';
 
-  // Look for an existing seat by:
-  // 1) matching deviceClientId or id
-  // 2) matching fixedPlayerId
-  // 3) matching case-insensitive player name
-  const existingSeat = room.players.find(
-    (p) =>
-      p.deviceClientId === request.clientId ||
-      p.id === request.clientId ||
-      (fixedPlayerId && p.fixedPlayerId === fixedPlayerId) ||
-      p.name.trim().toLowerCase() === finalName.trim().toLowerCase()
-  );
+  // Lugar existente:
+  // 1) o mesmo aparelho (deviceClientId ou id) sempre volta para o seu lugar;
+  // 2) pelo jogador fixo ou pelo nome, so se o lugar estiver livre (sem celular e nao for de IA).
+  const existingSeat =
+    room.players.find((p) => p.deviceClientId === request.clientId || p.id === request.clientId) ||
+    room.players.find(
+      (p) =>
+        isSeatFreeToClaimByName(p) &&
+        ((fixedPlayerId && p.fixedPlayerId === fixedPlayerId) || norm(p.name) === norm(requestedName))
+    );
+  // nome ja usado por outro lugar (que nao da para assumir): entra como "Carla 2"
+  const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
 
   const finalAvatar = resolvePlayerAvatar({
     explicitAvatar: request.avatar || existingSeat?.avatar,
@@ -458,9 +519,12 @@ export function claimOrRegisterPlayerInRoom(
     ? fixedDef.defaultTeam
     : pickLeastPopulatedTeam(room.players, getActiveTeamIds(room));
 
+  // quem entra no meio de uma partida espera a proxima rodada (o celular mostra o aviso)
+  const midMatch = room.screen === 'playing' && !!room.activeGame;
   const newPlayer: Player = {
     id: request.clientId,
     name: finalName,
+    ...(midMatch ? { waitingNextRound: true } : {}),
     avatar: finalAvatar,
     color: finalColor,
     team: assignedTeam,
@@ -508,13 +572,15 @@ export function reconnectPlayerInRoom(
   player: Player | null;
 } {
   const normFallbackName = (fallbackPlayerName || '').trim().toLowerCase();
-  const target = room.players.find(
-    (p) =>
-      p.deviceClientId === clientId ||
-      p.id === clientId ||
-      (fallbackPlayerId && p.id === fallbackPlayerId) ||
-      (normFallbackName && p.name.trim().toLowerCase() === normFallbackName)
-  );
+  // o mesmo aparelho volta sempre; pelo id ou nome salvos, so se o lugar estiver livre (sem outro celular, nao IA)
+  const target =
+    room.players.find((p) => p.deviceClientId === clientId || p.id === clientId) ||
+    room.players.find(
+      (p) =>
+        !isBotSeat(p) &&
+        (!p.deviceClientId || p.deviceClientId === clientId) &&
+        ((fallbackPlayerId && p.id === fallbackPlayerId) || (normFallbackName && norm(p.name) === normFallbackName))
+    );
 
   if (!target) {
     return { nextRoom: room, player: null };
@@ -693,4 +759,30 @@ export function subscribePartyProtocolMessages(
       }
     }
   };
+}
+
+/** Sem sinal (heartbeat) por mais que isso, o celular aparece como offline na TV. */
+export const PRESENCE_TIMEOUT_MS = 15000;
+
+/**
+ * Marca como offline os celulares sem sinal ha mais de 15 s (antes a presenca nunca expirava e um jogador que
+ * fechou a aba continuava "conectado"). Devolve a mesma sala quando nada muda.
+ */
+export function markStalePlayersOffline(
+  room: GameRoom,
+  now = Date.now(),
+  timeoutMs = PRESENCE_TIMEOUT_MS,
+  /** ultimo sinal recebido pela rede (CLIENT_PING), por id do aparelho */
+  lastSeen?: (p: Player) => number | undefined
+): GameRoom {
+  let changed = false;
+  const players = room.players.map((p) => {
+    const isPhone = p.connectionType === 'mobile' || p.connectionType === 'master';
+    if (!isPhone || p.connected === false) return p;
+    const seen = Math.max(p.lastActive || 0, lastSeen?.(p) || 0);
+    if (now - seen <= timeoutMs) return p;
+    changed = true;
+    return { ...p, connected: false };
+  });
+  return changed ? { ...room, players } : room;
 }
