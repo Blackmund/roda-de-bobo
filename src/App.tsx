@@ -529,6 +529,7 @@ export default function App() {
   const renderConnectionBadge = () => {
     const isConnected = connectionStatus === 'Connected';
     const isReconnecting = connectionStatus === 'Reconnecting';
+    const statusLabel = isConnected ? 'Conectado' : isReconnecting ? 'Reconectando' : 'Sem conexão';
 
     return (
       <button
@@ -536,8 +537,8 @@ export default function App() {
         onClick={() => {
           if (!isConnected) reconnectRoom();
         }}
-        title={`Room Connection: ${connectionStatus} (${presenceCount} online)`}
-        aria-label={`Room Connection Status: ${connectionStatus}`}
+        title={`Conexão da sala: ${statusLabel} (${presenceCount} on-line)${isConnected ? '' : ' · toque para reconectar'}`}
+        aria-label={`Conexão da sala: ${statusLabel}`}
         className={`min-h-[44px] px-2.5 py-1.5 border font-mono-code text-[11px] font-bold flex items-center gap-1.5 transition-all ${
           isConnected
             ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-300'
@@ -550,7 +551,7 @@ export default function App() {
           <>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <Wifi size={12} className="text-emerald-400" />
-            <span>Connected</span>
+            <span>Conectado</span>
             <span className="text-[10px] text-emerald-400/80 border-l border-emerald-500/40 pl-1.5">
               {presenceCount} ON
             </span>
@@ -558,12 +559,12 @@ export default function App() {
         ) : isReconnecting ? (
           <>
             <RefreshCw size={12} className="text-amber-400 animate-spin" />
-            <span>Reconnecting</span>
+            <span>Reconectando</span>
           </>
         ) : (
           <>
             <WifiOff size={12} className="text-rose-400" />
-            <span>Offline</span>
+            <span>Sem conexão</span>
           </>
         )}
       </button>
