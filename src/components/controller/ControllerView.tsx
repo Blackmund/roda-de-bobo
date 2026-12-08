@@ -338,7 +338,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
             <div className="font-anton text-sm text-white uppercase tracking-wide truncate mt-0.5">
               {spotlight.activePlayer ? spotlight.activePlayer.name : spotlight.headline}
             </div>
-            <div className="text-[10px] font-mono-code text-slate-300 truncate">
+            <div className="text-[10px] font-mono-code text-slate-300 whitespace-normal break-words leading-snug mt-0.5">
               {spotlight.actionInstruction}
             </div>
           </div>
