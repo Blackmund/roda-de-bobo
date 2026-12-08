@@ -249,7 +249,7 @@ export const MobileGameOverView: React.FC<MobileGameOverViewProps> = ({
           >
             <div className="flex items-center justify-center gap-1.5 text-xs font-mono-code text-amber-300 font-bold uppercase">
               <Crown size={14} />
-              <span>Aguardando o Host</span>
+              <span>Aguardando o anfitrião</span>
             </div>
             <p className="text-xs text-slate-300">
               Olhe para a TV! Assim que o Host escolher o próximo jogo, seu controle será atualizado.

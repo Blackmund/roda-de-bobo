@@ -60,7 +60,7 @@ O servidor (`server.ts`, Express + Vite) sobe em `http://localhost:3000` e tamb�
 
 ## Deploy
 
-- **Vercel (estático):** publica o front. As rotas `/api/*` e `/ws` não existem lá; o app detecta isso uma vez por sessão (`src/utils/apiAvailability.ts`) e usa os bancos prontos, sem repetir chamadas que dão 404.
+- **Vercel:** publica o front e as rotas de IA em `api/index.mjs`. As salas usam MQTT porque a função da Vercel não mantém o estado de sala nem um WebSocket próprio. O app verifica a disponibilidade da API de salas uma vez por sessão e usa os bancos prontos quando a geração por IA está indisponível.
 - **Servidor completo** (IA e tempo real): rode `server.ts` em um host Node (Cloud Run, Render, Fly) e aponte `VITE_API_URL` para ele.
 
 ## Testes e CI

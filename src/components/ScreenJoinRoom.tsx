@@ -407,7 +407,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                           : 'border-slate-800 bg-black text-slate-400 hover:text-white'
                       }`}
                     >
-                      <span>👑 Host / Telão</span>
+                      <span>👑 Anfitrião / Telão</span>
                     </button>
                   </div>
                 </div>
