@@ -302,7 +302,7 @@ function pvHostStep(room: GameRoom): { room: GameRoom; done: boolean } {
       }
       return set({ phase: 'VICTORY', winnerPlayerId: asker, roundWinsByPlayer: wins });
     }
-    const recharged = applyRoundEndTokenRecharge(s.tokens, s.tokenAlertLight, 2);
+    const recharged = applyRoundEndTokenRecharge(s.tokens, s.tokenAlertLight, 2, ids);
     const next = ids[(ids.indexOf(asker) + 1) % ids.length];
     return set({
       phase: 'TOKEN_AUCTION', auctionRound: s.auctionRound + 1, tokens: recharged.updatedTokens, tokenAlertLight: recharged.updatedAlertLights,

@@ -579,10 +579,11 @@ export function latestTurnAnswer(
 }
 
 export interface TokenAuctionResolution {
-  status: 'WINNER' | 'TIE' | 'NO_BIDS';
+  status: 'WINNER' | 'NO_BIDS';
   winnerPlayerId: string | null;
   winningBid: number;
   highestBid: number;
+  /** quem empatou no maior lance (vazio se nao houve empate) */
   tiedPlayerIds: string[];
   updatedTokens: Record<string, number>;
   updatedAlerts: Record<string, boolean>;
@@ -691,12 +692,14 @@ export function resolveTokenAuction(
 }
 
 /**
- * Recharges +2 tokens to every player at the end of a round and updates the <=5 / >6 alert lights.
+ * Recharges +2 tokens at the end of a round and updates the <=5 / >6 alert lights.
+ * Only players in the match (participantIds) are recharged; spectators keep what they have.
  */
 export function applyRoundEndTokenRecharge(
   playerTokens: Record<string, number>,
   currentAlerts: Record<string, boolean>,
-  rechargeAmount: number = 2
+  rechargeAmount: number = 2,
+  participantIds?: readonly string[]
 ): {
   updatedTokens: Record<string, number>;
   updatedAlerts: Record<string, boolean>;
@@ -705,8 +708,9 @@ export function applyRoundEndTokenRecharge(
   const updatedTokens: Record<string, number> = {};
   const updatedAlerts: Record<string, boolean> = {};
 
+  const inMatch = participantIds ? new Set(participantIds) : null;
   Object.keys(playerTokens).forEach((pid) => {
-    const next = (playerTokens[pid] ?? 0) + rechargeAmount;
+    const next = (playerTokens[pid] ?? 0) + (inMatch && !inMatch.has(pid) ? 0 : rechargeAmount);
     updatedTokens[pid] = next;
     updatedAlerts[pid] = computeTokenAlertLight(next, currentAlerts[pid] ?? false);
   });

@@ -622,25 +622,6 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
       const lastIdx = activePlayers.findIndex((p) => p.id === prev.activeTurnPlayerId);
       const tableOrder = activePlayers.map((_, i) => activePlayers[(Math.max(0, lastIdx) + 1 + i) % activePlayers.length].id);
       const res = resolveTokenAuction(prev.tokens, prev.currentBids, prev.tokenAlertLight, tableOrder);
-      if (res.status === 'TIE') {
-        sounds.playPowerup();
-        const tiedNames = res.tiedPlayerIds
-          .map((id) => activePlayers.find((p) => p.id === id)?.name || id)
-          .join(' & ');
-        return {
-          ...prev,
-          tokens: res.updatedTokens,
-          tokenAlertLight: res.updatedAlertLights,
-          currentBids: {},
-          bidSubmitted: {},
-          bettingPlayerIndex: 0,
-          auctionRevealPending: false,
-          auctionOutcomeType: null,
-          auctionWinnerId: null,
-          auctionTieMessage: `Empate no maior LANCE (${res.highestBid} FICHAS) ENTRE ${tiedNames.toUpperCase()}! Eles recuperaram as fichas + GANHARAM +2 FICHAS DE BÔNUS para desempatar!`
-        };
-      }
-
       if (res.status === 'NO_BIDS') {
         sounds.playPowerup();
         const nextIdx =
@@ -704,7 +685,7 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
     setTruthFailedThisTurn(false);
     setActionMode('QUESTION');
     onUpdatePVState((prev) => {
-      const recharged = applyRoundEndTokenRecharge(prev.tokens, prev.tokenAlertLight, 2);
+      const recharged = applyRoundEndTokenRecharge(prev.tokens, prev.tokenAlertLight, 2, activePlayers.map((p) => p.id));
       const currIdx = activePlayers.findIndex((p) => p.id === prev.activeTurnPlayerId);
       const nextIdx = (currIdx + 1) % Math.max(1, activePlayers.length);
       const nextPlayerId = activePlayers[nextIdx]?.id || activePlayers[0]?.id || null;
