@@ -670,7 +670,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
       <div data-testid="waiting-next-round" className="min-h-screen bg-[#07080d] p-6 text-white flex flex-col items-center justify-center text-center gap-4">
         <span className="font-anton text-2xl uppercase tracking-wide text-[#FFE600]">Você já está na sala!</span>
         <p className="text-base leading-snug max-w-xs">
-          A partida já começou. Você entra na próxima {room.activeGame === 'com-terra' ? 'partida' : 'rodada'}.
+          Você está assistindo. Aguarde a próxima {isPVSpectator || room.activeGame === 'com-terra' ? 'partida' : 'rodada'} para jogar.
           Fique de olho na TV.
         </p>
       </div>

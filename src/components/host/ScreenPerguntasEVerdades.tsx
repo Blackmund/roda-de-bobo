@@ -1041,7 +1041,7 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
     const currentSelectedBid = pv.currentBids?.[currentBiddingPlayer?.id] ?? 0;
     const maxTokensForBiddingPlayer = pv.tokens?.[currentBiddingPlayer?.id] ?? 10;
 
-    return <PVIntroView tvWrapperClass={tvWrapperClass} totalMatchRounds={totalMatchRounds} matchRoundNumber={matchRoundNumber} pv={pv} formatTimer={formatTimer} renderPlayerRosterStrip={renderPlayerRosterStrip} maxTokensForBiddingPlayer={maxTokensForBiddingPlayer} room={room} onUpdatePVState={onUpdatePVState} allBidsSubmitted={allBidsSubmitted} bettingIdx={bettingIdx} activePlayers={activePlayers} currentBiddingPlayer={currentBiddingPlayer} currentSelectedBid={currentSelectedBid} handleSetQuickTokenBidOnTV={handleSetQuickTokenBidOnTV} handleConfirmSequentialBid={handleConfirmSequentialBid} handleResolveAuctionOnTV={handleResolveAuctionOnTV} handleStartWinnerTurnAfterReveal={handleStartWinnerTurnAfterReveal} />;
+    return <PVIntroView totalMatchRounds={totalMatchRounds} matchRoundNumber={matchRoundNumber} pv={pv} formatTimer={formatTimer} renderPlayerRosterStrip={renderPlayerRosterStrip} maxTokensForBiddingPlayer={maxTokensForBiddingPlayer} allBidsSubmitted={allBidsSubmitted} bettingIdx={bettingIdx} activePlayers={activePlayers} currentBiddingPlayer={currentBiddingPlayer} currentSelectedBid={currentSelectedBid} handleSetQuickTokenBidOnTV={handleSetQuickTokenBidOnTV} handleConfirmSequentialBid={handleConfirmSequentialBid} handleResolveAuctionOnTV={handleResolveAuctionOnTV} handleStartWinnerTurnAfterReveal={handleStartWinnerTurnAfterReveal} />;
   }
 
   // ===========================================================================

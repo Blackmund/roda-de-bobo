@@ -1,20 +1,16 @@
 import type { Player } from '../../../types/game';
 import React from 'react';
-import { GameRoom, PerguntasEVerdadesGameState } from '../../../types/game';
-import { sounds } from '../../../utils/soundEffects';
-import { Clock, Lock, Info, RefreshCw, Coins, ArrowRight } from 'lucide-react';
+import type { PerguntasEVerdadesGameState } from '../../../types/game';
+import { Clock, Lock, Info, Coins, ArrowRight } from 'lucide-react';
 import { PlayerMark } from '../../rdb/PlayerMark';
 
 interface PVIntroViewProps {
-  tvWrapperClass: string;
   totalMatchRounds: number;
   matchRoundNumber: number;
   pv: PerguntasEVerdadesGameState;
   formatTimer: (sec: number) => string | React.JSX.Element;
   renderPlayerRosterStrip: () => React.JSX.Element;
   maxTokensForBiddingPlayer: number;
-  room: GameRoom;
-  onUpdatePVState: (updater: (prev: PerguntasEVerdadesGameState) => PerguntasEVerdadesGameState) => void;
   allBidsSubmitted: boolean;
   bettingIdx: number;
   activePlayers: Player[];
@@ -33,7 +29,6 @@ export const PVIntroView: React.FC<PVIntroViewProps> = ({
   formatTimer,
   renderPlayerRosterStrip,
   maxTokensForBiddingPlayer,
-  onUpdatePVState,
   allBidsSubmitted,
   bettingIdx,
   activePlayers,
@@ -82,23 +77,6 @@ export const PVIntroView: React.FC<PVIntroViewProps> = ({
       {pv.auctionTieMessage && (
         <div data-testid="pv-auction-tie-alert" className="rdb-pv-banner">
           <span>{pv.auctionTieMessage.replace(/[⚡]/g, '').trim()}</span>
-          <button
-            type="button"
-            data-testid="pv-restart-tie-auction-btn"
-            className="rdb-btn"
-            onClick={() => {
-              sounds.playTick();
-              onUpdatePVState((prev) => ({
-                ...prev,
-                currentBids: {},
-                bidSubmitted: {},
-                bettingPlayerIndex: 0,
-                auctionTieMessage: null
-              }));
-            }}
-          >
-            <RefreshCw /> Desempatar
-          </button>
         </div>
       )}
 
