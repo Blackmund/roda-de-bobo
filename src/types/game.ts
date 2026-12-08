@@ -75,6 +75,8 @@ export interface Player {
   lastBuzzAt?: number;
   /** Ilustracao do jogador para a tela de vitoria (opcional; sem ela a tela usa a marca com iniciais). */
   winnerSpriteUrl?: string;
+  /** Entrou no meio de uma partida: espera a proxima rodada para jogar (o celular mostra o aviso). */
+  waitingNextRound?: boolean;
 }
 
 export interface Team {

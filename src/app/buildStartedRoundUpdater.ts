@@ -617,6 +617,16 @@ export const buildStartedRoundUpdater = ({
           extraSignature = 'qse:' + identities.map((i) => i.nome).join('|');
         }
 
+        // quem entrou no meio da partida passa a jogar nesta rodada (no Na Sua Faixa, so quando a volta termina;
+        // no Com Terra, a partida inteira e uma rodada: espera a proxima partida)
+        const stillWaiting = (id: string) =>
+          !isFirstRound &&
+          ((gameId === 'na-sua-faixa' && !!faixaState && !faixaState.playerIds.includes(id)) ||
+            (gameId === 'com-terra' && !!comTerraState && !comTerraState.order.includes(id)));
+        nextMatchPlayers = nextMatchPlayers.map((p) =>
+          p.waitingNextRound && !stillWaiting(p.id) ? { ...p, waitingNextRound: false } : p
+        );
+
         const updatedSignatures = generated.signature
           ? Array.from(new Set([...(prev.usedRoundSignatures || []), generated.signature]))
           : prev.usedRoundSignatures || [];

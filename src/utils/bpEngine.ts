@@ -643,3 +643,25 @@ export function bpBoard(s: BPState, pid: string): CTBoard {
 
 /** Ordem de "donos" usada para colorir: Areas Verdes teal, Casas crimson, Cercados ambar. */
 export const BP_COLOR_ORDER = ['green', 'house', 'enclosure'];
+
+/** Diretor pula a vez de quem sumiu: perde a vez sem levar nada (conta como passe). */
+export function bpSkipTurn(s: BPState): BPState {
+  const pid = bpCurrent(s);
+  if (!pid) return s;
+  return log(nextTurn({ ...s, pending: [] }, true), pid, 'perdeu a vez');
+}
+
+/** Tira um jogador da partida: sai da ordem de vez (o parque dele fica so para consulta). */
+export function bpRemovePlayer(s: BPState, pid: string): BPState {
+  const idx = s.order.indexOf(pid);
+  if (idx < 0 || s.finished) return s;
+  const order = s.order.filter((id) => id !== pid);
+  if (order.length === 0) return { ...s, order, finished: true, pending: [] };
+  const n = s.order.length;
+  const cur = ((s.turnIdx % n) + n) % n;
+  // quem estava na vez continua na vez; se era o removido, a vez passa para o proximo
+  const turnIdx = idx < cur ? cur - 1 : cur === idx ? idx % order.length : cur;
+  const pending = s.pending.filter((p) => p.playerId !== pid);
+  const turnsLeft = s.turnsLeft === null ? null : Math.min(s.turnsLeft, order.length);
+  return { ...s, order, turnIdx, pending, turnsLeft, passStreak: 0 };
+}

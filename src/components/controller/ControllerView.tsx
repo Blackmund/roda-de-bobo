@@ -659,6 +659,19 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
     );
   };
 
+  // Entrou no meio da partida: espera a proxima rodada (no Na Sua Faixa, a volta terminar), como no Toggle.
+  if (player.waitingNextRound && room.screen === 'playing') {
+    return (
+      <div data-testid="waiting-next-round" className="min-h-screen bg-[#07080d] p-6 text-white flex flex-col items-center justify-center text-center gap-4">
+        <span className="font-anton text-2xl uppercase tracking-wide text-[#FFE600]">Você já está na sala!</span>
+        <p className="text-base leading-snug max-w-xs">
+          A partida já começou. Você entra na próxima {room.activeGame === 'com-terra' ? 'partida' : 'rodada'}.
+          Fique de olho na TV.
+        </p>
+      </div>
+    );
+  }
+
   // --- GAME 1: JOGO DO LIMITE CONTROLLER ---
   if (room.activeGame === 'limite' && room.limite) {
     return <LimiteController room={room} player={player} selectedSwapTarget={selectedSwapTarget} selectedSwapTarget2={selectedSwapTarget2} limiteGuess={limiteGuess} setLimiteGuess={setLimiteGuess} setIsEditingLimiteGuess={setIsEditingLimiteGuess} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} isEditingLimiteGuess={isEditingLimiteGuess} setSelectedSwapTarget={setSelectedSwapTarget} setSelectedSwapTarget2={setSelectedSwapTarget2} />;

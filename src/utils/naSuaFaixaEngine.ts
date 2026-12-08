@@ -33,10 +33,41 @@ export const faixaWidth = (value: FaixaPoints) => FAIXA_WIDTHS[value];
 export const faixaPercent = (n: number) => n / FAIXA_LENGTH * 100;
 export const faixaPosition = (n: number) => Number.isInteger(n) && n >= 0 && n <= FAIXA_LENGTH;
 
+/**
+ * Ordem da mesa para a proxima carta: quem saiu da sala sai da roda; quem entrou no meio da partida espera a
+ * volta terminar e entra no fim da ordem. A vez de ser o "dono da carta" passa para o proximo que continua na sala.
+ */
+export function nextFaixaOrder(
+  playerIds: string[], roundNumber: number, previous?: Pick<FaixaState, 'playerIds' | 'subjectId'>
+): { order: string[]; subjectId: string } {
+  if (!previous || previous.playerIds.length === 0) {
+    return { order: playerIds, subjectId: playerIds[(Math.max(1, roundNumber) - 1) % Math.max(1, playerIds.length)] };
+  }
+  const prevOrder = previous.playerIds;
+  let order = prevOrder.filter((id) => playerIds.includes(id));
+  const prevIdx = Math.max(0, prevOrder.indexOf(previous.subjectId));
+  let subjectId: string | undefined;
+  let wrapped = false;
+  for (let i = 1; i <= prevOrder.length; i++) {
+    const idx = (prevIdx + i) % prevOrder.length;
+    if (idx <= prevIdx) wrapped = true;
+    if (order.includes(prevOrder[idx])) {
+      subjectId = prevOrder[idx];
+      break;
+    }
+  }
+  const newcomers = playerIds.filter((id) => !order.includes(id));
+  if (wrapped || !subjectId) {
+    order = [...order, ...newcomers];
+    subjectId = order[0];
+  }
+  return { order, subjectId: subjectId ?? playerIds[0] };
+}
+
 export function buildFaixaState(
   card: FaixaCard, playerIds: string[], roundNumber: number, previous?: FaixaState
 ): FaixaState {
-  const order = previous?.playerIds ?? playerIds;
+  const { order, subjectId } = nextFaixaOrder(playerIds, roundNumber, previous);
   const observations = previous?.observations ?? [];
   const previousFace = previous && faixaFace(previous);
   return {
@@ -45,7 +76,7 @@ export function buildFaixaState(
     card,
     phase: 'CARD',
     playerIds: order,
-    subjectId: order[(roundNumber - 1) % order.length],
+    subjectId,
     turnIndex: 1,
     guesses: {},
     pointsAwarded: {},

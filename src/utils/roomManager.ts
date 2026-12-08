@@ -4,6 +4,7 @@
  * localStorage persistence, and REST fallback with automatic reconnection.
  */
 
+import { removePlayerFromGameState } from '../app/turnControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameRoom, Player, GameId, ScreenState, TeamId, ConnectionMode, DEFAULT_GAME_CUSTOM_CONFIG } from '../types/game';
 import { sounds } from './soundEffects';
@@ -31,6 +32,7 @@ import {
   PartyRole,
   claimOrRegisterPlayerInRoom,
   reconnectPlayerInRoom,
+  markStalePlayersOffline,
   triggerPingOnPlayerInRoom,
   triggerBuzzReadyInRoom,
   emitPartyProtocolMessage,
@@ -163,6 +165,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     typeof navigator !== 'undefined' && !navigator.onLine ? 'Offline' : 'Reconnecting'
   );
   const [presenceCount, setPresenceCount] = useState<number>(1);
+  // ultimo sinal (CLIENT_PING) de cada celular, para a presenca expirar depois de 15 s
+  const lastSeenRef = useRef<Map<string, number>>(new Map());
   const [presencePeers, setPresencePeers] = useState<PresencePeer[]>([
     { userId: currentUserId, isHost, onlineAt: new Date().toISOString() }
   ]);
@@ -496,8 +500,21 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           broadcastState((prev) => triggerBuzzReadyInRoom(prev, action.playerId));
         }
       },
-      onClientPing: () => {
+      onClientPing: (ping) => {
         if (unmountedRef.current || !isHost) return;
+        // presenca: guarda o ultimo sinal do celular; se ele estava offline, volta a aparecer conectado
+        const now = Date.now();
+        lastSeenRef.current.set(ping.clientId, now);
+        setRoom((prev) =>
+          prev.players.some((p) => (p.deviceClientId === ping.clientId || p.id === ping.clientId) && p.connected === false)
+            ? {
+                ...prev,
+                players: prev.players.map((p) =>
+                  p.deviceClientId === ping.clientId || p.id === ping.clientId ? { ...p, connected: true, lastActive: now } : p
+                )
+              }
+            : prev
+        );
       }
     });
     cloudTransportRef.current = cloudTransport;
@@ -642,6 +659,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     const heartbeatInterval = window.setInterval(() => {
       if (unmountedRef.current) return;
       if (isHost) {
+        // celular sem sinal ha mais de 15 s aparece offline na TV
+        setRoom((prev) =>
+          markStalePlayersOffline(prev, Date.now(), undefined, (p) =>
+            Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0)
+          )
+        );
         emitPartyProtocolMessage({
           type: 'HEARTBEAT_PING',
           payload: {
@@ -1084,9 +1107,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       if (updatedPlayers.length > 0 && !updatedPlayers.some((p) => p.isVip)) {
         updatedPlayers[0] = { ...updatedPlayers[0], isVip: true };
       }
+      // limpa o jogador do estado do jogo em andamento (ordem de vez, papeis, palpites)
+      const cleaned = removePlayerFromGameState(prev, playerId, updatedPlayers);
 
       return {
-        ...prev,
+        ...cleaned,
         players: updatedPlayers,
         teams: syncTeamsRecordFromPlayers(prev.teams, updatedPlayers, false)
       };

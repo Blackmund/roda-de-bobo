@@ -5,6 +5,7 @@ import { cancelFaixaRound, faixaFace, FAIXA_TARGET, faixaTurn, requestFaixaRevea
 import { revealSavedFaixaLine } from '../../utils/naSuaFaixaSecret';
 import { faixaColor, FaixaLine, FaixaScale, FaixaTrack } from '../faixa/FaixaScale';
 import { NaSuaFaixaController } from '../controller/games/NaSuaFaixaController';
+import { ConfirmDialog } from '../rdb/ConfirmDialog';
 
 export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
   room: GameRoom;
@@ -12,6 +13,7 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
   onNextRound: () => void;
 }) {
   const [handoff, setHandoff] = useState<{ round: string; player: string }>();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const round = room.naSuaFaixa;
   const roundId = round?.id;
   const subjectId = round?.subjectId;
@@ -97,16 +99,15 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
             {revealed ? <button type="button" className="rdb-btn rdb-btn--amber" onClick={onNextRound}>
               {endsMatch ? 'Ver resultado final' : 'Próxima rodada'}
             </button> : <>
-              <button type="button" className="faixa-cancel" onClick={() => {
-                if (window.confirm('Anular esta rodada? As barras colocadas não vão pontuar.')) {
-                  onUpdateRoom((prev) => updateFaixa(prev, round.id, cancelFaixaRound));
-                }
-              }}>Anular rodada</button>
+              <button type="button" className="faixa-cancel" onClick={() => setConfirmCancel(true)}>Anular rodada</button>
               {phase === 'COVERED' && <button type="button" className="rdb-btn rdb-btn--amber"
                 onClick={() => onUpdateRoom((prev) => updateFaixa(prev, round.id, requestFaixaReveal))}>Revelar linha</button>}
             </>}
           </footer>
         </section>
+        <ConfirmDialog open={confirmCancel} title="Anular esta rodada?" message="As barras colocadas não vão pontuar."
+          confirmLabel="Anular rodada" onCancel={() => setConfirmCancel(false)} testId="faixa-cancel-confirm"
+          onConfirm={() => { setConfirmCancel(false); onUpdateRoom((prev) => updateFaixa(prev, round.id, cancelFaixaRound)); }} />
         {localPlayer && !revealed && (
           <section role="dialog" aria-modal="true" aria-label={`Vez de ${localPlayer.name}`}
             className="absolute inset-0 z-20 overflow-auto bg-[#0b1621]">
