@@ -669,12 +669,14 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     const heartbeatInterval = window.setInterval(() => {
       if (unmountedRef.current) return;
       if (isHost) {
-        // celular sem sinal ha mais de 15 s aparece offline na TV
-        setRoom((prev) =>
-          markStalePlayersOffline(prev, Date.now(), undefined, (p) =>
-            Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0)
-          )
-        );
+        // celular sem sinal ha mais de 15 s aparece offline na TV e em todos os aparelhos: a mudanca e publicada
+        // (antes ficava so no estado local da TV, e o servidor e os celulares continuavam vendo "conectado")
+        const lastSeen = (p: Player) =>
+          Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0);
+        const current = roomRef.current;
+        if (current && markStalePlayersOffline(current, Date.now(), undefined, lastSeen) !== current) {
+          rebroadcastRef.current?.((prev) => markStalePlayersOffline(prev, Date.now(), undefined, lastSeen));
+        }
         emitPartyProtocolMessage({
           type: 'HEARTBEAT_PING',
           payload: {

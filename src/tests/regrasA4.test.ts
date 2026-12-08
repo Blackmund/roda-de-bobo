@@ -246,3 +246,16 @@ test('Mimica modo programa: toda equipe joga o mesmo numero de vezes; Quem Sou E
   assert.equal(matchRoundsFor('proibido', 4, 3, players.length, {}) % 3, 0, 'vez por equipe: multiplo do numero de equipes');
   assert.ok(matchRoundsFor('quem-sou-eu', 2, 3, players.length, show) >= players.length);
 });
+
+test('tela de fim: empate 0 a 0 depois dos desempates mostra todos os empatados, nao so o primeiro', () => {
+  let room = lastRound('nota', [mk('Ana', 'A', 0), mk('Bia', 'B', 0), mk('Caio', 'A', 0)]);
+  for (let i = 0; i < MAX_TIEBREAK_ROUNDS; i++) {
+    room = next(room);
+    room = { ...room, roundNumber: room.maxRounds, nota: { pointsAwarded: {} } as any };
+  }
+  const out = next(room);
+  assert.equal(out.screen, 'game-over');
+  const model = buildVictoryModel(out);
+  assert.equal(model.tie, true);
+  assert.deepEqual(model.champions.map((c: any) => c.name).sort(), ['Ana', 'Bia', 'Caio']);
+});
