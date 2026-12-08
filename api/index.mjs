@@ -78891,12 +78891,14 @@ wss.on("connection", (ws, req) => {
         const check = checkIncomingState(lastUpdated, existingRoom?.lastUpdated);
         if (existingRoom && check.ok) {
           const res = applyTimerTickToState(existingRoom, { baseTs: Number(data.baseTs) || 0, lastUpdated, patch: data.patch });
-          if (res.kind === "applied") rooms[targetRoomId] = { ...res.state, serverUpdatedAt: Date.now() };
-          broadcastToRoom(
-            targetRoomId,
-            { type: "TIMER_TICK", roomId: targetRoomId, baseTs: data.baseTs, lastUpdated, patch: data.patch },
-            ws
-          );
+          if (res.kind === "applied") {
+            rooms[targetRoomId] = { ...res.state, serverUpdatedAt: Date.now() };
+            broadcastToRoom(
+              targetRoomId,
+              { type: "TIMER_TICK", roomId: targetRoomId, baseTs: data.baseTs, lastUpdated, patch: data.patch },
+              ws
+            );
+          }
         }
       } else if (data.type === "DISPATCH_ACTION" && data.roomId) {
         const targetRoomId = String(data.roomId).toUpperCase();
