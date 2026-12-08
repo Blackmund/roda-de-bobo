@@ -1,0 +1,1262 @@
+[
+ {
+  "jogo": "limite",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.25,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 2,
+  "esperaMédia": 4996,
+  "esperaMáx": 5892,
+  "extra": {
+   "estouro": 0.198,
+   "erroRelativo": 0.178,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "limite",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.521,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 2,
+  "esperaMédia": 4097,
+  "esperaMáx": 4793,
+  "extra": {
+   "estouro": 0.104,
+   "erroRelativo": 0.075,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "limite",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.958,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": 3348,
+  "esperaMáx": 3895,
+  "extra": {
+   "estouro": 0.021,
+   "erroRelativo": 0.023,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "limite",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.104,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 2,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "estouro": 0.469,
+   "erroRelativo": 0.498,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 661,
+  "aceitas": 661,
+  "término": 96,
+  "média": 30.76,
+  "mín": 0,
+  "mediana": 28,
+  "máx": 100,
+  "esperaMédia": 3508,
+  "esperaMáx": 4392,
+  "extra": {
+   "falasRepetidas": 0.104
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 622,
+  "aceitas": 622,
+  "término": 96,
+  "média": 50.313,
+  "mín": 0,
+  "mediana": 54,
+  "máx": 100,
+  "esperaMédia": 2609,
+  "esperaMáx": 3293,
+  "extra": {
+   "falasRepetidas": 0.01
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 585,
+  "aceitas": 585,
+  "término": 96,
+  "média": 60.74,
+  "mín": 11,
+  "mediana": 63,
+  "máx": 100,
+  "esperaMédia": 1846,
+  "esperaMáx": 2400,
+  "extra": {
+   "falasRepetidas": 0.01
+  }
+ },
+ {
+  "jogo": "tem-ou-nao-tem",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 674,
+  "aceitas": 674,
+  "término": 96,
+  "média": 24.063,
+  "mín": 0,
+  "mediana": 23,
+  "máx": 72,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "repetente",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.396,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": 4621,
+  "esperaMáx": 5596,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "repetente",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.615,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 3745,
+  "esperaMáx": 4475,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "repetente",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.885,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 3016,
+  "esperaMáx": 3581,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "repetente",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.156,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "respostas-sem-perguntas",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 294,
+  "aceitas": 294,
+  "término": 96,
+  "média": 3.375,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 14,
+  "esperaMédia": 3662,
+  "esperaMáx": 5196,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "respostas-sem-perguntas",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 254,
+  "aceitas": 254,
+  "término": 96,
+  "média": 4.958,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 14,
+  "esperaMédia": 2775,
+  "esperaMáx": 4075,
+  "extra": {
+   "falasRepetidas": 0.01
+  }
+ },
+ {
+  "jogo": "respostas-sem-perguntas",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 222,
+  "aceitas": 222,
+  "término": 96,
+  "média": 6.219,
+  "mín": 0,
+  "mediana": 9,
+  "máx": 14,
+  "esperaMédia": 2015,
+  "esperaMáx": 3181,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "respostas-sem-perguntas",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 384,
+  "aceitas": 384,
+  "término": 96,
+  "média": 1.396,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 12,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "adedanha",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 883,
+  "aceitas": 883,
+  "término": 96,
+  "média": 25.365,
+  "mín": 5,
+  "mediana": 25,
+  "máx": 45,
+  "esperaMédia": 3693,
+  "esperaMáx": 15329,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "adedanha",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1012,
+  "aceitas": 1012,
+  "término": 96,
+  "média": 36.719,
+  "mín": 10,
+  "mediana": 40,
+  "máx": 50,
+  "esperaMédia": 3512,
+  "esperaMáx": 14245,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "adedanha",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1077,
+  "aceitas": 1077,
+  "término": 96,
+  "média": 42.604,
+  "mín": 30,
+  "mediana": 45,
+  "máx": 50,
+  "esperaMédia": 2133,
+  "esperaMáx": 6857,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "adedanha",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1080,
+  "aceitas": 1080,
+  "término": 96,
+  "média": 7.76,
+  "mín": 0,
+  "mediana": 10,
+  "máx": 30,
+  "esperaMédia": 1144,
+  "esperaMáx": 1594,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "nota",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 288,
+  "aceitas": 288,
+  "término": 96,
+  "média": 0.375,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": 3979,
+  "esperaMáx": 5897,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "nota",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 288,
+  "aceitas": 288,
+  "término": 96,
+  "média": 0.677,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 3083,
+  "esperaMáx": 4797,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "nota",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 288,
+  "aceitas": 288,
+  "término": 96,
+  "média": 0.865,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 2336,
+  "esperaMáx": 3898,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "nota",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 288,
+  "aceitas": 288,
+  "término": 96,
+  "média": 0.104,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": 2556,
+  "esperaMáx": 3297,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "duvido",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 2205,
+  "aceitas": 2205,
+  "término": 96,
+  "média": 0.344,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": 3413,
+  "esperaMáx": 4398,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "duvido",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 2290,
+  "aceitas": 2290,
+  "término": 96,
+  "média": 0.531,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 2085,
+  "esperaMáx": 3298,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "duvido",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 2594,
+  "aceitas": 2594,
+  "término": 96,
+  "média": 0.885,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 1310,
+  "esperaMáx": 2399,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "duvido",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1147,
+  "aceitas": 1147,
+  "término": 96,
+  "média": 0.177,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.688,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 3199,
+  "esperaMáx": 4394,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.958,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 2300,
+  "esperaMáx": 3295,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.969,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 1,
+  "esperaMédia": 1550,
+  "esperaMáx": 2396,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "proibido",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 192,
+  "aceitas": 192,
+  "término": 96,
+  "média": 0.177,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 1,
+  "esperaMédia": 1965,
+  "esperaMáx": 2656,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "estadios",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 681,
+  "aceitas": 681,
+  "término": 96,
+  "média": 1.969,
+  "mín": 0,
+  "mediana": 2,
+  "máx": 5,
+  "esperaMédia": 6026,
+  "esperaMáx": 6900,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "estadios",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 642,
+  "aceitas": 642,
+  "término": 96,
+  "média": 2.573,
+  "mín": 0,
+  "mediana": 2,
+  "máx": 5,
+  "esperaMédia": 5101,
+  "esperaMáx": 5800,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "estadios",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 631,
+  "aceitas": 631,
+  "término": 96,
+  "média": 2.854,
+  "mín": 1,
+  "mediana": 3,
+  "máx": 5,
+  "esperaMédia": 4350,
+  "esperaMáx": 4900,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "estadios",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 799,
+  "aceitas": 799,
+  "término": 96,
+  "média": 0.073,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 2,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "pontinhos",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 238,
+  "aceitas": 238,
+  "término": 96,
+  "média": 1.177,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 5,
+  "esperaMédia": 4086,
+  "esperaMáx": 4958,
+  "extra": {
+   "falasRepetidas": 0.031
+  }
+ },
+ {
+  "jogo": "pontinhos",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 225,
+  "aceitas": 225,
+  "término": 96,
+  "média": 1.531,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 5,
+  "esperaMédia": 3180,
+  "esperaMáx": 3868,
+  "extra": {
+   "falasRepetidas": 0.021
+  }
+ },
+ {
+  "jogo": "pontinhos",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 165,
+  "aceitas": 165,
+  "término": 96,
+  "média": 2.927,
+  "mín": 0,
+  "mediana": 4,
+  "máx": 5,
+  "esperaMédia": 2454,
+  "esperaMáx": 2975,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "pontinhos",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 292,
+  "aceitas": 292,
+  "término": 96,
+  "média": 0.302,
+  "mín": 0,
+  "mediana": 0,
+  "máx": 5,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "mega-resenha",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 1312,
+  "aceitas": 1312,
+  "término": 96,
+  "média": 4.24,
+  "mín": 0,
+  "mediana": 5,
+  "máx": 6,
+  "esperaMédia": 3744,
+  "esperaMáx": 6894,
+  "extra": {
+   "falasRepetidas": 0.385
+  }
+ },
+ {
+  "jogo": "mega-resenha",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1276,
+  "aceitas": 1276,
+  "término": 96,
+  "média": 5.406,
+  "mín": 2,
+  "mediana": 6,
+  "máx": 6,
+  "esperaMédia": 2665,
+  "esperaMáx": 5790,
+  "extra": {
+   "falasRepetidas": 0.208
+  }
+ },
+ {
+  "jogo": "mega-resenha",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1182,
+  "aceitas": 1182,
+  "término": 96,
+  "média": 5.938,
+  "mín": 4,
+  "mediana": 6,
+  "máx": 6,
+  "esperaMédia": 1734,
+  "esperaMáx": 4851,
+  "extra": {
+   "falasRepetidas": 0.021
+  }
+ },
+ {
+  "jogo": "mega-resenha",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1344,
+  "aceitas": 1344,
+  "término": 96,
+  "média": 1.26,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 3,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "com-terra",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 10805,
+  "aceitas": 10805,
+  "término": 74,
+  "média": 43.198,
+  "mín": 21,
+  "mediana": 36,
+  "máx": 86,
+  "esperaMédia": 3598,
+  "esperaMáx": 4800,
+  "extra": {
+   "falasRepetidas": 40.865
+  }
+ },
+ {
+  "jogo": "com-terra",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 9928,
+  "aceitas": 9927,
+  "término": 76,
+  "média": 45.531,
+  "mín": 20,
+  "mediana": 34,
+  "máx": 89,
+  "esperaMédia": 2667,
+  "esperaMáx": 3699,
+  "extra": {
+   "falasRepetidas": 36.333
+  }
+ },
+ {
+  "jogo": "com-terra",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 8108,
+  "aceitas": 8107,
+  "término": 82,
+  "média": 48.365,
+  "mín": 22,
+  "mediana": 37,
+  "máx": 98,
+  "esperaMédia": 1858,
+  "esperaMáx": 2800,
+  "extra": {
+   "falasRepetidas": 27.125
+  }
+ },
+ {
+  "jogo": "com-terra",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 10800,
+  "aceitas": 9088,
+  "término": 74,
+  "média": 18.219,
+  "mín": 2,
+  "mediana": 16,
+  "máx": 44,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "perguntas-e-verdades",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 258,
+  "aceitas": 258,
+  "término": 96,
+  "média": 17.417,
+  "mín": 15,
+  "mediana": 17,
+  "máx": 20,
+  "esperaMédia": 3587,
+  "esperaMáx": 5009,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "perguntas-e-verdades",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 241,
+  "aceitas": 241,
+  "término": 96,
+  "média": 17.469,
+  "mín": 14,
+  "mediana": 16,
+  "máx": 20,
+  "esperaMédia": 2869,
+  "esperaMáx": 4342,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "perguntas-e-verdades",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 230,
+  "aceitas": 230,
+  "término": 96,
+  "média": 18.073,
+  "mín": 14,
+  "mediana": 20,
+  "máx": 20,
+  "esperaMédia": 2047,
+  "esperaMáx": 3406,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "perguntas-e-verdades",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 282,
+  "aceitas": 282,
+  "término": 96,
+  "média": 8.844,
+  "mín": 0,
+  "mediana": 9,
+  "máx": 20,
+  "esperaMédia": 3792,
+  "esperaMáx": 4499,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "mimica",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 996,
+  "aceitas": 996,
+  "término": 96,
+  "média": 2.792,
+  "mín": 0,
+  "mediana": 3,
+  "máx": 6,
+  "esperaMédia": 2829,
+  "esperaMáx": 3798,
+  "extra": {
+   "falasRepetidas": 0.521
+  }
+ },
+ {
+  "jogo": "mimica",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1103,
+  "aceitas": 1103,
+  "término": 96,
+  "média": 4.167,
+  "mín": 1,
+  "mediana": 4,
+  "máx": 6,
+  "esperaMédia": 1918,
+  "esperaMáx": 2698,
+  "extra": {
+   "falasRepetidas": 0.75
+  }
+ },
+ {
+  "jogo": "mimica",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1162,
+  "aceitas": 1162,
+  "término": 96,
+  "média": 5.01,
+  "mín": 1,
+  "mediana": 5,
+  "máx": 6,
+  "esperaMédia": 1159,
+  "esperaMáx": 1798,
+  "extra": {
+   "falasRepetidas": 0.833
+  }
+ },
+ {
+  "jogo": "mimica",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 869,
+  "aceitas": 869,
+  "término": 96,
+  "média": 1.26,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 3,
+  "esperaMédia": 1775,
+  "esperaMáx": 2475,
+  "extra": {
+   "falasRepetidas": 0.125
+  }
+ },
+ {
+  "jogo": "quem-sou-eu",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 910,
+  "aceitas": 910,
+  "término": 94,
+  "média": 1.271,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": 4095,
+  "esperaMáx": 4996,
+  "extra": {
+   "descobriu": 0.99,
+   "perguntas": 3.813,
+   "chutesErrados": 0.604,
+   "falasRepetidas": 0.115
+  }
+ },
+ {
+  "jogo": "quem-sou-eu",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 701,
+  "aceitas": 701,
+  "término": 96,
+  "média": 1.479,
+  "mín": 1,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": 3178,
+  "esperaMáx": 3897,
+  "extra": {
+   "descobriu": 1,
+   "perguntas": 2.5,
+   "chutesErrados": 0.094,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "quem-sou-eu",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 649,
+  "aceitas": 649,
+  "término": 96,
+  "média": 1.667,
+  "mín": 1,
+  "mediana": 2,
+  "máx": 2,
+  "esperaMédia": 2428,
+  "esperaMáx": 2998,
+  "extra": {
+   "descobriu": 1,
+   "perguntas": 2.042,
+   "chutesErrados": 0,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "quem-sou-eu",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1958,
+  "aceitas": 1958,
+  "término": 77,
+  "média": 0.979,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "descobriu": 0.802,
+   "perguntas": 0,
+   "chutesErrados": 16.021,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "onde-estou",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 910,
+  "aceitas": 910,
+  "término": 94,
+  "média": 1.271,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": 4095,
+  "esperaMáx": 4996,
+  "extra": {
+   "descobriu": 0.99,
+   "perguntas": 3.813,
+   "chutesErrados": 0.604,
+   "falasRepetidas": 0.177
+  }
+ },
+ {
+  "jogo": "onde-estou",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 701,
+  "aceitas": 701,
+  "término": 96,
+  "média": 1.479,
+  "mín": 1,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": 3178,
+  "esperaMáx": 3897,
+  "extra": {
+   "descobriu": 1,
+   "perguntas": 2.5,
+   "chutesErrados": 0.094,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "onde-estou",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 649,
+  "aceitas": 649,
+  "término": 96,
+  "média": 1.667,
+  "mín": 1,
+  "mediana": 2,
+  "máx": 2,
+  "esperaMédia": 2428,
+  "esperaMáx": 2998,
+  "extra": {
+   "descobriu": 1,
+   "perguntas": 2.042,
+   "chutesErrados": 0,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "onde-estou",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1503,
+  "aceitas": 1503,
+  "término": 88,
+  "média": 1.156,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 2,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "descobriu": 0.917,
+   "perguntas": 0,
+   "chutesErrados": 11.156,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "como-eu-pinto",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 1186,
+  "aceitas": 1186,
+  "término": 96,
+  "média": 3.542,
+  "mín": 0,
+  "mediana": 4,
+  "máx": 6,
+  "esperaMédia": 2659,
+  "esperaMáx": 3999,
+  "extra": {
+   "falasRepetidas": 0.104
+  }
+ },
+ {
+  "jogo": "como-eu-pinto",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1246,
+  "aceitas": 1246,
+  "término": 96,
+  "média": 5.104,
+  "mín": 0,
+  "mediana": 6,
+  "máx": 6,
+  "esperaMédia": 1996,
+  "esperaMáx": 2900,
+  "extra": {
+   "falasRepetidas": 0.073
+  }
+ },
+ {
+  "jogo": "como-eu-pinto",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1208,
+  "aceitas": 1208,
+  "término": 96,
+  "média": 5.865,
+  "mín": 3,
+  "mediana": 6,
+  "máx": 6,
+  "esperaMédia": 1338,
+  "esperaMáx": 1999,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "como-eu-pinto",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1167,
+  "aceitas": 1167,
+  "término": 96,
+  "média": 1.188,
+  "mín": 0,
+  "mediana": 1,
+  "máx": 4,
+  "esperaMédia": 1309,
+  "esperaMáx": 2675,
+  "extra": {
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "na-sua-faixa",
+  "perfil": "facil",
+  "amostras": 96,
+  "ações": 1920,
+  "aceitas": 1920,
+  "término": 96,
+  "média": 0.39,
+  "mín": 0,
+  "mediana": 0.4,
+  "máx": 1.2,
+  "esperaMédia": 3539,
+  "esperaMáx": 4400,
+  "extra": {
+   "barrasQuePontuam": 0.327,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "na-sua-faixa",
+  "perfil": "medio",
+  "amostras": 96,
+  "ações": 1920,
+  "aceitas": 1920,
+  "término": 96,
+  "média": 0.933,
+  "mín": 0,
+  "mediana": 0.8,
+  "máx": 1.6,
+  "esperaMédia": 2599,
+  "esperaMáx": 3297,
+  "extra": {
+   "barrasQuePontuam": 0.467,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "na-sua-faixa",
+  "perfil": "dificil",
+  "amostras": 96,
+  "ações": 1920,
+  "aceitas": 1920,
+  "término": 96,
+  "média": 0.988,
+  "mín": 0,
+  "mediana": 1.2,
+  "máx": 2.4,
+  "esperaMédia": 1849,
+  "esperaMáx": 2398,
+  "extra": {
+   "barrasQuePontuam": 0.329,
+   "falasRepetidas": 0
+  }
+ },
+ {
+  "jogo": "na-sua-faixa",
+  "perfil": "aleatorio",
+  "amostras": 96,
+  "ações": 1920,
+  "aceitas": 1920,
+  "término": 96,
+  "média": 0.463,
+  "mín": 0,
+  "mediana": 0.6,
+  "máx": 1.2,
+  "esperaMédia": null,
+  "esperaMáx": null,
+  "extra": {
+   "barrasQuePontuam": 0.154,
+   "falasRepetidas": 0
+  }
+ }
+]
