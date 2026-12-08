@@ -1,13 +1,9 @@
 import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { GameRoom } from '../types/game';
-
-export type RoomConnectionStatus = 'Connected' | 'Reconnecting' | 'Offline';
-
-export interface PresencePeer {
-  userId: string;
-  isHost: boolean;
-  onlineAt: string;
-}
+import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from './supabaseConfig';
+export { isSupabaseConfigured };
+import type { RoomConnectionStatus, PresencePeer } from './supabaseConfig';
+export type { RoomConnectionStatus, PresencePeer };
 
 export interface RoomPresenceData {
   status: RoomConnectionStatus;
@@ -15,17 +11,6 @@ export interface RoomPresenceData {
   source: 'supabase' | 'realtime-ws';
   lastSyncedAt: number;
 }
-
-const supabaseUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_ANON_KEY || '';
-
-export const isSupabaseConfigured = Boolean(
-  supabaseUrl &&
-  supabaseAnonKey &&
-  supabaseUrl !== 'MY_SUPABASE_URL' &&
-  supabaseAnonKey !== 'MY_SUPABASE_ANON_KEY' &&
-  supabaseUrl.startsWith('http')
-);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {

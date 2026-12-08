@@ -62,6 +62,7 @@ import {
 } from './src/utils/temOuNaoTemGoldenDatabase.ts';
 import { isRelated } from './src/utils/similarText.ts';
 import { applyTimerTickToState } from './src/utils/timerTick.ts';
+import { staticCompression } from './src/server/staticCompression.ts';
 import { findMomentImages } from './src/utils/momentImages.ts';
 interface ServerSubAngleDefinition {
   id: number;
@@ -1876,6 +1877,8 @@ async function setupServer() {
     });
     app.use(viteInstance.middlewares);
   } else {
+    // brotli/gzip dos arquivos do build (a Vercel ja comprime; aqui e o modo rede local)
+    app.use(staticCompression(path.resolve(__dirname, 'dist')));
     app.use(express.static(path.resolve(__dirname, 'dist')));
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));

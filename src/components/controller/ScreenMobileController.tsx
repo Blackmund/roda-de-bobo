@@ -36,7 +36,7 @@ export interface ScreenMobileControllerProps {
   children?: React.ReactNode;
 }
 
-import { PRESET_THEMES } from '../../utils/aiGameGenerator';
+import { PRESET_THEMES } from '../../utils/gameText';
 import { PlayerMark } from '../rdb/PlayerMark';
 
 const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [

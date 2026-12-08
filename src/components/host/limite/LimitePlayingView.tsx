@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GameRoom, LimiteGameState, LimitePowerCardType, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
-import { sanitizeCleanGameText } from '../../../utils/aiGameGenerator';
+import { sanitizeCleanGameText } from '../../../utils/gameText';
 import { PhoneCall, ArrowRight, RotateCcw, Zap, X, Clock, Infinity as InfinityIcon, Info, Mic, Smartphone } from 'lucide-react';
 import { LimitePlayerGuessCard } from './LimitePlayerGuessCard';
 import { PlayerMark } from '../../rdb/PlayerMark';

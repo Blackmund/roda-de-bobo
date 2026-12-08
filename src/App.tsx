@@ -8,53 +8,14 @@ import {
   GameRoom,
   GameCustomConfig,
   DEFAULT_GAME_CUSTOM_CONFIG,
-  LimiteGameState,
-  DuvidoGameState,
-  ProibidoGameState,
-  MimicaGameState,
-  QuemSouEuGameState,
-  MegaResenhaGameState,
-  RepetenteGameState,
-  RespostasSemPerguntasState,
-  EstadiosGameState,
-  ComoEuPintoState,
-  NotaGameState,
-  TemOuNaoTemGameState,
-  PerguntasEVerdadesGameState,
-  GameHistoryEntry,
   VisualTheme,
-  ConnectionMode,
-  TeamId,
-  Player
+  ConnectionMode
 } from './types/game';
-import {
-  TEAM_META,
-  getActiveTeamIds,
-  getTeamCount,
-  getNextTeamId,
-  syncTeamsRecordFromPlayers,
-  normalizePlayersToTeamCount
-} from './utils/teamUtils';
-import { generateRoundContent, normalizeTemVotesTo100, prefetchRoundsForTheme } from './utils/aiGameGenerator';
-import { dealValidRandomHand } from './utils/perguntasEVerdadesEngine';
+import { getActiveTeamIds, getTeamCount, syncTeamsRecordFromPlayers } from './utils/teamUtils';
+
 import { usesLocalContent } from './config/localGames';
-import { buildMimicaState, pickMimicaPair } from './utils/mimicaEngine';
-import { buildQuemSouEuState, drawIdentities } from './utils/quemSouEuEngine';
-import { drawMoments, normalizeMomentKey } from './data/ondeEstouMoments';
-import { buildMegaResenhaState } from './utils/megaResenhaEngine';
-import { buildRepetenteGroups, buildRepetenteState } from './utils/repetenteEngine';
-import { buildRespostasState } from './utils/respostasEngine';
-import { buildComoEuPintoState, pickPintoPair, pintoRoundPoints } from './utils/comoEuPintoEngine';
-import { drawRespostaQuestion, normalizeRespostaKey } from './data/respostasSemPerguntas';
-import { drawRepetenteTheme, normalizeThemeKey } from './data/repetenteThemes';
-import { normalizeIdentity } from './data/quemSouEuIdentities';
+
 import { sounds } from './utils/soundEffects';
-import { WindowWrapper } from './components/WindowWrapper';
-import { ScreenModeSelect } from './components/host/ScreenModeSelect';
-import { ScreenLobby } from './components/host/ScreenLobby';
-import { ScreenGameSetup } from './components/host/ScreenGameSetup';
-import { ScreenRules } from './components/host/ScreenRules';
-import { ScreenJoinRoom } from './components/ScreenJoinRoom';
 import {
   parseRoomQueryParams,
   createUniqueRoomSession,
@@ -62,74 +23,35 @@ import {
   fetchAndCacheLanOrigin,
   generateUnique6CharRoomCode
 } from './utils/multiplayerRoomEngine';
-import {
-  ScreenLimite,
-  ScreenDuvido,
-  ScreenComoEuPinto,
-  ScreenRespostasSemPerguntas,
-  ScreenRepetente,
-  ScreenMegaResenha,
-  ScreenQuemSouEu,
-  ScreenMimica,
-  ScreenProibido,
-  ScreenNota,
-  ScreenTemOuNaoTem,
-  ScreenPerguntasEVerdades,
-  preloadGameScreen,
-  DevControlsDrawer,
-  ComparePlayersModal
-} from './app/lazyScreens';
+import { preloadGameScreen, DevControlsDrawer } from './app/lazyScreens';
 import { GAME_NAMES } from './app/gameNames';
-import { drawRandomScoreCSPRNG } from './components/SpinningNumberWheel';
-import { GlobalStats } from './components/GlobalStats';
-import { PartyAchievements } from './components/PartyAchievements';
-import { FixedPlayersHallOfFame } from './components/FixedPlayersHallOfFame';
-import { computePartyAchievements } from './utils/achievements';
-import { updateFixedPlayersAfterMatch } from './utils/fixedPlayers';
-import {
-  accumulateRoundPlayerScores,
-  computeSessionMVP,
-  computeMatchMVP,
-  computeMatchPlayerComparison,
-  shareMatchResults,
-  buildMatchMVPSnapshot,
-  buildTeamCollectiveMVPSnapshot,
-  buildRoundActivityEvent,
-  getMatchRoundActivityLog
-} from './utils/sessionPersistence';
+
 import { limiteExactBonusFor, isDuvidoShowWon } from './config/rulesets';
 import { getOrCreateDeviceClientId } from './utils/partyNetworkEngine';
-import { applyPVMatchResult } from './utils/perguntasEVerdadesEngine';
+
 import {
   Tv,
-  Smartphone,
-  Trophy,
-  Home,
   Wifi,
   WifiOff,
-  RefreshCw,
-  Crown,
-  Award,
-  Share2,
-  Check,
-  Target,
-  Layers,
-  TrendingUp,
-  CheckCircle2,
-  Activity,
-  Swords,
-  Star,
-  History,
-  Medal,
-  X
+  RefreshCw
 } from 'lucide-react';
-import { GameOverScreen } from './app/GameOverScreen';
-import { PlayingScreen } from './app/PlayingScreen';
 import { buildNextRoundUpdater } from './app/buildNextRoundUpdater';
 import { useDevMode } from './app/devMode';
-import { buildStartedRoundUpdater } from './app/buildStartedRoundUpdater';
 
+// Telas so da TV: carregam sob demanda (o celular que so controla nao baixa nenhuma delas)
+const WindowWrapper = lazy(() => import('./components/WindowWrapper').then((m) => ({ default: m.WindowWrapper })));
+const ScreenModeSelect = lazy(() => import('./components/host/ScreenModeSelect').then((m) => ({ default: m.ScreenModeSelect })));
+const ScreenLobby = lazy(() => import('./components/host/ScreenLobby').then((m) => ({ default: m.ScreenLobby })));
+const ScreenGameSetup = lazy(() => import('./components/host/ScreenGameSetup').then((m) => ({ default: m.ScreenGameSetup })));
+const ScreenRules = lazy(() => import('./components/host/ScreenRules').then((m) => ({ default: m.ScreenRules })));
+const ScreenJoinRoom = lazy(() => import('./components/ScreenJoinRoom').then((m) => ({ default: m.ScreenJoinRoom })));
+const GameOverScreen = lazy(() => import('./app/GameOverScreen').then((m) => ({ default: m.GameOverScreen })));
+const PlayingScreen = lazy(() => import('./app/PlayingScreen').then((m) => ({ default: m.PlayingScreen })));
 const ControllerView = lazy(() => import('./components/controller/ControllerView').then(m => ({ default: m.ControllerView })));
+
+// gerador de rodadas e bancos de perguntas num chunk separado (ver roundLoader.ts)
+let roundModule: Promise<typeof import('./app/roundLoader')> | null = null;
+const loadRoundModule = () => (roundModule ??= import('./app/roundLoader'));
 
 export default function App() {
   const parsedQuery = parseRoomQueryParams(window.location.search);
@@ -157,12 +79,6 @@ export default function App() {
   }, []);
 
   // DAD-01: bancos extras (1.435 itens) carregados em segundo plano, fora do pacote principal.
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      import('./data/extraBanks').then((m) => m.loadExtraBanks()).catch(() => undefined);
-    }, 1500);
-    return () => window.clearTimeout(t);
-  }, []);
 
   const isPadRoute = Boolean(parsedQuery.isPadMode);
   const isPlayRoute =
@@ -175,6 +91,25 @@ export default function App() {
   const [currentUserId] = useState(() => getOrCreateDeviceClientId());
 
   const [viewMode, setViewMode] = useState<'host' | 'controller'>(isPlayRoute ? 'controller' : 'host');
+  // So a TV gera rodadas: o celular que entra por ?join nao baixa os bancos nem o gerador.
+  useEffect(() => {
+    if (viewMode !== 'host') return;
+    // so depois da primeira tela: em 3G os bancos de perguntas disputavam banda com as telas iniciais
+    let t = 0;
+    const start = () => {
+      t = window.setTimeout(() => {
+        import('./data/extraBanks').then((m) => m.loadExtraBanks()).catch(() => undefined);
+        loadRoundModule().catch(() => undefined);
+      }, 4000);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      window.removeEventListener('load', start);
+      window.clearTimeout(t);
+    };
+  }, [viewMode]);
+
   const [isJoinRoomOpen, setIsJoinRoomOpen] = useState<boolean>(false);
   const [joinCodePreFill, setJoinCodePreFill] = useState<string>(() => parsedQuery.joinCode || '');
   const [isTvMode, setIsTvMode] = useState(true);
@@ -431,6 +366,7 @@ export default function App() {
         contentSource
       };
 
+      const { generateRoundContent, buildStartedRoundUpdater, prefetchRoundsForTheme } = await loadRoundModule();
       const generated = await generateRoundContent(
         gameId,
         effectiveTheme,
@@ -634,7 +570,8 @@ export default function App() {
     );
   };
 
-  const renderJoinRoomModal = () => (
+  const renderJoinRoomModal = () => !isJoinRoomOpen ? null : (
+    <Suspense fallback={null}>
     <ScreenJoinRoom
       isOpen={isJoinRoomOpen}
       initialRoomCode={joinCodePreFill || (room.roomId !== 'RODA' && room.roomId !== 'BOBO' ? room.roomId : '')}
@@ -656,6 +593,7 @@ export default function App() {
         setViewMode('controller');
       }}
     />
+    </Suspense>
   );
 
   // If in pure mobile controller mode
@@ -749,6 +687,13 @@ export default function App() {
 
   // TV Host View inside Retro OS Window
   return (
+    <Suspense
+      fallback={
+        <div role="status" className="h-[100dvh] w-full flex items-center justify-center bg-[#07080d] font-mono-code text-sm uppercase tracking-wider text-cyan-300">
+          Carregando...
+        </div>
+      }
+    >
     <div
       className={`h-[100dvh] w-full max-h-[100dvh] overflow-hidden flex flex-col justify-between select-none p-1 md:p-2 bg-retro-grid text-[#F5F2EB] selection:bg-rose-500 selection:text-white ${
         visualTheme === 'original' ? 'theme-original theme-cazetv' : visualTheme === 'cazetv' ? 'theme-cazetv' : visualTheme === 'neon' ? 'theme-neon' : 'theme-clean'
@@ -1078,6 +1023,7 @@ export default function App() {
 
       {renderJoinRoomModal()}
     </div>
+    </Suspense>
   );
 }
 

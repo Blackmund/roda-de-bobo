@@ -10,7 +10,7 @@ import type {
   TemOuNaoTemRoundData
 } from '../types/game';
 import { CURATED_LIMITE, CURATED_DUVIDO, CURATED_PROIBIDO, CURATED_NOTA } from './curatedRounds';
-import type { ThemeCategory } from '../utils/aiGameGenerator';
+import type { ThemeCategory } from '../utils/gameText';
 
 // ============================================================================
 // 1. COMIDAS, BOTECO E GASTRONOMIA BANK (10 real answers per question!)

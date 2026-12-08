@@ -33,6 +33,8 @@ export default defineConfig(() => {
             }
             if (id.includes('@supabase')) return 'supabase';
             if (/[\\/]node_modules[\\/]mqtt[\\/]/.test(id)) return 'mqtt';
+            // um chunk so para os icones (sem isso, cada icone vira um arquivo e a TV faz ~90 pedidos em 3G)
+            if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'icons';
             return undefined;
           },
         },

@@ -10,12 +10,7 @@ import { removePlayerFromGameState } from '../app/turnControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameRoom, Player, GameId, ScreenState, TeamId, ConnectionMode, DEFAULT_GAME_CUSTOM_CONFIG } from '../types/game';
 import { sounds } from './soundEffects';
-import {
-  RoomConnectionStatus,
-  PresencePeer,
-  isSupabaseConfigured,
-  subscribeSupabaseRoomChannel
-} from './supabaseClient';
+import { type RoomConnectionStatus, type PresencePeer, isSupabaseConfigured } from './supabaseConfig';
 import { CloudPartyTransport, TransportStatus } from './cloudPartyTransport';
 import {
   saveRoomStateToStorage,
@@ -440,28 +435,39 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     };
 
     // 2. Setup Supabase Realtime Presence & Broadcast Channel (when configured)
-    const supaSub = subscribeSupabaseRoomChannel({
-      roomId: activeRoomCode,
-      userId: currentUserId,
-      isHost,
-      onStatusChange: (status) => {
-        if (status === 'Connected') {
-          setConnectionStatus('Connected');
-        } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          setConnectionStatus('Offline');
-        }
-      },
-      onPresenceChange: (peers) => {
-        setPresencePeers(peers);
-        if (peers.length > 0) {
-          setPresenceCount(peers.length);
-        }
-      },
-      onRemoteState: (state) => {
-        applyRemoteState(state);
-      }
-    });
-    supabaseBroadcastRef.current = supaSub.broadcastSupabaseState;
+    // o cliente do Supabase so e baixado quando esta configurado (ver supabaseConfig.ts)
+    let supaCancelled = false;
+    let supaUnsubscribe: (() => void) | null = null;
+    if (isSupabaseConfigured) {
+      import('./supabaseClient')
+        .then(({ subscribeSupabaseRoomChannel }) => {
+          if (supaCancelled) return;
+          const supaSub = subscribeSupabaseRoomChannel({
+            roomId: activeRoomCode,
+            userId: currentUserId,
+            isHost,
+            onStatusChange: (status) => {
+              if (status === 'Connected') {
+                setConnectionStatus('Connected');
+              } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                setConnectionStatus('Offline');
+              }
+            },
+            onPresenceChange: (peers) => {
+              setPresencePeers(peers);
+              if (peers.length > 0) {
+                setPresenceCount(peers.length);
+              }
+            },
+            onRemoteState: (state) => {
+              applyRemoteState(state);
+            }
+          });
+          supabaseBroadcastRef.current = supaSub.broadcastSupabaseState;
+          supaUnsubscribe = supaSub.unsubscribe;
+        })
+        .catch(() => undefined);
+    }
 
     // 2b. Setup Zero-Config Cloud Party Transport (MQTT over WebSockets across networks)
     const cloudTransport = new CloudPartyTransport({
@@ -771,7 +777,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         clearTimeout(reconnectTimerRef.current);
       clearInterval(reconnectTimerRef.current);
       }
-      supaSub.unsubscribe();
+      supaCancelled = true;
+      supaUnsubscribe?.();
+      supabaseBroadcastRef.current = null;
       bc.close();
       if (esRef.current) {
         esRef.current.close();

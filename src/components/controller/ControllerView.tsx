@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { lazy, useState, useEffect, useRef } from 'react';
 import { GameRoom, Player, GameId, TeamId, LimitePowerCardType } from '../../types/game';
 import { sounds } from '../../utils/soundEffects';
 import {
@@ -78,30 +78,33 @@ import {
 } from '../../utils/teamUtils';
 import { repetenteWriters, submitRepetenteAnswer } from '../../utils/repetenteEngine';
 import { currentValue as respostasValue, pickPosition as respostasPick } from '../../utils/respostasEngine';
-import { AdedanhaController } from './games/AdedanhaController';
-import { NaSuaFaixaController } from './games/NaSuaFaixaController';
 import { estadiosCluesShown, estadiosValue } from '../../utils/estadiosEngine';
 import { DrawingCanvas } from '../DrawingCanvas';
 import { PINTO_COLORS, addStroke as pintoAddStroke, clearDrawing as pintoClear, undoStroke as pintoUndo } from '../../utils/comoEuPintoEngine';
-import { MimicaController } from './games/MimicaController';
-import { QuemSouEuController } from './games/QuemSouEuController';
-import { MegaResenhaController } from './games/MegaResenhaController';
-import { RepetenteController } from './games/RepetenteController';
-import { RespostasSemPerguntasController } from './games/RespostasSemPerguntasController';
-import { PontinhosController } from './games/PontinhosController';
-import { GeoGuessController } from './games/GeoGuessController';
-import { ComTerraController } from './games/ComTerraController';
-import { ComoEuPintoController } from './games/ComoEuPintoController';
-import { PerguntasEVerdadesController } from './games/PerguntasEVerdadesController';
-import { TemOuNaoTemController } from './games/TemOuNaoTemController';
-import { NotaController } from './games/NotaController';
-import { ProibidoController } from './games/ProibidoController';
-import { DuvidoController } from './games/DuvidoController';
-import { LimiteController } from './games/LimiteController';
-import { MasterRemoteController } from './games/MasterRemoteController';
 import { PlayerMark } from '../rdb/PlayerMark';
 import { resolveControllerViewTarget } from './controllerRouting';
-import { MobileGameOverView } from './MobileGameOverView';
+
+// Cada controle de jogo (e o fim de jogo) e baixado so quando aparece: o celular nao leva o Com Terra,
+// o desenho do Pinto etc. junto com o controle inicial.
+const AdedanhaController = lazy(() => import('./games/AdedanhaController').then((m) => ({ default: m.AdedanhaController })));
+const NaSuaFaixaController = lazy(() => import('./games/NaSuaFaixaController').then((m) => ({ default: m.NaSuaFaixaController })));
+const MimicaController = lazy(() => import('./games/MimicaController').then((m) => ({ default: m.MimicaController })));
+const QuemSouEuController = lazy(() => import('./games/QuemSouEuController').then((m) => ({ default: m.QuemSouEuController })));
+const MegaResenhaController = lazy(() => import('./games/MegaResenhaController').then((m) => ({ default: m.MegaResenhaController })));
+const RepetenteController = lazy(() => import('./games/RepetenteController').then((m) => ({ default: m.RepetenteController })));
+const RespostasSemPerguntasController = lazy(() => import('./games/RespostasSemPerguntasController').then((m) => ({ default: m.RespostasSemPerguntasController })));
+const PontinhosController = lazy(() => import('./games/PontinhosController').then((m) => ({ default: m.PontinhosController })));
+const GeoGuessController = lazy(() => import('./games/GeoGuessController').then((m) => ({ default: m.GeoGuessController })));
+const ComTerraController = lazy(() => import('./games/ComTerraController').then((m) => ({ default: m.ComTerraController })));
+const ComoEuPintoController = lazy(() => import('./games/ComoEuPintoController').then((m) => ({ default: m.ComoEuPintoController })));
+const PerguntasEVerdadesController = lazy(() => import('./games/PerguntasEVerdadesController').then((m) => ({ default: m.PerguntasEVerdadesController })));
+const TemOuNaoTemController = lazy(() => import('./games/TemOuNaoTemController').then((m) => ({ default: m.TemOuNaoTemController })));
+const NotaController = lazy(() => import('./games/NotaController').then((m) => ({ default: m.NotaController })));
+const ProibidoController = lazy(() => import('./games/ProibidoController').then((m) => ({ default: m.ProibidoController })));
+const DuvidoController = lazy(() => import('./games/DuvidoController').then((m) => ({ default: m.DuvidoController })));
+const LimiteController = lazy(() => import('./games/LimiteController').then((m) => ({ default: m.LimiteController })));
+const MasterRemoteController = lazy(() => import('./games/MasterRemoteController').then((m) => ({ default: m.MasterRemoteController })));
+const MobileGameOverView = lazy(() => import('./MobileGameOverView').then((m) => ({ default: m.MobileGameOverView })));
 
 interface ControllerViewProps {
   room: GameRoom;

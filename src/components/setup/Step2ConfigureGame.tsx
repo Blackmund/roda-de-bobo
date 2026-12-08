@@ -5,7 +5,7 @@ import { CTMode, CTSkin,
   GameDifficulty
 } from '../../types/game';
 import { DIFFICULTY_META } from '../../utils/multiplayerRoomEngine';
-import { getTemTotalRespondents } from '../../utils/aiGameGenerator';
+import { getTemTotalRespondents } from '../../utils/gameText';
 import { sounds } from '../../utils/soundEffects';
 import {
   getRulesetPreset,

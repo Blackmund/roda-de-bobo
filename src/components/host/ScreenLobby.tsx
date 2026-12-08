@@ -57,7 +57,6 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { FIXED_PLAYERS, FixedPlayerDefinition, isFixedPlayer } from '../../utils/fixedPlayers';
-import { clearUsedRoundSignatures } from '../../utils/aiGameGenerator';
 import { computePlayerSessionTrophies } from '../../utils/sessionPersistence';
 import { resolvePublicShareOrigin } from '../../utils/multiplayerRoomEngine';
 import { RetroAvatarPicker, RetroAvatarModal } from '../RetroAvatarPicker';

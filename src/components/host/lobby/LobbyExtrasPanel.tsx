@@ -3,7 +3,6 @@ import { VisualTheme } from '../../../types/game';
 import { themeBadge } from '../../../utils/themeUtils';
 import { sounds } from '../../../utils/soundEffects';
 import { Check, Sparkles, RotateCcw } from 'lucide-react';
-import { clearUsedRoundSignatures } from '../../../utils/aiGameGenerator';
 
 interface LobbyExtrasPanelProps {
   visualTheme: VisualTheme;
@@ -146,7 +145,7 @@ export const LobbyExtrasPanel: React.FC<LobbyExtrasPanelProps> = ({
                       type="button"
                       data-testid="config-clear-memory-btn"
                       onClick={() => {
-                        clearUsedRoundSignatures();
+                        void import('../../../utils/aiGameGenerator').then((m) => m.clearUsedRoundSignatures());
                         sounds.playSuccess();
                         setClearedMemoryNotice(true);
                         setTimeout(() => setClearedMemoryNotice(false), 2500);

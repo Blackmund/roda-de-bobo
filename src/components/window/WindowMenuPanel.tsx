@@ -2,7 +2,6 @@ import React from 'react';
 import { RotateCcw, Volume2, VolumeX, Check, Sparkles, Settings } from '../rdb/rdbIcons';
 import { VisualTheme, GameCustomConfig } from '../../types/game';
 import { sounds } from '../../utils/soundEffects';
-import { clearUsedRoundSignatures } from '../../utils/aiGameGenerator';
 import { setDevMode, useDevMode } from '../../app/devMode';
 import { SoundThemePicker } from './SoundThemePicker';
 
@@ -401,7 +400,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            clearUsedRoundSignatures();
+                            void import('../../utils/aiGameGenerator').then((m) => m.clearUsedRoundSignatures());
                             sounds.playSuccess();
                             setClearedMemoryNotice(true);
                             window.setTimeout(() => setClearedMemoryNotice(false), 2500);

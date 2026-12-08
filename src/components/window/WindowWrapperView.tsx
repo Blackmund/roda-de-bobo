@@ -9,7 +9,6 @@ import { DynamicQRCode } from '../DynamicQRCode';
 import { GlobalStats } from '../GlobalStats';
 import { LeaderboardRanking } from '../LeaderboardRanking';
 import { PlayersManagerModal } from '../PlayersManagerModal';
-import { clearUsedRoundSignatures } from '../../utils/aiGameGenerator';
 import { WindowMenuPanel } from './WindowMenuPanel';
 
 interface WindowWrapperViewProps {
