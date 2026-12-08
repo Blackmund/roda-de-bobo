@@ -53,8 +53,11 @@ export const RepetenteController: React.FC<RepetenteControllerProps> = ({
             Você não está em nenhuma dupla nesta rodada. Acompanhe na TV.
           </div>
         ) : r.phase === 'READY' ? (
-          <div className="border border-white/15 bg-black/50 p-3 text-center font-anton text-xl uppercase">
-            Aguarde o início
+          <div className="border border-white/15 bg-black/50 p-4 text-center space-y-1">
+            <div className="font-anton text-xl uppercase">Aguarde o início</div>
+            <div className="font-mono-code text-xs text-slate-300">
+              O anfitrião inicia os {room.timerConfig > 0 ? `${room.timerConfig}s` : '30s'} na TV para liberar a digitação.
+            </div>
           </div>
         ) : r.phase === 'WRITING' ? (
           <div className="space-y-2">

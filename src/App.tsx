@@ -664,8 +664,8 @@ export default function App() {
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-mono-code text-cyan-300 font-bold uppercase truncate">
               {isPadRoute
-                ? `PRANCHETA · SALA ${room.roomId}`
-                : `CONTROLE MOBILE (SALA: ${room.roomId})`}
+                ? `PRANCHETA · #${room.roomId}`
+                : `CONTROLE · #${room.roomId}`}
             </span>
             {renderConnectionBadge()}
           </div>

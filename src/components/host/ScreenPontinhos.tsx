@@ -119,7 +119,15 @@ export const ScreenPontinhos: React.FC<ScreenPontinhosProps> = ({ room, onUpdate
       </div>
 
       {est.phase === 'READY' && (
-        <section className="rdb-pro-ready">
+        <section className="rdb-pro-ready !gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 w-full max-w-2xl" data-testid="pon-ready-scoreboard">
+            {room.players.map((p) => (
+              <div key={p.id} className="flex items-center gap-2 px-3 py-1.5 border border-cyan-400/40 bg-[#080d22]">
+                <span className="font-anton text-sm text-white uppercase">{p.name}</span>
+                <span className="font-anton text-base text-amber-300">{p.score || 0} pts</span>
+              </div>
+            ))}
+          </div>
           <p>Quem acerta de primeira leva 5 pontos. Cada erro libera mais uma dica, passa a vez e tira 1 ponto.</p>
           <button type="button" data-testid="pon-start-btn" className="rdb-btn rdb-setup-start" onClick={start}>
             Começar

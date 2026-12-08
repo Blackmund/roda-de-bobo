@@ -4,7 +4,7 @@ import type { GameRoom } from '../../types/game';
 import { PlayerMark } from '../rdb/PlayerMark';
 import { botLevelOf, BOT_LEVELS } from '../../ai/bots';
 
-const SHOW_MS = 5200;
+const SHOW_MS = 3000;
 
 /** Balao com o que o jogador IA "disse" na ultima jogada (palpite, dica, item da lista). */
 export const BotSpeech: React.FC<{ room: GameRoom }> = ({ room }) => {

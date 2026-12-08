@@ -50,7 +50,13 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
               const points = round.pointsAwarded[p.id] ?? 0;
               return (
                 <li key={p.id}>
-                  <span className="faixa-player-dot" style={{ backgroundColor: faixaColor(round.playerIds, p.id) }} />
+                  <span
+                    className="faixa-player-dot inline-flex items-center justify-center text-[10px] font-anton text-slate-950 leading-none"
+                    style={{ backgroundColor: faixaColor(round.playerIds, p.id) }}
+                    aria-hidden="true"
+                  >
+                    {p.name.slice(0, 2).toUpperCase()}
+                  </span>
                   <strong className="truncate">{p.name}</strong>
                   {p.id === current?.id && <span className="text-xs text-teal-200">Na vez</span>}
                   <span className="ml-auto whitespace-nowrap font-mono text-amber-200">
@@ -93,6 +99,12 @@ export function ScreenNaSuaFaixa({ room, onUpdateRoom, onNextRound }: {
             <div className="faixa-card-holder">{face && <FaixaScale face={face} />}</div>
           </div>
 
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono-code text-slate-300 mt-1">
+            <span>Barras:</span>
+            <span className="px-2 py-0.5 border border-white/20 bg-black/40">Longa = 1 pt</span>
+            <span className="px-2 py-0.5 border border-white/20 bg-black/40">Média = 2 pts</span>
+            <span className="px-2 py-0.5 border border-amber-400/50 bg-amber-950/30 text-amber-200">Curta = 3 pts</span>
+          </div>
           <footer className="faixa-tv-actions">
             {revealed ? <button type="button" className="rdb-btn rdb-btn--amber" onClick={onNextRound}>
               {endsMatch ? 'Ver resultado final' : 'Próxima rodada'}

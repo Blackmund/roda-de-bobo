@@ -24,24 +24,33 @@ export const TipLayer: React.FC<{ scope: string }> = ({ scope }) => {
       return el && el.closest(scope) ? el : null;
     };
     const over = (e: Event) => {
+      if ('pointerType' in e && (e as PointerEvent).pointerType === 'touch') return;
       const el = find(e.target);
       if (el !== current) show(el);
+    };
+    const out = (e: Event) => {
+      const next = find((e as PointerEvent).relatedTarget || null);
+      if (!next) hide();
     };
     const hide = () => {
       current = null;
       setTip(null);
     };
     document.addEventListener('pointerover', over);
+    document.addEventListener('pointerout', out);
     document.addEventListener('focusin', over);
     document.addEventListener('focusout', hide);
     document.addEventListener('pointerdown', hide);
+    document.addEventListener('click', hide);
     window.addEventListener('scroll', hide, true);
     window.addEventListener('blur', hide);
     return () => {
       document.removeEventListener('pointerover', over);
+      document.removeEventListener('pointerout', out);
       document.removeEventListener('focusin', over);
       document.removeEventListener('focusout', hide);
       document.removeEventListener('pointerdown', hide);
+      document.removeEventListener('click', hide);
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('blur', hide);
     };

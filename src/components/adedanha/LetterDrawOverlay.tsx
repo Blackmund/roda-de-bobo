@@ -41,7 +41,11 @@ export const LetterDrawOverlay: React.FC<{ letter: string; spinning: boolean; co
 
   if (stage === 'off') return null;
   return (
-    <div className={`rdb-draw is-${stage}` + (compact ? ' is-compact' : '')} data-testid="letter-draw-overlay" aria-live="polite">
+    <div
+      className={`rdb-draw is-${stage} transition-opacity duration-300` + (compact ? ' is-compact backdrop-blur-sm' : '')}
+      data-testid="letter-draw-overlay"
+      aria-live="polite"
+    >
       <div className="rdb-draw-rays" aria-hidden="true" />
       <div className="rdb-draw-frame">
         <span key={letter + stage} className="rdb-draw-letter">

@@ -216,7 +216,7 @@ const GAMES: Array<{
   {
     id: 'perguntas-e-verdades',
     name: 'PERGUNTAS E VERDADES',
-    tagline: '8 CARTAS SECRETAS, LEILÃO DE TOKENS E 11 PERGUNTAS',
+    tagline: '8 CARTAS SECRETAS E LEILÃO DE TOKENS',
     badge: 'INDIVIDUAL',
     color: '#FF1E56',
     renderArt: (cls) => (
@@ -321,7 +321,7 @@ const GAMES: Array<{
   {
     id: 'pontinhos',
     name: 'JOGO DOS PONTINHOS',
-    tagline: 'DESCUBRA A RESPOSTA COM DICAS: 5, 4, 3, 2, 1 PONTOS',
+    tagline: 'DESCUBRA COM DICAS DE 5 A 1 PONTO',
     badge: 'INDIVIDUAL',
     color: '#17B8B8',
     renderArt: () => null
@@ -344,7 +344,7 @@ const GAMES: Array<{
   {
     id: 'com-terra',
     name: 'COM TERRA',
-    tagline: 'ENCAIXE PEÇAS, PASSE ÁRVORES PELO FURO E SABOTE O MAPA',
+    tagline: 'ENCAIXE PEÇAS E SABOTE O MAPA',
     badge: 'INDIVIDUAL',
     color: '#17B8B8',
     renderArt: () => null
@@ -352,7 +352,7 @@ const GAMES: Array<{
   {
     id: 'adedanha',
     name: 'ADEDANHA',
-    tagline: 'UMA LETRA, VÁRIAS CATEGORIAS E QUEM ACABA GRITA STOP',
+    tagline: 'UMA LETRA, CATEGORIAS E GRITE STOP',
     badge: 'INDIVIDUAL',
     color: '#E6194B',
     renderArt: () => null
@@ -731,18 +731,16 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-              {!isLastGamePage && (
-                <button
-                  type="button"
-                  data-testid="lobby-surprise-roulette-btn"
-                  onClick={handleSurpriseRoulette}
-                  className="rdb-btn rdb-btn--amber cursor-pointer"
-                  title="Sortear um jogo surpresa"
-                >
-                  <Dice />
-                  <span className="rdb-hide-sm">Sortear jogo</span>
-                </button>
-              )}
+              <button
+                type="button"
+                data-testid="lobby-surprise-roulette-btn"
+                onClick={handleSurpriseRoulette}
+                className="rdb-btn rdb-btn--amber cursor-pointer"
+                title="Sortear um jogo surpresa"
+              >
+                <Dice />
+                <span className="rdb-hide-sm">Sortear jogo</span>
+              </button>
               {gamePageCount > 1 && (
                 <nav data-testid="lobby-pagination" aria-label="Páginas de jogos" className="rdb-pager">
                   <button

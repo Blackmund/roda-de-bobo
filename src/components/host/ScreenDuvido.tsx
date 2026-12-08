@@ -606,7 +606,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                     >
                       +3 <small>({duvido.currentBid + 3})</small>
                     </button>
-                    <div className="rdb-duv-free">
+                    <div className="rdb-duv-free flex items-center gap-2">
                       <input
                         type="number"
                         data-testid="duvido-free-bid-input"

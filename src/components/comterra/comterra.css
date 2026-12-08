@@ -1999,9 +1999,13 @@ button.ct-shop-card:focus-visible {
 
 .ct-phone .ct-zoom-bar .ct-zoom-btn,
 .ct-phone .ct-zoom-bar .ct-zoom-level,
-.ct-phone .ct-zoom-reset {
-  min-height: 2.25rem;
-  min-width: 2.25rem;
+.ct-phone .ct-zoom-reset,
+.ct-phone .bp-fold {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ---------- Arquiteto v6: tudo achatado, botoes menores, paineis recolhiveis, zoom vertical ---------- */

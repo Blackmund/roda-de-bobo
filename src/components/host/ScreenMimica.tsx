@@ -5,6 +5,7 @@ import { GameRoom, MimicaGameState } from '../../types/game';
 import { sounds } from '../../utils/soundEffects';
 import { isShowRuleset } from '../../config/rulesets';
 import { TEAM_META } from '../../utils/teamUtils';
+import { PreGameStageCard } from './PreGameStageCard';
 import {
   applyMimicaOutcome,
   finishMimicaRound,
@@ -125,15 +126,19 @@ export const ScreenMimica: React.FC<ScreenMimicaProps> = ({ room, onUpdateMimica
       </span>
 
       {mimica.phase === 'READY' && (
-        <section className="rdb-pro-ready">
-          <h2>{mimica.words.length} palavras</h2>
-          <p>
-            {mime?.name} faz a mímica e {guesser?.name} adivinha de olhos vendados. Vale gesto e expressão, sem falar nem apontar.
-          </p>
-          <button type="button" data-testid="mimica-start-btn" className="rdb-btn rdb-setup-start" onClick={start}>
-            {free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
-          </button>
-        </section>
+        <PreGameStageCard
+          gameId="mimica"
+          room={room}
+          headline={`${mimica.words.length} palavras`}
+          description={`${mime?.name} faz a mímica e ${guesser?.name} adivinha de olhos vendados. Vale gesto e expressão, sem falar nem apontar.`}
+          actorLabel="Faz a mímica"
+          actor={mime}
+          guesserLabel="Adivinha"
+          guesser={guesser}
+          ctaLabel={free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
+          ctaTestId="mimica-start-btn"
+          onStart={start}
+        />
       )}
 
       {mimica.phase === 'PLAYING' && (

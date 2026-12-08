@@ -18,6 +18,7 @@ import {
   X as XIcon
 } from 'lucide-react';
 import { ComoEuPintoState, DrawStroke, GameRoom } from '../../types/game';
+import { PreGameStageCard } from './PreGameStageCard';
 import { sounds } from '../../utils/soundEffects';
 import { isShowRuleset } from '../../config/rulesets';
 import { TEAM_META } from '../../utils/teamUtils';
@@ -283,15 +284,19 @@ export const ScreenComoEuPinto: React.FC<ScreenComoEuPintoProps> = ({ room, onUp
       )}
 
       {st.phase === 'READY' && !isLocalRoom && (
-        <section className="rdb-pro-ready">
-          <h2>{st.words.length} palavras</h2>
-          <p>
-            {drawer?.name} desenha no celular e {guesser?.name} adivinha olhando a TV. A palavra aparece só no celular de {drawer?.name}; a TV espelha o desenho ao vivo.
-          </p>
-          <button type="button" data-testid="pinto-start-btn" className="rdb-btn rdb-setup-start" onClick={startPadOrHost}>
-            {free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
-          </button>
-        </section>
+        <PreGameStageCard
+          gameId="como-eu-pinto"
+          room={room}
+          headline={`${st.words.length} palavras`}
+          description={`${drawer?.name} desenha no celular e ${guesser?.name} adivinha olhando a TV. A palavra aparece só no celular de ${drawer?.name}; a TV espelha o desenho ao vivo.`}
+          actorLabel="Desenha"
+          actor={drawer}
+          guesserLabel="Adivinha"
+          guesser={guesser}
+          ctaLabel={free ? 'Começar' : `Iniciar cronômetro (${room.timerConfig}s)`}
+          ctaTestId="pinto-start-btn"
+          onStart={startPadOrHost}
+        />
       )}
 
       {st.phase === 'PLAYING' && isTvDrawingMode && st.tvRevealGate && (

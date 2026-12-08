@@ -26,7 +26,12 @@
   transform: translateY(-2px);
   transition: opacity 0.12s, transform 0.12s;
 }
-[data-tip]:hover::after,
+@media (hover: hover) and (pointer: fine) {
+  [data-tip]:hover::after {
+    opacity: 1;
+    transform: none;
+  }
+}
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: none;

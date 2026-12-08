@@ -431,7 +431,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
               type="button"
               data-testid="controller-toggle-timer-btn"
               onClick={handleToggleMobileTimer}
-              className={`px-2.5 py-1 border font-mono-code text-[10px] font-bold uppercase cursor-pointer ${
+              className={`min-h-[44px] px-3 py-2 border font-mono-code text-xs font-bold uppercase cursor-pointer ${
                 activeTimer.active
                   ? 'border-amber-400 bg-amber-950/60 text-amber-200'
                   : 'border-emerald-400 bg-emerald-600 text-white'

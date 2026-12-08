@@ -62,28 +62,39 @@ export const TemOuNaoTemController: React.FC<TemOuNaoTemControllerProps> = ({
             </p>
           </div>
 
-          <div className="border-2 border-rose-500 bg-black p-4 space-y-3">
-            <label htmlFor="controller-tem-guess" className="text-xs font-anton text-rose-300 uppercase block">
-              {isMyTeamTurn ? '👉 VEZ DA SUA EQUIPE PALPITAR!' : 'Vez da outra equipe...'}
-            </label>
-            <input
-              id="controller-tem-guess"
-              name="controllerTemGuess"
-              type="text"
-              autoComplete="off"
-              value={temGuess}
-              onChange={(e) => setTemGuess(e.target.value)}
-              placeholder="Digite o palpite da sua equipe..."
-              className="w-full bg-black border border-cyan-400 p-3 text-white text-sm focus:outline-none"
-            />
-            <ConfirmSendButton
-              onConfirm={handleSendTemGuess}
-              disabled={!isMyTeamTurn || !temGuess.trim()}
-              label="ENVIAR PALPITE"
-              confirmLabel={`⚠️ ENVIAR "${temGuess.trim()}"? TOQUE DE NOVO`}
-              className="w-full py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-40 text-black font-anton text-sm uppercase cursor-pointer"
-            />
-          </div>
+          {isMyTeamTurn ? (
+            <div className="border-2 border-rose-500 bg-black p-4 space-y-3">
+              <label htmlFor="controller-tem-guess" className="text-xs font-anton text-rose-300 uppercase block">
+                👉 VEZ DA SUA EQUIPE PALPITAR!
+              </label>
+              <input
+                id="controller-tem-guess"
+                name="controllerTemGuess"
+                type="text"
+                autoComplete="off"
+                value={temGuess}
+                onChange={(e) => setTemGuess(e.target.value)}
+                placeholder="Digite o palpite da sua equipe..."
+                className="w-full bg-black border border-cyan-400 p-3 text-white text-sm focus:outline-none"
+              />
+              <ConfirmSendButton
+                onConfirm={handleSendTemGuess}
+                disabled={!temGuess.trim()}
+                label="ENVIAR PALPITE"
+                confirmLabel={`⚠️ ENVIAR "${temGuess.trim()}"? TOQUE DE NOVO`}
+                className="w-full min-h-[44px] py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-40 text-black font-anton text-sm uppercase cursor-pointer"
+              />
+            </div>
+          ) : (
+            <div className="border-2 border-slate-700 bg-slate-950/80 p-5 text-center space-y-1.5">
+              <div className="font-anton text-xl text-amber-300 uppercase">
+                Vez da outra equipe
+              </div>
+              <p className="font-mono-code text-xs text-slate-300">
+                Aguarde a equipe da vez enviar o palpite na TV.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     );

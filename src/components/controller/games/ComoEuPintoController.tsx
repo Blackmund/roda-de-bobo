@@ -378,7 +378,7 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
               ? 'Sua dupla está desenhando! Olhe e fale seu palpite em voz alta.'
               : `${drawer?.name || 'Desenhista'} está desenhando ao vivo. Aguarde a sua vez ou a chance de roubo.`}
           </div>
-          <div className="rdb-pad-sheet is-watch">
+          <div className="rdb-pad-sheet is-watch relative">
             <DrawingCanvas
               testId="controller-pinto-canvas"
               strokes={c.strokes}
@@ -387,6 +387,13 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
               backgroundColor={PINTO_PAPER_COLOR}
               aspect={PINTO_ASPECT}
             />
+            {c.strokes.length === 0 && !c.liveStroke && (
+              <div className="absolute inset-0 flex items-center justify-center p-6 text-center pointer-events-none">
+                <span className="px-4 py-2 bg-slate-950/85 border border-cyan-400/50 text-cyan-200 font-mono-code text-xs uppercase tracking-wide">
+                  O desenho aparecerá aqui ao vivo assim que começar...
+                </span>
+              </div>
+            )}
           </div>
         </section>
       )}

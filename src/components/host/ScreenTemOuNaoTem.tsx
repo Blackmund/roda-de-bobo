@@ -297,10 +297,17 @@ export const ScreenTemOuNaoTem: React.FC<ScreenTemOuNaoTemProps> = ({
           {room.teams[tId]?.score || 0}
           <small>pts</small>
         </span>
+        <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-300 font-bold">
+          Erros {strikes}/{maxStrikes}
+        </span>
         <span className="rdb-tem-strikes" aria-hidden="true">
           {strikeNumbers.map((num) => (
             <i key={num} className={strikes >= num ? 'is-on' : ''}>
-              {strikes >= num ? <X size={16} strokeWidth={4} /> : null}
+              {strikes >= num ? (
+                <X size={16} strokeWidth={4} />
+              ) : (
+                <X size={14} strokeWidth={2.5} className="opacity-25" />
+              )}
             </i>
           ))}
         </span>

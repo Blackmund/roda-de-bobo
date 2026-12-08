@@ -8,6 +8,7 @@ import confetti from 'canvas-confetti';
 import { RadicalCheck } from './proibido/RadicalCheck';
 import { Clock, AlertTriangle, ArrowRight, Check, RotateCcw, Infinity, Eye, EyeOff, Info, RefreshCw, Scale, X as XIcon } from 'lucide-react';
 import { PlayerMark } from '../rdb/PlayerMark';
+import { PreGameStageCard } from './PreGameStageCard';
 import { ActiveTurnBanner } from '../ActiveTurnBanner';
 
 interface ScreenProibidoProps {
@@ -287,17 +288,22 @@ export const ScreenProibido: React.FC<ScreenProibidoProps> = ({
       </div>
 
       {proibido.phase === 'READY' ? (
-        <section className="rdb-pro-ready">
-          <h2>{proibido.cards.length} cartas</h2>
-          <p>
-            {is2Player
+        <PreGameStageCard
+          gameId="proibido"
+          room={room}
+          headline={`${proibido.cards.length} cartas`}
+          description={
+            is2Player
               ? `${speakerPlayer?.name} descreve e ${guesserPlayer?.name} adivinha. Os dois pontuam juntos.`
-              : `${speakerPlayer?.name} descreve para ${guesserPlayer?.name}. A equipe adversária fiscaliza com a sirene de falta.`}
-          </p>
-          <button type="button" className="rdb-btn rdb-setup-start" onClick={handleStartTimer}>
-            {room.timerConfig === 0 ? 'Iniciar rodada' : `Iniciar cronômetro (${room.timerConfig}s)`}
-          </button>
-        </section>
+              : `${speakerPlayer?.name} descreve para ${guesserPlayer?.name}. A equipe adversária fiscaliza com a sirene de falta.`
+          }
+          actorLabel="Orador"
+          actor={speakerPlayer}
+          guesserLabel="Adivinha"
+          guesser={guesserPlayer}
+          ctaLabel={room.timerConfig === 0 ? 'Iniciar rodada' : `Iniciar cronômetro (${room.timerConfig}s)`}
+          onStart={handleStartTimer}
+        />
       ) : proibido.phase === 'SUMMARY' ? (
         <section data-testid="proibido-summary-panel" className="rdb-pro-sum">
           <div className="rdb-pro-sum-head">
