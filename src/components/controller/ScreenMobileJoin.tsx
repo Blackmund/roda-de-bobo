@@ -166,7 +166,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
   return (
     <div
       data-testid="screen-mobile-join"
-      className="min-h-[100dvh] bg-[#07080d] text-white p-4 flex flex-col justify-between max-w-md mx-auto gap-4 select-none"
+      className="rdb-mobile-join min-h-[100dvh] bg-[#07080d] text-white p-4 flex flex-col justify-between max-w-md mx-auto gap-4 select-none"
     >
       {/* 1. Header Compacto do Portal */}
       <div className="space-y-2.5">
@@ -335,7 +335,8 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                 placeholder="Seu nome ou apelido..."
                 maxLength={24}
                 autoComplete="nickname"
-                className="w-full bg-slate-950 border-2 border-slate-800 focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-3 text-white font-bold text-sm placeholder:text-slate-600 transition-colors"
+                enterKeyHint="go"
+                className="w-full bg-slate-950 border-2 border-slate-800 focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-3 text-white font-bold text-base placeholder:text-slate-600 transition-colors"
               />
             </div>
 

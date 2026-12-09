@@ -22,6 +22,15 @@
     padding: 0;
   }
 
+  /* Deixa o navegador rolar o formulário de entrada mesmo com o teclado aberto. */
+  html:has(.rdb-mobile-join),
+  body:has(.rdb-mobile-join),
+  #root:has(.rdb-mobile-join) {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
   body {
     background-color: #07080d;
     color: #F5F2EB;
