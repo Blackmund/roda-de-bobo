@@ -89,16 +89,16 @@ test('quem lidera pelo celular ainda sai do jogo ou troca de jogo, sem levar a r
   await until(() => tv.room().screen === 'lobby', 'voltar ao lobby');
   assert.equal(tv.room().desembola, undefined);
   assert.equal(tv.room().sessionStats.totalMatches, 0);
-  assert.equal(localStorage.getItem(desembolaHostKey(CODE)), null, 'a rodada guardada é apagada');
+  await until(() => localStorage.getItem(desembolaHostKey(CODE)) === null, 'apagar a rodada guardada');
 });
 
-test('só celulares: quem abriu a sala assume e larga o papel de anfitrião sem reconectar, e recebe o pedido mesmo no lobby', async () => {
+test('só celulares: quem abriu a sala conduz o Desembola sem reconectar, recebe o pedido mesmo no lobby e continua respondendo pela sala', async () => {
   const saved = roomWith({ connectionMode: 'multi', players: [player('ana', { isVip: true }), player('dono')] });
   const owner = await device({ saved, hostView: false });
   assert.equal(owner.get().desembolaHost, false);
   owner.wire.send({ type: 'PLAYER_ACTION', clientId: 'ana', playerId: 'ana', actionType: 'DESEMBOLA_START', payload: { id: 'p1' } });
-  await until(() => owner.starts.length, 'receber o pedido sem ser anfitrião');
-  // Outro celular escolhe o Desembola: a partir daí este aparelho responde pela sala.
+  await until(() => owner.starts.length, 'receber o pedido');
+  // Outro celular escolhe o Desembola: a partir daí este aparelho também conduz o jogo.
   owner.wire.sendState(later(owner.room(), { activeGame: 'desembola', screen: 'game-setup' }));
   await until(() => owner.get().desembolaHost, 'assumir');
   const asked = owner.wire.states().length;
@@ -110,12 +110,12 @@ test('só celulares: quem abriu a sala assume e larga o papel de anfitrião sem 
   await run(() => owner.get().broadcastState((room) => ({ ...room, screen: 'game-over' })));
   owner.wire.sendState(later(owner.room(), { activeGame: null, screen: 'lobby', leftDesembola: owner.room().desembola?.id }));
   await until(() => owner.room().screen === 'lobby' && !owner.get().desembolaHost, 'largar o papel');
-  assert.equal(owner.wire.states().at(-1)!.screen, 'lobby', 'a última sala publicada por quem conduzia é o lobby');
+  await until(() => owner.wire.states().at(-1)!.screen === 'lobby', 'publicar o lobby');
   await pause(50);
   const quiet = owner.wire.states().length;
   owner.wire.send({ type: 'REQUEST_SYNC', clientId: 'ana' });
-  await pause(100);
-  assert.equal(owner.wire.states().length, quiet, 'no lobby só com celulares ele não responde mais pela sala');
+  await until(() => owner.wire.states().length > quiet, 'responder no lobby também');
+  assert.equal(owner.wire.states().at(-1)!.screen, 'lobby');
 });
 
 test('celular que manda sair do jogo diz de qual rodada saiu, que é o que a TV exige', async () => {

@@ -267,7 +267,7 @@ export default function App() {
     }
   }, [room.activeGame, desembolaHost]);
 
-  // Só celulares: quem conduz e recarrega o aparelho volta para o próprio tabuleiro, e não para a tela da TV.
+  // Só celulares: quem abriu a sala e recarrega o aparelho volta para o próprio controle, e não para a tela da TV.
   const desembolaReload = useRef(true);
   useEffect(() => {
     if (viewMode !== 'host') {

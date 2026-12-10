@@ -9,6 +9,9 @@ import { CloudPartyTransport } from '../utils/cloudPartyTransport';
 
 /** Um navegador de mentira para testar o aparelho inteiro: DOM, armazenamento e o canal por onde a sala circula. */
 registerHooks({
+  resolve: (specifier, context, next) => specifier === 'mqtt'
+    ? { url: 'data:text/javascript,export default { connect: (...args) => globalThis.__mqttConnect(...args) }', format: 'module', shortCircuit: true }
+    : next(specifier, context),
   load: (url, context, next) =>
     /\.(css|webp|png|svg)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, context),
 });
@@ -29,6 +32,7 @@ g.scrollTo = () => {};
 Reflect.deleteProperty(Element.prototype, 'animate');
 
 // Sem servidor de mensagens: a sala circula pelo BroadcastChannel do próprio transporte.
+const realConnect = (CloudPartyTransport.prototype as unknown as { connectMqtt: () => Promise<void> }).connectMqtt;
 Object.defineProperty(CloudPartyTransport.prototype, 'connectMqtt', { value: async () => {}, configurable: true });
 
 export const network = { dictionary: true };
@@ -106,4 +110,53 @@ export async function mountHook<T>(hook: () => T) {
   };
   const mounted = await mount(createElement(Probe));
   return { current, ...mounted };
+}
+
+/**
+ * Um servidor de mensagens de mentira, com a mensagem retida: só o que chega por ele vale como "pela nuvem". A conexão
+ * demora um pouco, como a de verdade. Devolve a sala retida e a lista do que foi publicado.
+ */
+export function openCloud(delay = 120) {
+  type Listener = (...args: unknown[]) => void;
+  const clients = new Set<Map<string, Listener>>();
+  const cloud = { log: [] as Wire[], retained: null as Wire | null };
+  const deliver = (client: Map<string, Listener>, message: Wire, retain: boolean) =>
+    setTimeout(() => { if (clients.has(client)) client.get('message')?.('sala', JSON.stringify(message), { retain }); }, 5);
+  const publish = (raw: string, retain = false) => {
+    const message = JSON.parse(raw) as Wire;
+    cloud.log.push(message);
+    if (retain) cloud.retained = message;
+    for (const client of clients) deliver(client, message, false);
+  };
+  let connections = 0;
+  g.__mqttConnect = () => {
+    connections++;
+    const on = new Map<string, Listener>();
+    const client = {
+      connected: false,
+      on: (name: string, listener: Listener) => { on.set(name, listener); },
+      subscribe: (_topic: string, _options: unknown, done: (error: null) => void) => {
+        clients.add(on);
+        if (cloud.retained) deliver(on, cloud.retained, true);
+        setTimeout(() => done(null), 5);
+      },
+      publish: (_topic: string, raw: string, options: { retain: boolean }) => publish(raw, options.retain),
+      end: () => { client.connected = false; clients.delete(on); on.clear(); },
+    };
+    setTimeout(() => { client.connected = true; on.get('connect')?.(); }, delay);
+    return client;
+  };
+  const proto = CloudPartyTransport.prototype;
+  const stub = Object.getOwnPropertyDescriptor(proto, 'connectMqtt')!;
+  Object.defineProperty(proto, 'connectMqtt', { value: realConnect, configurable: true });
+  return {
+    cloud,
+    room: () => cloud.retained?.state,
+    connections: () => connections,
+    /** Outro celular mexe na sala: a mensagem dele não fica retida. */
+    sendState: (state: GameRoom) => publish(JSON.stringify({ type: 'ROOM_STATE_UPDATE', roomCode: CODE, state, timestamp: Date.now() })),
+    retain: (state: GameRoom) => { cloud.retained = { type: 'ROOM_STATE_UPDATE', state }; },
+    send: (message: object) => publish(JSON.stringify({ roomCode: CODE, timestamp: Date.now(), ...message })),
+    close: () => { Object.defineProperty(proto, 'connectMqtt', stub); clients.clear(); },
+  };
 }

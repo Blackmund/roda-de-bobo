@@ -167,15 +167,21 @@ export function useGameRoom(
   onDesembolaStartRef.current = desembola.onStart;
   // "Ver Tela da TV" em outro aparelho: a partida de Desembola salva aqui é só um espelho, e não uma partida a retomar.
   const isMirror = (saved: GameRoom | null) => !!saved && inDesembolaMatch(saved) && !ownsDesembola(saved, device);
+  // Só celulares: quem abriu a sala e recarrega já nasce na partida salva, com a data que ela tinha. Os outros podem ter
+  // jogado durante a recarga, e um lobby com data de agora passaria por cima deles. O Desembola tem a retomada dele.
+  const resumesAtOnce = (saved: GameRoom | null) => !!saved && saved.connectionMode === 'multi' && saved.activeGame !== 'desembola' &&
+    actsAsRoomHost(saved, device) && shouldAutoResume(saved);
   const [resumableRoom, setResumableRoom] = useState<GameRoom | null>(() => {
     if (!isHost) return null;
     const saved = loadRoomStateFromStorage(roomId);
+    if (resumesAtOnce(saved)) return null;
     return isResumableGame(saved) && !isMirror(saved) ? saved : null;
   });
 
   const [room, setRoom] = useState<GameRoom>(() => {
     const base = createDefaultRoom(roomId, currentUserId);
     const saved = loadRoomStateFromStorage(roomId);
+    if (saved && isHost && resumesAtOnce(saved)) return saved;
     if (saved && isHost && !isMirror(saved)) {
       const hasPlayers = (saved.players || []).length >= 2;
       return {
@@ -221,7 +227,7 @@ export function useGameRoom(
   const lastLocalUpdateRef = useRef<number>(0);
   const roomRef = useRef<GameRoom>(room);
   roomRef.current = room;
-  // No Desembola quem fala pela sala é quem a abriu, com a tela da TV ou como celular; nos outros jogos nada muda.
+  // Só celulares e Desembola: quem fala pela sala é quem a abriu, com a tela da TV ou como controle.
   const acting = actsAsRoomHost(room, device);
   const acts = useCallback(() => actsAsRoomHost(roomRef.current, deviceRef.current), []);
   const healRef = useRef<{ at: number; revision: number } | null>(null);
@@ -318,7 +324,8 @@ export function useGameRoom(
 
       const remoteFaixa = newState.activeGame === 'na-sua-faixa' && newState.screen === 'playing'
         ? newState.naSuaFaixa : undefined;
-      if (isHost && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
+      // Só celulares: a rodada pode nascer no celular do líder, então vale a data da sala, como nos outros jogos.
+      if (isHost && prev.connectionMode !== 'multi' && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
           prev.roundNumber !== newState.roundNumber)) {
         window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
         return prev;
@@ -360,7 +367,7 @@ export function useGameRoom(
       }
       return prev;
     });
-  }, [isHost, healDesembola, saveRoom]);
+  }, [healDesembola, saveRoom]);
 
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
   const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom, opts?: { force?: boolean }) => {
@@ -426,7 +433,7 @@ export function useGameRoom(
 
       return updated;
     });
-  }, [isHost, saveRoom]);
+  }, [saveRoom]);
 
   rebroadcastRef.current = (updater) => broadcastState(updater, { force: true });
 
@@ -532,13 +539,15 @@ export function useGameRoom(
     });
   }, [activeRoomCode, applyRemoteState]);
 
+  // Só celulares: trocar entre a tela da TV e o controle não muda quem conduz, então não derruba a conexão.
+  const connectsAsTv = isHost && room.connectionMode !== 'multi';
   useEffect(() => {
     unmountedRef.current = false;
 
     // Check localStorage on mount before server hydration
     const localSaved = loadRoomStateFromStorage(activeRoomCode);
     const speaks = acts();
-    if (isHost && speaks && isResumableGame(localSaved)) {
+    if (isHost && speaks && isResumableGame(localSaved) && !resumesAtOnce(localSaved)) {
       setResumableRoom(localSaved);
     }
     // TV recarregada no meio do Desembola: anuncia a partida salva, e não uma sala vazia que tiraria o celular do traço.
@@ -597,6 +606,7 @@ export function useGameRoom(
       clientId: currentUserId,
       isHost: speaks,
       initialState: speaks ? firstState : undefined,
+      savedAt: !speaks && localSaved?.connectionMode === 'multi' ? localSaved.lastUpdated : undefined,
       isPad,
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
@@ -838,8 +848,8 @@ export function useGameRoom(
         const lastSeen = (p: Player) =>
           Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0);
         const current = roomRef.current;
-        // Desembola só com celulares: quem conduz também joga neste aparelho, que não manda sinal para si mesmo.
-        if (current?.activeGame === 'desembola') lastSeenRef.current.set(currentUserId, Date.now());
+        // Só celulares: quem conduz também joga neste aparelho, que não manda sinal para si mesmo.
+        if (current?.activeGame === 'desembola' || current?.connectionMode === 'multi') lastSeenRef.current.set(currentUserId, Date.now());
         const markOffline = (prev: GameRoom) => {
           const next = markStalePlayersOffline(prev, Date.now(), undefined, lastSeen);
           if (next === prev || prev.activeGame !== 'desembola') return next;
@@ -870,6 +880,16 @@ export function useGameRoom(
       }
     }, 4000);
 
+    const resume = (saved: GameRoom) => {
+      setResumableRoom(null);
+      if (saved.connectionMode !== 'multi' || saved.activeGame === 'desembola') {
+        broadcastState(() => ({ ...saved }));
+        return;
+      }
+      lastLocalUpdateRef.current = saved.lastUpdated;
+      setRoom(saved);
+    };
+
     // 6. Initial fetch from server
     fetch(`/api/rooms/${activeRoomCode}`)
       .then((res) => res.json())
@@ -891,8 +911,7 @@ export function useGameRoom(
 
           if (candidateSaved && lastLocalUpdateRef.current === 0 && shouldAutoResume(candidateSaved)) {
             // F5 no meio da partida: volta sozinha para a mesma partida (e os celulares junto)
-            setResumableRoom(null);
-            broadcastState(() => ({ ...candidateSaved }));
+            resume(candidateSaved);
           } else if (candidateSaved && isResumableGame(candidateSaved)) {
             saveRoomStateToStorage(candidateSaved);
             setResumableRoom(candidateSaved);
@@ -924,8 +943,7 @@ export function useGameRoom(
         if (!navigator.onLine) setConnectionStatus('Offline');
         // sem servidor: a sala salva neste aparelho ainda volta sozinha para a partida
         if (isHost && speaks && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
-          setResumableRoom(null);
-          broadcastState(() => ({ ...localSaved }));
+          resume(localSaved);
         }
       });
 
@@ -950,14 +968,14 @@ export function useGameRoom(
         esRef.current = null;
       }
     };
-  }, [activeRoomCode, roomId, currentUserId, isHost, isPad, applyRemoteState, connectRealtime, broadcastState, acts]);
+  }, [activeRoomCode, roomId, currentUserId, connectsAsTv, isPad, applyRemoteState, connectRealtime, broadcastState, acts]);
 
-  // Desembola: o papel deste aparelho na sala muda sem derrubar a conexão, para nenhuma mensagem se perder na troca.
+  // O papel deste aparelho na sala muda sem derrubar a conexão, para nenhuma mensagem se perder na troca.
   useEffect(() => {
     cloudTransportRef.current?.setHost(acting, ownsDesembola(roomRef.current, deviceRef.current) ? roomRef.current : undefined);
   }, [acting]);
   useEffect(() => {
-    if (acting && room.activeGame === 'desembola') cloudTransportRef.current?.keepState(room);
+    if (acting && (room.activeGame === 'desembola' || room.connectionMode === 'multi')) cloudTransportRef.current?.keepState(room);
   }, [acting, room]);
 
   // Celular: apresenta a própria chave pública a quem abriu a sala, antes de qualquer partida. O segredo não sai daqui.

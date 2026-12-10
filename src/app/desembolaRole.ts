@@ -14,14 +14,17 @@ export function ownsDesembola(room: GameRoom, device: DesembolaDevice): boolean 
   return (device.hostView || room.connectionMode === 'multi' || !device.phoneRoute) && isOwnRoom(room.roomId);
 }
 
-/** Quem fala pela sala. No Desembola é só quem a abriu; nos outros jogos, quem mostra a tela da TV, como sempre. */
+/**
+ * Quem fala pela sala: guarda a versão que vale, responde a quem chega e põe gente na lista. No modo só celulares, em
+ * qualquer jogo, é quem a abriu, mesmo depois de virar controle; no Desembola também. Com TV, é quem mostra a tela dela.
+ */
 export function actsAsRoomHost(room: GameRoom, device: DesembolaDevice): boolean {
-  return room.activeGame === 'desembola' ? ownsDesembola(room, device) : device.hostView;
+  return room.connectionMode === 'multi' || room.activeGame === 'desembola' ? ownsDesembola(room, device) : device.hostView;
 }
 
-/** Só celulares: quem conduz e recarrega o aparelho volta para o próprio tabuleiro, e não para a tela da TV. */
+/** Só celulares: quem abriu a sala e recarrega o aparelho volta para o próprio controle, e não para a tela da TV. */
 export function returnsToOwnBoard(room: GameRoom, device: DesembolaDevice): boolean {
-  return device.hostView && room.activeGame === 'desembola' && room.screen === 'playing' && room.connectionMode === 'multi' &&
+  return device.hostView && room.screen === 'playing' && room.connectionMode === 'multi' &&
     ownsDesembola(room, device) &&
     room.players.some((player) => player.id === device.clientId || player.deviceClientId === device.clientId);
 }

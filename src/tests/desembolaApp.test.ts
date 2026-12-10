@@ -28,6 +28,16 @@ async function open(clientId: string, path: string, saved?: GameRoom | (() => Pr
   cleanup.push(app.unmount);
   return { wire, last: () => wire.states().at(-1) };
 }
+/** Quem conduz responde a quem chega: reenvia a sala até o celular mostrar o fim de partida. */
+async function showGameOver(phone: Awaited<ReturnType<typeof open>>, room: GameRoom) {
+  const resend = setInterval(() => phone.wire.sendState(room), 300);
+  try {
+    phone.wire.sendState(room);
+    await until(() => button('Jogar de novo'), 'mostrar o fim de partida', 20000);
+  } finally {
+    clearInterval(resend);
+  }
+}
 const ask = (id: string) => ({ type: 'PLAYER_ACTION', clientId: 'ana', playerId: 'ana', actionType: 'DESEMBOLA_START', payload: { id } });
 
 test('o dicionário que não chega mostra o aviso, e "Tentar de novo" começa a partida', { timeout: 40000 }, async () => {
@@ -71,8 +81,7 @@ test('só celulares: o pedido também vale do lobby, depois de outro jogo', { ti
 test('só celulares: quem lidera sem conduzir repete o mesmo pedido até a partida começar, e não vai para a configuração', { timeout: 40000 }, async () => {
   const phone = await open('ana', `/?join=${CODE}`);
   const room = { ...gameOver(), lastUpdated: Date.now() };
-  phone.wire.sendState(room);
-  await until(() => button('Jogar de novo'), 'mostrar o fim de partida', 20000);
+  await showGameOver(phone, room);
   await tap(button('Jogar de novo'));
   const asked = () => phone.wire.log.filter((message) => message.actionType === 'DESEMBOLA_START');
   await until(() => asked().length >= 2, 'repetir o pedido');
@@ -88,8 +97,7 @@ test('só celulares: quem lidera sem conduzir repete o mesmo pedido até a parti
 
 test('com TV: "Jogar de novo" no celular continua abrindo a configuração na TV', { timeout: 40000 }, async () => {
   const phone = await open('ana', `/?join=${CODE}`);
-  phone.wire.sendState({ ...gameOver({ connectionMode: 'host' }), lastUpdated: Date.now() });
-  await until(() => button('Jogar de novo'), 'mostrar o fim de partida', 20000);
+  await showGameOver(phone, { ...gameOver({ connectionMode: 'host' }), lastUpdated: Date.now() });
   await tap(button('Jogar de novo'));
   await until(() => phone.last()?.screen === 'game-setup', 'abrir a configuração');
   assert.ok(!phone.wire.log.some((message) => message.actionType === 'DESEMBOLA_START'));
