@@ -160,7 +160,7 @@ test('bancos dourados (originais + importados): formato e coerencia por jogo', a
   check('bancos dourados', issues);
 });
 
-test('registro: 17 jogos de catálogo e o modo Onde Estou têm nomes, regras, limites e tutoriais', async () => {
+test('registro: 18 jogos de catálogo e o modo Onde Estou têm nomes, regras, limites e tutoriais', async () => {
   const { GAME_FRIENDLY_NAMES } = await import(U + 'fixedPlayers.ts');
   const { GAME_TUTORIALS } = await import('../components/setup/gameTutorials.ts');
   const { GAME_NAMES } = await import('../app/gameNames.ts');
@@ -169,7 +169,7 @@ test('registro: 17 jogos de catálogo e o modo Onde Estou têm nomes, regras, li
   const rules: any = await import('../config/rulesets.ts');
   const ids = Object.keys(GAME_FRIENDLY_NAMES) as GameId[];
   const issues: string[] = [];
-  if (ids.length !== 18) issues.push(`esperava 18 IDs em GAME_FRIENDLY_NAMES, achou ${ids.length}`);
+  if (ids.length !== 19) issues.push(`esperava 19 IDs em GAME_FRIENDLY_NAMES, achou ${ids.length}`);
   for (const id of ids) {
     if (!GAME_NAMES[id]) issues.push(`${id}: sem GAME_NAMES`);
     const t = GAME_TUTORIALS[id];

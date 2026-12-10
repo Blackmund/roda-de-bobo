@@ -11,9 +11,9 @@ const P = (id: string, team: 'A' | 'B' = 'A'): Player =>
 const room = (extra: Partial<GameRoom>): GameRoom =>
   ({ roomId: 'X', hostId: 'h', screen: 'playing', theme: 't', players: [], timerConfig: 0, ...extra }) as unknown as GameRoom;
 
-test('IA: os 18 IDs de jogos com IA estão registrados', () => {
-  for (const g of ['estadios', 'pontinhos', 'mega-resenha', 'com-terra', 'perguntas-e-verdades', 'limite', 'adedanha']) assert.ok(BOT_READY_GAMES.includes(g), g);
-  assert.equal(BOT_READY_GAMES.length, 18);
+test('IA: os 19 IDs de jogos com IA estão registrados', () => {
+  for (const g of ['estadios', 'pontinhos', 'mega-resenha', 'com-terra', 'perguntas-e-verdades', 'limite', 'adedanha', 'desembola']) assert.ok(BOT_READY_GAMES.includes(g), g);
+  assert.equal(BOT_READY_GAMES.length, 19);
 });
 
 test('IA no Com Terra (Arquiteto): acha encaixes validos e o Impossivel joga o melhor', () => {

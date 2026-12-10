@@ -15,6 +15,10 @@ export interface TutorialExample {
 }
 
 export const TUTORIAL_EXAMPLES: Record<GameId, TutorialExample> = {
+  desembola: {
+    texto: 'C → A → S → A',
+    detalhe: 'Ligue letras vizinhas para formar CASA. Use cada casa uma vez por palavra.',
+  },
   limite: {
     texto: 'Tob, o cachorro do Canadá, estoura balões e entrou no Guinness. Em quanto tempo ele estourou 100 balões?',
     detalhe: 'Unidade: segundos. Cada um manda um palpite em segredo; ganha quem chegar mais perto SEM ultrapassar o valor real.',

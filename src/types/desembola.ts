@@ -6,12 +6,14 @@ export type DesembolaPrank = 'giro' | 'gelo' | 'neblina' | 'tinta';
 
 export interface DesembolaConfig {
   mode: DesembolaMode;
+  dailyOffset?: number;
   size: DesembolaSize;
   seconds: number;
   minLength: 3 | 4;
   rounds: 0 | 1 | 2 | 3 | 5 | 10;
   scoring: DesembolaScoring;
   challenges: boolean;
+  showDefinition: boolean;
   pranks: boolean;
   familyFriendly: boolean;
   modernSlang: boolean;
@@ -22,6 +24,7 @@ export interface DesembolaWord {
   path: number[];
   points: number;
   unique: boolean;
+  rejected?: boolean;
 }
 
 export interface DesembolaPlayerResult {
@@ -30,6 +33,7 @@ export interface DesembolaPlayerResult {
   points: number;
   stars: number;
   survivedMs?: number;
+  goals: { kind: 'exact' | 'long' | 'total'; length?: number; current: number; target: number }[];
 }
 
 export interface DesembolaChallenge {
@@ -38,6 +42,7 @@ export interface DesembolaChallenge {
   targetId: string;
   word: string;
   verdict?: 'aceita' | 'rejeitada';
+  definition?: { text: string; url: string };
 }
 
 export interface DesembolaEffect {
@@ -50,14 +55,25 @@ export interface DesembolaParticipant {
   count: number;
   challengesLeft: number;
   pranksLeft: number;
-  survival?: { board: (string | null)[]; expiresAt: number; survivedMs?: number };
+  prankKinds?: DesembolaPrank[];
+  survival?: {
+    board: (string | null)[];
+    expiresAt: number;
+    survivedMs?: number;
+    growAt: number;
+    growthLetters: number;
+    revision: number;
+    previous?: { board: (string | null)[]; revision: number; until: number };
+  };
 }
 
 export interface DesembolaState {
   id: string;
   phase: DesembolaPhase;
   config: DesembolaConfig;
+  nextConfig?: DesembolaConfig;
   round: number;
+  revision: number;
   board: (string | null)[];
   size: DesembolaSize;
   startsAt: number;
@@ -65,23 +81,31 @@ export interface DesembolaState {
   playerIds: string[];
   participants: Record<string, DesembolaParticipant>;
   results?: DesembolaPlayerResult[];
+  challengeCandidates?: { playerId: string; word: string }[];
   challenges: DesembolaChallenge[];
   effects: DesembolaEffect[];
+  transportKey?: string;
+  receipts?: Record<string, string>;
+  totals: Record<string, { stars: number; points: number; survivedMs?: number; words?: number }>;
 }
 
 export type DesembolaAction =
-  | { type: 'word'; path: number[] }
+  | { type: 'word'; path: number[]; boardRevision?: number }
+  | { type: 'hint' }
   | { type: 'prank'; targetId: string; kind: DesembolaPrank }
   | { type: 'challenge'; targetId: string; word: string }
   | { type: 'verdict'; challengeId: string; verdict: 'aceita' | 'rejeitada' }
   | { type: 'end-round' }
   | { type: 'end-judging' }
+  | { type: 'configure-next'; config: Partial<DesembolaConfig> }
   | { type: 'next-round' }
   | { type: 'finish' };
 
+export type DesembolaFailure = 'closed' | 'path' | 'short' | 'dictionary' | 'duplicate' | 'unavailable';
+
 export type DesembolaReply =
-  | { ok: true; word?: string }
-  | { ok: false; reason: 'closed' | 'path' | 'short' | 'dictionary' | 'duplicate' | 'unavailable' };
+  | { ok: true; word?: string; path?: number[] }
+  | { ok: false; reason: DesembolaFailure };
 
 export type SendDesembolaAction = (action: DesembolaAction) => Promise<DesembolaReply>;
 
@@ -93,6 +117,7 @@ export const DESEMBOLA_DEFAULTS: DesembolaConfig = {
   rounds: 3,
   scoring: 'festa',
   challenges: false,
+  showDefinition: true,
   pranks: false,
   familyFriendly: false,
   modernSlang: false,
@@ -103,14 +128,18 @@ export function normalizeDesembolaConfig(input?: Partial<DesembolaConfig>): Dese
   const mode = config.mode === 'diario' || config.mode === 'sobrevivencia' ? config.mode : 'festa';
   return {
     mode,
+    dailyOffset: mode === 'diario' && Number.isInteger(config.dailyOffset)
+      ? Math.max(0, Math.min(6, config.dailyOffset!)) : 0,
     size: mode === 'festa' && (config.size === 5 || config.size === 6) ? config.size : 4,
     seconds: mode === 'festa' && Number.isFinite(config.seconds)
-      ? Math.max(60, Math.min(240, Math.round(config.seconds))) : 90,
+      ? Math.max(30, Math.min(240, Math.round(config.seconds))) : 90,
     minLength: mode !== 'diario' && config.minLength === 4 ? 4 : 3,
-    rounds: mode !== 'festa' ? 1
-      : [0, 1, 2, 3, 5, 10].includes(config.rounds) ? config.rounds : DESEMBOLA_DEFAULTS.rounds,
+    rounds: mode === 'diario' ? 1
+      : input?.rounds !== undefined && [0, 1, 2, 3, 5, 10].includes(config.rounds) ? config.rounds
+      : mode === 'sobrevivencia' ? 1 : DESEMBOLA_DEFAULTS.rounds,
     scoring: mode === 'festa' && config.scoring === 'classica' ? 'classica' : 'festa',
-    challenges: mode === 'festa' && config.challenges === true,
+    challenges: mode === 'festa' && config.scoring !== 'classica' && config.challenges === true,
+    showDefinition: config.showDefinition !== false,
     pranks: mode === 'festa' && config.pranks === true,
     familyFriendly: config.familyFriendly === true,
     modernSlang: config.modernSlang === true,
@@ -131,4 +160,14 @@ export function desembolaWordFromPath(board: readonly (string | null)[], size: n
 
 export function desembolaBoardFor(state: DesembolaState, playerId: string): readonly (string | null)[] {
   return state.participants[playerId]?.survival?.board ?? state.board;
+}
+
+export function compareDesembolaPlayers(state: DesembolaState, a: string, b: string): number {
+  const left = state.totals[a];
+  const right = state.totals[b];
+  if (!left || !right) return Number(!!left) - Number(!!right);
+  if (state.config.mode === 'sobrevivencia') {
+    return left.stars - right.stars || left.points - right.points || (left.words ?? 0) - (right.words ?? 0);
+  }
+  return left.stars - right.stars || left.points - right.points;
 }

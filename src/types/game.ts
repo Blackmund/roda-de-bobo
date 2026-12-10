@@ -21,7 +21,8 @@ export type GameId =
   | 'onde-estou'
   | 'com-terra'
   | 'adedanha'
-  | 'na-sua-faixa';
+  | 'na-sua-faixa'
+  | 'desembola';
 
 export type TeamId = 'A' | 'B' | 'C' | 'D';
 

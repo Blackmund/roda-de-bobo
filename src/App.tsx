@@ -366,6 +366,12 @@ export default function App() {
         contentSource
       };
 
+      if (gameId === 'desembola') {
+        const { startDesembolaMatch } = await import('./utils/desembolaRoom');
+        if (requestId === roundLoadRequestIdRef.current) await startDesembolaMatch(room, effectiveConfig, broadcastState);
+        return;
+      }
+
       const { generateRoundContent, buildStartedRoundUpdater, prefetchRoundsForTheme } = await loadRoundModule();
       const generated = await generateRoundContent(
         gameId,
@@ -417,6 +423,12 @@ export default function App() {
 
   const handleNextRound = () => {
     if (pendingRoundAdvance.current || isLoadingRound) return;
+    if (room.activeGame === 'desembola') {
+      void import('./utils/desembolaRoom').then(({ dispatchDesembolaHost }) =>
+        dispatchDesembolaHost(room, broadcastState, { action: { type: 'next-round' }, clientId: currentUserId }),
+      ).catch(console.error);
+      return;
+    }
     if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa?.phase !== 'REVEAL') return;
     sounds.playPowerup();
     // REG-01: no Duvido do programa a partida acaba quando uma equipe chega a 5 temas (decidido aqui, fora do
@@ -442,6 +454,7 @@ export default function App() {
   /** Zera o placar e o estado dos jogos para uma partida nova (mantem jogadores, equipes e sessao). */
   const resetMatchFields = (prev: GameRoom): GameRoom => ({
     ...prev,
+    desembola: undefined,
     roundNumber: 1,
     tiebreak: null,
     roundLog: [],

@@ -2,6 +2,21 @@ import type { GameId } from '../../types/game';
 import type { GameTutorialDefinition } from './tutorialTypes';
 
 export const GAME_TUTORIALS: Record<GameId, GameTutorialDefinition> = {
+  desembola: {
+    gameId: 'desembola',
+    icon: '🔤',
+    name: 'DESEMBOLA',
+    welcomeTitle: 'Desembola',
+    welcomeSubtitle: 'Ligue letras vizinhas para formar palavras antes que o tempo acabe.',
+    steps: [
+      { stepNumber: 1, icon: '🔤', headline: 'Leia a grade', description: 'Encontre palavras de pelo menos três letras.', accentTag: 'Letras vizinhas' },
+      { stepNumber: 2, icon: '👆', headline: 'Ligue as letras', description: 'Use cada casa uma vez. A diagonal também vale.', accentTag: 'Uma casa por vez' },
+      { stepNumber: 3, icon: '⭐', headline: 'Confira o resultado', description: 'A lista de palavras aparece quando a rodada acaba.', accentTag: 'Resultado' },
+    ],
+    permitido: ['LIGAR LETRAS NA DIAGONAL'],
+    proibido: ['USAR A MESMA CASA DUAS VEZES'],
+    scoringSummary: ['No modo Festa, palavras mais longas rendem mais. As palavras que só você achou podem valer o dobro.'],
+  },
   limite: {
     gameId: 'limite',
     icon: '🎯',
