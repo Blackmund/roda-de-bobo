@@ -261,6 +261,37 @@
 .des-fora { margin: 0; display: flex; align-items: center; gap: 0.4em; font-weight: 800; }
 .des-fora svg { width: 1.3em; height: 1.3em; flex-shrink: 0; padding: 0.15em; background: var(--rdb-crimson); color: #fff; }
 
+/* Avatares grandes, para reconhecer do sofá. O tamanho sai da altura da linha, e com 5 ou mais pessoas as listas vão
+   para duas colunas, na ordem de cima para baixo. */
+@media (min-width: 900px) {
+  .des-tv :is(.des-jogadores, .des-placar) li { container-type: size; }
+  .des-tv :is(.des-jogadores, .des-placar) .rdb-mark { width: auto; height: min(88cqh, 5.4em); aspect-ratio: 1; }
+  .des-tv .des-placar li { max-height: 5em; grid-template-rows: minmax(0, 1fr) 0.3em; align-content: stretch; }
+  .des-tv .des-placar .rdb-mark { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+  .des-tv .des-placar .des-corda { grid-column: 3 / -1; }
+  .des-tv .des-jogadores:not(:has(> :nth-child(5))) li { max-height: 6em; }
+
+  .des-tv :is(.des-jogadores, .des-placar):has(> :nth-child(5)) { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); gap: 1vh 2.2vw; }
+  .des-tv :is(.des-jogadores, .des-placar):has(> :nth-child(7)) { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .des-tv :is(.des-jogadores, .des-placar):has(> :nth-child(5)) li { max-height: none; font-size: min(1.05em, 2.8vh); }
+  .des-tv :is(.des-jogadores, .des-placar):has(> :nth-child(5)) .des-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+  .des-tv .des-jogadores:has(> :nth-child(5)) li { display: grid; grid-template: minmax(0, 1fr) auto auto / auto minmax(0, 1fr) auto; gap: 0 0.7em; }
+  .des-tv .des-jogadores:has(> :nth-child(5)) .rdb-mark { grid-row: 1 / span 3; }
+  .des-tv .des-jogadores:has(> :nth-child(5)) .des-num { grid-column: 3; grid-row: 1 / span 3; }
+  .des-tv .des-jogadores:has(> :nth-child(5)) .des-efeito { grid-column: 2; justify-self: start; margin-bottom: 0.3em; }
+  .des-tv .des-placar:has(> :nth-child(5)) li { grid-template: 'lugar marca nome num' minmax(0, 1fr) 'lugar marca estrelas num' auto 'lugar marca corda corda' 0.3em / 1.6em auto minmax(0, 1fr) auto; }
+  .des-tv .des-placar:has(> :nth-child(5)):not(.is-final) li { grid-template-columns: 0 auto minmax(0, 1fr) auto; }
+  .des-tv .des-placar:has(> :nth-child(5)) .rdb-mark { grid-row: 1 / 4; }
+
+  .des-tv .des-vida { container-type: size; display: grid; grid-template: 'nome nome num' auto 'marca mini mini' auto 'tempo tempo tempo' auto / 50% minmax(0, 1fr) auto; justify-items: start; align-items: center; }
+  .des-tv .des-vida header { display: contents; }
+  .des-tv .des-vida .des-nome { grid-area: nome; max-width: 100%; }
+  .des-tv .des-vida .des-num { grid-area: num; }
+  .des-tv .des-vida .rdb-mark { grid-area: marca; width: min(47cqw, 58cqh); height: min(47cqw, 58cqh); }
+  .des-tv .des-vida .des-mini { grid-area: mini; width: min(47cqw, 58cqh); align-self: center; justify-self: end; }
+  .des-tv .des-vida > :is(.des-tempo, .des-fora) { grid-area: tempo; justify-self: stretch; }
+}
+
 /* Desafio de palavras */
 .des-julga { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 80px); align-items: center; }
 .des-julga-caso { display: flex; flex-direction: column; align-items: flex-start; gap: 2vh; }
