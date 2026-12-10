@@ -153,6 +153,8 @@ export function openCloud(delay = 120) {
     cloud,
     room: () => cloud.retained?.state,
     connections: () => connections,
+    /** A rede cai para todos. */
+    drop: () => { for (const client of clients) client.get('offline')?.(); },
     /** Outro celular mexe na sala: a mensagem dele não fica retida. */
     sendState: (state: GameRoom) => publish(JSON.stringify({ type: 'ROOM_STATE_UPDATE', roomCode: CODE, state, timestamp: Date.now() })),
     retain: (state: GameRoom) => { cloud.retained = { type: 'ROOM_STATE_UPDATE', state }; },

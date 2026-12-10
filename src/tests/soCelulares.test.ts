@@ -136,6 +136,19 @@ test('os outros jogam enquanto quem abriu a sala está fora: ao voltar, é ele q
   assert.ok(!seen.includes(1), 'ninguém volta no tempo');
 });
 
+test('sem rede, o cronômetro que anda só no aparelho de quem abriu a sala não a torna mais nova', { timeout: 30000 }, async () => {
+  const net = cloud();
+  const started = await playing('limite');
+  const host = await owner({ ...started, limite: { ...started.limite!, timerActive: true, callTimerRemaining: 30 } });
+  const tick = () => run(() => host.value.broadcastState((room) => ({ ...room, limite: { ...room.limite!, callTimerRemaining: room.limite!.callTimerRemaining - 1 } })));
+  await pause(300);
+  net.drop();
+  const before = host.value.room.lastUpdated;
+  await tick();
+  assert.equal(host.value.room.limite!.callTimerRemaining, 29);
+  assert.equal(host.value.room.lastUpdated, before);
+});
+
 test('trocar entre o controle e a tela da TV não derruba a conexão de quem abriu a sala', { timeout: 30000 }, async () => {
   const net = cloud();
   await openApp({ ...(await playing('limite')), lastUpdated: Date.now() - 1000 });

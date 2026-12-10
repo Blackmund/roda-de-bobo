@@ -182,6 +182,20 @@ test('TV: quem pede para entrar no meio da partida recebe a confirmação, e a r
   assert.equal(host.room().screen, 'playing');
 });
 
+for (const mode of ['host', 'multi'] as const) {
+  test(`${mode === 'host' ? 'TV' : 'só celulares'}: o lugar novo não some quando outro celular, sem saber dele, mexe na sala no mesmo instante`, async () => {
+    const before = roomWith({ connectionMode: mode, screen: 'lobby' });
+    const host = await tv(before);
+    await pause(100);
+    host.wire.send({ type: 'PLAYER_JOIN_REQUEST', clientId: 'zeca', playerName: 'Zeca', role: 'player' });
+    await until(() => host.room().players.some((p) => p.id === 'zeca'), 'entrar');
+    host.wire.sendState({ ...before, theme: 'Cinema', lastUpdated: host.room().lastUpdated + 5 });
+    await until(() => host.room().theme === 'Cinema', 'aceitar a mudança');
+    assert.ok(host.room().players.some((p) => p.id === 'zeca'));
+    await until(() => host.wire.states().at(-1)?.theme === 'Cinema' && host.wire.states().at(-1)!.players.some((p) => p.id === 'zeca'), 'contar a todos');
+  });
+}
+
 test('receber uma sala com o próprio id como anfitrião não torna ninguém dono dela', async () => {
   resetDevice();
   localStorage.setItem('rb_active_host_room_code', OWN);

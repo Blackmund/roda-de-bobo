@@ -150,6 +150,8 @@ export interface PendingSeat {
   late: boolean;
   at: number;
 }
+/** Por quanto tempo quem conduz protege um lugar novo de uma sala montada por quem ainda não o conhecia. */
+const NEW_SEAT_MS = 5000;
 const SEAT_RETRY_MS = 1500;
 const SEAT_LATE_MS = 10000;
 
@@ -247,6 +249,8 @@ export function useGameRoom(
   const seatRef = useRef(seat);
   seatRef.current = seat;
   const pendingSeatRef = useRef<typeof pendingJoinRequestRef.current>(null);
+
+  const newSeatsRef = useRef<Map<string, { request: Parameters<typeof claimOrRegisterPlayerInRoom>[1]; at: number }>>(new Map());
 
   const lastTickStoreRef = useRef(0);
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
@@ -352,7 +356,16 @@ export function useGameRoom(
       if (isNewerTimestamp || isClientSyncFromHost) {
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
         // Host: um celular que entregou junto com outro (ou com uma IA) nao apaga a entrega alheia.
-        const accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
+        let accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
+        // Nem apaga quem acabou de entrar: o celular que mandou esta sala ainda não sabia do lugar novo.
+        if (isHost) {
+          for (const [clientId, { request, at }] of newSeatsRef.current) {
+            const has = (players: Player[]) => players.some((p) => p.deviceClientId === clientId || p.id === clientId);
+            if (Date.now() - at > NEW_SEAT_MS) newSeatsRef.current.delete(clientId);
+            else if (has(prev.players) && !has(accepted.players)) accepted = claimOrRegisterPlayerInRoom(accepted, request).nextRoom;
+          }
+          if (accepted !== newState) accepted = { ...accepted, lastUpdated: newState.lastUpdated };
+        }
         saveRoom(accepted);
         if (isHost && accepted !== newState) {
           // devolve a sala completa para os celulares e para o servidor
@@ -391,6 +404,12 @@ export function useGameRoom(
       const isHost = actsAsRoomHost(updated, deviceRef.current);
       if (!isHost && inDesembolaMatch(prev) && !inDesembolaMatch(updated)) updated.leftDesembola = prev.desembola?.id;
       const tick = isHost ? timerOnlyPatch(prev, updated) : null;
+      if (tick && updated.connectionMode === 'multi' && cloudTransportRef.current && cloudTransportRef.current.getStatus() !== 'connected') {
+        // Só celulares, sem rede: o cronômetro que andou só aqui não torna esta sala mais nova que a dos outros.
+        updated.lastUpdated = prev.lastUpdated;
+        lastLocalUpdateRef.current = prev.lastUpdated;
+        return updated;
+      }
       if (tick && cloudTransportRef.current) {
         cloudTransportRef.current.publishTimerTick(prev.lastUpdated, updated, tick);
         if (Date.now() - lastTickStoreRef.current > 5000) {
@@ -632,18 +651,17 @@ export function useGameRoom(
         if (unmountedRef.current || !acts()) return;
         if (roomRef.current.activeGame === 'desembola' && takesOccupiedSeat(roomRef.current, req.clientId)) return;
         sounds.playSuccess();
-        broadcastState((prev) => {
-          const { nextRoom } = claimOrRegisterPlayerInRoom(prev, {
-            clientId: req.clientId,
-            playerName: req.playerName,
-            avatar: req.avatar,
-            color: req.color,
-            role: req.role || 'player',
-            roomCode: activeRoomCode,
-            fixedPlayerId: req.fixedPlayerId
-          });
-          return nextRoom;
-        });
+        const request = {
+          clientId: req.clientId,
+          playerName: req.playerName,
+          avatar: req.avatar,
+          color: req.color,
+          role: req.role || 'player',
+          roomCode: activeRoomCode,
+          fixedPlayerId: req.fixedPlayerId
+        };
+        newSeatsRef.current.set(req.clientId, { request, at: Date.now() });
+        broadcastState((prev) => claimOrRegisterPlayerInRoom(prev, request).nextRoom);
         cloudTransportRef.current?.sendPlayerAction(currentUserId, 'SEAT_OK', { clientId: req.clientId });
       },
       onPlayerAction: (action) => {
