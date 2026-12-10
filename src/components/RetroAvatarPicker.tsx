@@ -1,17 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Check, Shuffle, X } from 'lucide-react';
 import {
-  RETRO_AVATAR_CATEGORIES,
-  RETRO_AVATARS,
-  RetroAvatarCategoryId,
+  AVATAR_CATEGORIES,
+  AVATAR_ILLUSTRATIONS,
+  DEFAULT_AVATAR,
+  avatarImageUrl,
+  getAvatarIllustration
+} from '../utils/avatarCatalog';
+import {
   saveLastSelectedAvatar,
   savePlayerAvatarPreference
 } from '../utils/retroAvatars';
 import { sounds } from '../utils/soundEffects';
-import { Sparkles, Shuffle, X, Check } from 'lucide-react';
+import { PlayerMark } from './rdb/PlayerMark';
 
 interface RetroAvatarPickerProps {
-  selectedAvatar: string;
+  selectedAvatar?: string;
   onSelectAvatar?: (avatar: string) => void;
   onSelect?: (avatar: string) => void;
   playerKeyForStorage?: string | string[];
@@ -19,11 +24,12 @@ interface RetroAvatarPickerProps {
   playerName?: string;
   fixedPlayerId?: string;
   compact?: boolean;
+  remember?: boolean;
   accentColor?: 'cyan' | 'rose' | 'amber';
   testIdPrefix?: string;
 }
 
-export const RetroAvatarPicker: React.FC<RetroAvatarPickerProps> = ({
+export function RetroAvatarPicker({
   selectedAvatar,
   onSelectAvatar,
   onSelect,
@@ -32,266 +38,173 @@ export const RetroAvatarPicker: React.FC<RetroAvatarPickerProps> = ({
   playerName,
   fixedPlayerId,
   compact = false,
+  remember = true,
   accentColor = 'cyan',
   testIdPrefix = 'retro-avatar-picker'
-}) => {
-  const [activeCategory, setActiveCategory] = useState<RetroAvatarCategoryId | 'all'>('all');
+}: RetroAvatarPickerProps) {
+  const selected = getAvatarIllustration(selectedAvatar);
+  const categories = AVATAR_CATEGORIES.filter((category) =>
+    AVATAR_ILLUSTRATIONS.some((item) => item.category === category.id)
+  );
+  const [activeCategory, setActiveCategory] = useState(() => selected?.category ?? categories[0]?.id);
+  const grid = useRef<HTMLDivElement>(null);
+  const items = AVATAR_ILLUSTRATIONS.filter((item) => item.category === activeCategory);
+  const changedStyle = {
+    cyan: 'border-[#17b8b8] bg-[#17b8b8] text-[#0a0b1e]',
+    rose: 'border-[#e6194b] bg-[#e6194b] text-white',
+    amber: 'border-[#ffc93c] bg-[#ffc93c] text-[#0a0b1e]'
+  }[accentColor];
 
-  const displayedItems =
-    activeCategory === 'all'
-      ? RETRO_AVATAR_CATEGORIES.flatMap((cat) => cat.items)
-      : RETRO_AVATAR_CATEGORIES.find((cat) => cat.id === activeCategory)?.items || [];
-
-  const handleChoose = (emoji: string) => {
+  function choose(avatar: string) {
     sounds.playTick();
-    saveLastSelectedAvatar(emoji);
-    if (playerKeyForStorage) {
-      savePlayerAvatarPreference(playerKeyForStorage, emoji);
+    if (remember && playerKeyForStorage) savePlayerAvatarPreference(playerKeyForStorage, avatar);
+    if (remember && (playerId || playerName || fixedPlayerId)) {
+      savePlayerAvatarPreference({ playerId, playerName, fixedPlayerId, avatar });
     }
-    if (playerId || playerName || fixedPlayerId) {
-      savePlayerAvatarPreference({
-        playerId,
-        playerName,
-        fixedPlayerId,
-        avatar: emoji
-      });
-    }
-    if (onSelectAvatar) onSelectAvatar(emoji);
-    if (onSelect) onSelect(emoji);
-  };
+    if (remember) saveLastSelectedAvatar(avatar);
+    onSelectAvatar?.(avatar);
+    onSelect?.(avatar);
+  }
 
-  const handleRandomAvatar = () => {
-    sounds.playPowerup();
-    const candidates = RETRO_AVATARS.filter((a) => a !== selectedAvatar);
-    const randomEmoji =
-      candidates[Math.floor(Math.random() * candidates.length)] || RETRO_AVATARS[0];
-    handleChoose(randomEmoji);
-  };
+  function chooseRandom() {
+    const candidates = AVATAR_ILLUSTRATIONS.filter((item) => item.id !== selectedAvatar);
+    const item = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!item) return;
+    changeCategory(item.category);
+    choose(item.id);
+  }
 
-  const borderActiveClass =
-    accentColor === 'rose'
-      ? 'border-rose-400 bg-rose-950/80 text-white ring-1 ring-rose-400'
-      : accentColor === 'amber'
-      ? 'border-amber-400 bg-amber-950/80 text-white ring-1 ring-amber-400'
-      : 'border-[#17B8B8] bg-[#17B8B8]/25 text-white ring-1 ring-[#17B8B8]';
+  function changeCategory(category: NonNullable<typeof activeCategory>) {
+    setActiveCategory(category);
+    if (grid.current) grid.current.scrollTop = 0;
+  }
 
   return (
-    <div
-      data-testid={testIdPrefix}
-      className={`border border-white/15 bg-[#07080d]/95 ${
-        compact ? 'p-2 space-y-2' : 'p-3 space-y-2.5'
-      }`}
-    >
-      {/* Header + Randomizer */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-white/10 pb-1.5">
-        <div className="flex items-center gap-1.5">
-          <Sparkles size={13} className="text-[#17B8B8] shrink-0" />
-          <span className="font-anton text-xs tracking-wider text-white uppercase">
-            GALERIA DE AVATARES RETRÔ ({RETRO_AVATARS.length})
-          </span>
-          <span className="px-1.5 py-0.5 bg-white/[0.06] text-[#17B8B8] font-mono-code text-[10px] font-bold">
-            ATUAL: {selectedAvatar}
-          </span>
+    <div data-testid={testIdPrefix} className={`space-y-2 border-2 border-[#17b8b8]/45 bg-[#10122b] ${compact ? 'p-2' : 'p-3'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 text-xl">
+          <PlayerMark p={{ name: playerName, avatar: selectedAvatar }} />
+          <p aria-live="polite" className="text-sm font-bold text-[#f5f2eb]">
+            {selected?.name ?? 'Iniciais do jogador'}
+          </p>
         </div>
-
         <button
           type="button"
           data-testid={`${testIdPrefix}-random-btn`}
-          onClick={handleRandomAvatar}
-          className="px-2 py-0.5 bg-amber-400/15 hover:bg-amber-400 hover:text-black text-amber-300 font-mono-code text-[10px] font-bold uppercase flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+          disabled={!AVATAR_ILLUSTRATIONS.length}
+          onClick={chooseRandom}
+          className="flex min-h-11 items-center gap-1.5 border border-[#ffc93c] px-2 text-xs font-bold text-[#ffc93c] hover:bg-[#ffc93c] hover:text-[#0a0b1e] disabled:opacity-50"
         >
-          <Shuffle size={11} />
-          <span>🎲 Sortear</span>
+          <Shuffle size={14} aria-hidden="true" /> Sortear
         </button>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-1">
-        <button
-          type="button"
-          data-testid={`${testIdPrefix}-tab-all`}
-          onClick={() => {
-            sounds.playTick();
-            setActiveCategory('all');
-          }}
-          className={`px-2 py-0.5 text-[10px] font-mono-code font-bold uppercase transition-colors cursor-pointer ${
-            activeCategory === 'all'
-              ? 'bg-[#17B8B8] text-black'
-              : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white'
-          }`}
-        >
-          Todos ({RETRO_AVATARS.length})
-        </button>
-        {RETRO_AVATAR_CATEGORIES.map((cat) => (
+      <div role="group" aria-label="Categorias de avatares" className="flex gap-1.5 overflow-x-auto pb-1">
+        {categories.map((category) => (
           <button
-            key={cat.id}
+            key={category.id}
             type="button"
-            data-testid={`${testIdPrefix}-tab-${cat.id}`}
-            onClick={() => {
-              sounds.playTick();
-              setActiveCategory(cat.id);
-            }}
-            className={`px-2 py-0.5 text-[10px] font-mono-code font-bold uppercase transition-colors cursor-pointer ${
-              activeCategory === cat.id
-                ? 'bg-[#17B8B8] text-black'
-                : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white'
-            }`}
+            data-testid={`${testIdPrefix}-tab-${category.id}`}
+            aria-pressed={category.id === activeCategory}
+            onClick={() => changeCategory(category.id)}
+            className={`min-h-11 shrink-0 border px-2.5 text-xs font-bold ${category.id === activeCategory ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
           >
-            {cat.name}
+            {category.name}
           </button>
         ))}
       </div>
 
-      {/* Avatar Grid */}
       <div
+        ref={grid}
+        role="group"
+        aria-label="Escolher avatar"
         data-testid={`${testIdPrefix}-grid`}
-        className={`grid ${
-          compact
-            ? 'grid-cols-8 sm:grid-cols-12 max-h-36'
-            : 'grid-cols-6 sm:grid-cols-8 md:grid-cols-12 max-h-48'
-        } gap-1.5 overflow-y-auto pr-0.5`}
+        className="grid max-h-[min(56dvh,20rem)] grid-cols-[repeat(auto-fit,minmax(60px,1fr))] content-start gap-1.5 overflow-y-auto overscroll-y-contain p-0.5"
       >
-        {displayedItems.map((item) => {
-          const isSelected = selectedAvatar === item.emoji;
+        {[{ id: DEFAULT_AVATAR, name: 'Iniciais' }, ...items].map((item) => {
+          const illustration = getAvatarIllustration(item.id);
+          const isSelected = (selected?.id ?? DEFAULT_AVATAR) === item.id;
           return (
             <button
-              key={item.emoji}
+              key={item.id}
               type="button"
-              data-testid={`${testIdPrefix}-option-${item.emoji}`}
-              onClick={() => handleChoose(item.emoji)}
-              title={`${item.emoji} ${item.label}`}
-              aria-label={`Escolher avatar ${item.label} ${item.emoji}`}
-              className={`min-h-[36px] p-1 border flex flex-col items-center justify-center transition-transform cursor-pointer ${
-                isSelected
-                  ? `${borderActiveClass} scale-105`
-                  : 'border-white/10 bg-black/60 hover:border-white/40 hover:bg-white/[0.06]'
-              }`}
+              aria-pressed={isSelected}
+              data-testid={`${testIdPrefix}-option-${item.id}`}
+              onClick={() => choose(item.id)}
+              className={`relative flex min-h-[74px] min-w-0 flex-col items-center justify-center gap-1 border p-1 text-center text-[11px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${isSelected ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
             >
-              <span className={compact ? 'text-lg leading-none' : 'text-xl leading-none'}>
-                {item.emoji}
-              </span>
+              {illustration ? (
+                <img src={avatarImageUrl(illustration)} alt="" width={48} height={48} loading="lazy" decoding="async" />
+              ) : (
+                <span className="grid h-12 place-items-center text-xl"><PlayerMark p={{ name: playerName }} /></span>
+              )}
+              <span>{item.name}</span>
+              {isSelected && <Check aria-hidden="true" size={15} className="absolute right-0.5 top-0.5 rounded-full bg-[#0a0b1e] p-0.5 text-white" />}
             </button>
           );
         })}
       </div>
     </div>
   );
-};
+}
 
-interface RetroAvatarModalProps {
+interface RetroAvatarModalProps extends RetroAvatarPickerProps {
   isOpen?: boolean;
   onClose: () => void;
   title?: string;
   subtitle?: string;
-  selectedAvatar: string;
-  onSelectAvatar?: (avatar: string) => void;
-  onSelect?: (avatar: string) => void;
-  playerKeyForStorage?: string | string[];
-  playerId?: string;
-  playerName?: string;
-  fixedPlayerId?: string;
 }
 
-export const RetroAvatarModal: React.FC<RetroAvatarModalProps> = ({
+export function RetroAvatarModal({
   isOpen = true,
   onClose,
-  title,
-  subtitle = 'Sua escolha fica salva automaticamente neste dispositivo',
-  selectedAvatar,
-  onSelectAvatar,
-  onSelect,
-  playerKeyForStorage,
-  playerId,
-  playerName,
-  fixedPlayerId
-}) => {
+  title = 'Escolher avatar',
+  subtitle,
+  ...pickerProps
+}: RetroAvatarModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    return () => element.close();
+  }, [isOpen]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const computedTitle =
-    title ||
-    (playerName ? `AVATAR RETRÔ — ${playerName.toUpperCase()}` : 'PERSONALIZAR AVATAR RETRÔ');
-
   return createPortal(
-    <div
-      data-testid="retro-avatar-modal-backdrop"
-      onClick={onClose}
-      className="fixed inset-0 z-[1050] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      data-testid="retro-avatar-modal"
+      className="fixed inset-0 m-auto max-h-[92dvh] w-[min(96vw,32rem)] overflow-y-auto border-2 border-[#17b8b8] bg-[#0a0b1e] p-0 text-[#f5f2eb] backdrop:bg-black/80"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={computedTitle}
-        data-testid="retro-avatar-modal"
-        onClick={(e) => e.stopPropagation()}
-        className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#07080d] border-2 border-[#17B8B8] p-5 shadow-2xl space-y-4 text-[#F5F2EB]"
-      >
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 border-2 border-[#17B8B8] bg-[#17B8B8]/15 flex items-center justify-center text-2xl shrink-0">
-              {selectedAvatar}
-            </div>
-            <div className="min-w-0">
-              <h3 className="font-anton text-base md:text-lg text-white uppercase tracking-wider truncate">
-                {computedTitle}
-              </h3>
-              <p className="text-[11px] font-mono-code text-slate-400 truncate">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            data-testid="retro-avatar-modal-close-btn"
-            aria-label="Fechar seletor de avatar"
-            onClick={onClose}
-            className="min-w-[40px] min-h-[40px] px-2.5 bg-[#E6194B] hover:bg-rose-500 text-white font-mono-code text-xs font-bold uppercase flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
-          >
-            <X size={15} />
-            <span>FECHAR</span>
-          </button>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#17b8b8]/50 bg-[#0a0b1e] px-3 py-1.5">
+        <div>
+          <h3 className="font-anton text-lg uppercase">{title}</h3>
+          {subtitle && <p className="text-xs">{subtitle}</p>}
         </div>
-
-        <RetroAvatarPicker
-          selectedAvatar={selectedAvatar}
-          onSelectAvatar={(emoji) => {
-            if (onSelectAvatar) onSelectAvatar(emoji);
-            if (onSelect) onSelect(emoji);
-          }}
-          playerKeyForStorage={playerKeyForStorage}
-          playerId={playerId}
-          playerName={playerName}
-          fixedPlayerId={fixedPlayerId}
-          testIdPrefix="modal-retro-avatar-picker"
-        />
-
-        <div className="flex items-center justify-between pt-2 border-t border-white/10">
-          <span className="text-[10px] font-mono-code text-emerald-300 font-bold uppercase">
-            ✓ Salvo em localStorage automaticamente
-          </span>
-          <button
-            type="button"
-            data-testid="retro-avatar-modal-confirm-btn"
-            onClick={onClose}
-            className="px-4 py-2 bg-[#17B8B8] hover:bg-cyan-300 text-black font-anton text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-          >
-            <Check size={14} />
-            <span>CONFIRMAR AVATAR ({selectedAvatar})</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          data-testid="retro-avatar-modal-close-btn"
+          onClick={onClose}
+          className="flex min-h-11 items-center gap-1.5 border border-[#e6194b] bg-[#e6194b] px-3 text-xs font-bold text-white"
+        >
+          <X size={16} aria-hidden="true" /> Fechar
+        </button>
       </div>
-    </div>,
+      <div className="p-3">
+        <RetroAvatarPicker {...pickerProps} testIdPrefix="modal-retro-avatar-picker" />
+      </div>
+    </dialog>,
     document.body
   );
-};
+}

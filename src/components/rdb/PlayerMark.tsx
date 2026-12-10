@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { avatarImageUrl, getAvatarIllustration } from '../../utils/avatarCatalog';
 
 /**
- * Marca do jogador na identidade do programa: um bloco chapado com as iniciais.
- * Substitui o emoji de avatar em todas as telas. A cor sai do nome, entao o mesmo jogador tem sempre
- * a mesma cara, do elenco ao placar e a tela de vitoria. O tamanho acompanha a fonte de quem envolve.
+ * Marca do jogador na identidade do programa. O tamanho acompanha a fonte de quem envolve.
  */
 
 type Markable = { name?: string; playerName?: string; avatar?: string } | null | undefined;
@@ -34,9 +33,24 @@ export const PlayerMark: React.FC<{ p: Markable; className?: string }> = ({ p, c
   const name = (p?.name || p?.playerName || '').trim();
   const initials = name ? playerInitials(name) : '';
   const tone = name ? playerTone(name) : 'cream';
+  const illustration = getAvatarIllustration(p?.avatar);
+  const [failedId, setFailedId] = useState<string>();
+  const image = illustration && failedId !== illustration.id ? illustration : undefined;
   return (
-    <span className={`rdb-mark rdb-mark--${tone}${className ? ' ' + className : ''}`} aria-hidden="true">
-      <span>{initials || '?'}</span>
+    <span
+      className={`rdb-mark rdb-mark--${tone}${className ? ' ' + className : ''}`}
+      data-avatar-id={image?.id}
+      aria-hidden="true"
+    >
+      {image ? (
+        <img
+          src={avatarImageUrl(image)}
+          alt=""
+          decoding="async"
+          className="block w-full h-full min-h-0 min-w-0 object-contain"
+          onError={() => setFailedId(image.id)}
+        />
+      ) : <span>{initials || '?'}</span>}
     </span>
   );
 };

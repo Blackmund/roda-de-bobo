@@ -7,13 +7,10 @@ import {
   checkJoinName,
   sanitizeRoomCode
 } from '../../utils/partyNetworkEngine';
-import {
-  RETRO_AVATARS,
-  loadLastSelectedAvatar,
-  saveLastSelectedAvatar,
-  savePlayerAvatarPreference
-} from '../../utils/retroAvatars';
-import { RetroAvatarModal } from '../RetroAvatarPicker';
+import { saveLastSelectedAvatar } from '../../utils/retroAvatars';
+import { RetroAvatarPicker } from '../RetroAvatarPicker';
+import { AvatarProfileTabs } from '../AvatarProfileTabs';
+import { DEFAULT_AVATAR } from '../../utils/avatarCatalog';
 import { sounds } from '../../utils/soundEffects';
 import { RdbLogo } from '../rdb/RdbLogo';
 import { PlayerMark } from '../rdb/PlayerMark';
@@ -27,7 +24,7 @@ export interface ScreenMobileJoinProps {
   onJoinSession: (params: {
     roomCode: string;
     playerName: string;
-    avatar: string;
+    avatar?: string;
     role: PartyRole;
     fixedPlayerId?: string;
     color?: string;
@@ -50,15 +47,13 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     sanitizeRoomCode(initialRoomCodeFromUrl || room.roomId || 'BOBO')
   );
   const [playerName, setPlayerName] = useState<string>('');
-  const [selectedAvatar, setSelectedAvatar] = useState<string>(() =>
-    loadLastSelectedAvatar(RETRO_AVATARS[0])
-  );
+  const [chosenAvatar, setChosenAvatar] = useState<string>();
   const [selectedColor, setSelectedColor] = useState<string>('#17B8B8');
   const [selectedFixedPlayerId, setSelectedFixedPlayerId] = useState<string | undefined>(
     undefined
   );
   const [selectedRole, setSelectedRole] = useState<PartyRole>('player');
-  const [showAvatarModal, setShowAvatarModal] = useState<boolean>(false);
+  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
@@ -69,6 +64,9 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     room,
     currentClientId
   );
+  const selectedAvatar = chosenAvatar ?? quickSelectOptions.find(
+    (seat) => seat.name.toLowerCase() === playerName.trim().toLowerCase()
+  )?.avatar ?? DEFAULT_AVATAR;
 
   // If opened via QR Code with ?room=XXXX, focus straight on the name input
   useEffect(() => {
@@ -103,7 +101,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     sounds.playSuccess();
     setErrorMessage(null);
     setPlayerName(seat.name);
-    setSelectedAvatar(seat.avatar);
+    setChosenAvatar(undefined);
     setSelectedColor(seat.color);
     setSelectedFixedPlayerId(seat.fixedPlayerId);
   };
@@ -120,6 +118,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     }
 
     if (!cleanName) {
+      setProfileTab('profile');
       sounds.playBuzzer();
       setErrorMessage('Escolha seu nome acima ou digite seu apelido para entrar.');
       return;
@@ -128,6 +127,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     // nome repetido ou de IA nao toma o lugar de ninguem: avisa e sugere "Carla 2"
     const nameCheck = checkJoinName(cleanCode === room.roomId ? room : { players: [] }, cleanName, currentClientId);
     if (!nameCheck.ok) {
+      setProfileTab('profile');
       sounds.playBuzzer();
       if (nameCheck.suggestion) setPlayerName(nameCheck.suggestion);
       setErrorMessage(
@@ -142,17 +142,13 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     setIsConnecting(true);
     sounds.playPowerup();
 
-    saveLastSelectedAvatar(selectedAvatar);
-    savePlayerAvatarPreference(
-      [currentClientId, cleanName, selectedFixedPlayerId],
-      selectedAvatar
-    );
+    if (chosenAvatar) saveLastSelectedAvatar(chosenAvatar);
 
     window.setTimeout(() => {
       onJoinSession({
         roomCode: cleanCode,
         playerName: cleanName,
-        avatar: selectedAvatar,
+        avatar: chosenAvatar,
         role: selectedRole,
         fixedPlayerId: selectedFixedPlayerId,
         color: selectedColor
@@ -269,7 +265,18 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
         </div>
 
         {/* Campo 2 — Seu Nome (Your Name) + Atalho de 1-Toque ("Quem é você?") */}
-        <div className="space-y-2.5 pt-1 border-t border-slate-800/80">
+        <AvatarProfileTabs
+          value={profileTab}
+          onChange={setProfileTab}
+          avatars={
+            <RetroAvatarPicker
+              selectedAvatar={selectedAvatar}
+              playerName={playerName.trim() || 'Jogador'}
+              remember={false}
+              onSelectAvatar={setChosenAvatar}
+            />
+          }
+          profile={<div className="space-y-2.5 pt-1 border-t border-slate-800/80">
           <div className="flex items-center justify-between">
             <label
               htmlFor="mobile-join-player-name"
@@ -345,10 +352,11 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               aria-hidden="true"
               className="h-[48px] px-2 flex items-center justify-center text-2xl shrink-0"
             >
-              <PlayerMark p={{ name: playerName.trim() || '?' }} />
+              <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
             </span>
           </div>
-        </div>
+        </div>}
+        />
 
         {/* Seletor de Papel na Sala (Modo Individual vs. Controle Mestre) */}
         <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
@@ -433,21 +441,6 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
         )}
       </div>
 
-      {/* Modal de Avatar Retrô */}
-      {showAvatarModal && (
-        <RetroAvatarModal
-          isOpen={showAvatarModal}
-          selectedAvatar={selectedAvatar}
-          playerName={playerName.trim() || 'Convidado'}
-          playerId={currentClientId}
-          fixedPlayerId={selectedFixedPlayerId}
-          onSelectAvatar={(newAvatar) => {
-            setSelectedAvatar(newAvatar);
-            saveLastSelectedAvatar(newAvatar);
-          }}
-          onClose={() => setShowAvatarModal(false)}
-        />
-      )}
     </div>
   );
 };
