@@ -240,11 +240,12 @@ export default function App() {
       setDesembolaHost(false);
       setDesembolaRetry(null);
     } else if (viewMode === 'host') {
-      setDesembolaHost(true);
+      // Um celular em "Ver Tela da TV" também fica em 'host', mas quem conduz é só o aparelho que abriu a sala.
+      setDesembolaHost(room.hostId === currentUserId);
       // O dicionário já vem baixando enquanto a partida é configurada.
       import('./utils/desembolaDictionary').then((m) => m.loadDesembolaDictionary()).catch(() => undefined);
     }
-  }, [room.activeGame, viewMode]);
+  }, [room.activeGame, room.hostId, currentUserId, viewMode]);
 
   // UX-02: rede de segurança. Uma tela de jogo sem jogo ativo (estado salvo/sincronizado incompleto)
   // renderizaria em branco; nesse caso volta ao lobby, onde "Retomar partida" fica disponível.

@@ -273,6 +273,7 @@
 .des-vereditos .is-bad svg { background: var(--rdb-crimson); color: #fff; }
 .des-julga-lista { max-height: 100%; min-height: 0; overflow: hidden; display: grid; gap: 1.8vh 1.4em; }
 .des-julga-lista:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.des-julga-lista:not(:has(> :nth-child(5))) { font-size: 1.3em; }
 .des-julga-lista h3 { margin: 0 0 0.3em; display: flex; align-items: center; gap: 0.5em; font-size: 1em; }
 .des-julga-lista p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; color: var(--rdb-ink-2); }
 .des-julga-lista b { padding: 0.05em 0.45em; background: var(--rdb-cream); color: var(--rdb-navy); font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; }
@@ -420,9 +421,18 @@
   .des-tempo-linha svg { rotate: none; }
 }
 
+/* Celular em "Ver Tela da TV": sem os comandos da partida */
+.des-tv.is-espelho :is([data-testid='des-end-round'], .des-pe) { display: none; }
+
 /* Espera do dicionário */
 .des-carga { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; }
 .des-carga > div { width: min(34vh, 60vw); margin-bottom: 4vh; }
 .des-carga h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(30px, 6vh, 80px); text-transform: uppercase; }
 .des-carga p { margin: 0; display: flex; gap: 0.8rem; font-weight: 700; font-size: clamp(16px, 2.6vh, 36px); }
 .des-carga .rdb-btn { min-height: 48px; }
+
+/* Celular baixo com pegadinhas: a TV já mostra o nome do jogo e a rodada, e o espaço vai para os botões. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .des-cel:has(.des-cel-pegas) { gap: 6px; padding-block: 6px; }
+  .des-cel:has(.des-cel-pegas) > .des-cel-topo:not(:has(button)) { display: none; }
+}

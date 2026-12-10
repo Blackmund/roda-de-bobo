@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { colocacao, contagem, fioRestante, isLastRound, metaTexto, pecas, relogio } from '../components/desembola/desembolaUi';
+import { buildVictoryModel } from '../app/victory/victoryModel';
 import { collectRoundExtras } from '../utils/matchExtras';
 import type { GameRoom } from '../types/game';
 import { desembolaGoals, normalizeDesembolaConfig, type DesembolaPlayerResult, type DesembolaState } from '../types/desembola';
@@ -42,4 +43,18 @@ test('Desembola: QU é uma peça só, o relógio arredonda para cima e a vitóri
   assert.equal(relogio(-5), '0:00');
   const extras = collectRoundExtras({ activeGame: 'desembola', desembola: { phase: 'reveal', results } } as unknown as GameRoom);
   assert.deepEqual(extras.filter((e) => e.owner === 'a'), [{ owner: 'a', key: 'palavrasEncontradas', value: 2 }, { owner: 'a', key: 'maiorPalavra', value: 5 }]);
+});
+
+test('Desembola: no fim, as estrelas vêm antes dos pontos, e a Sobrevivência conta segundos', () => {
+  const players = ['a', 'b', 'c'].map((id, i) => ({ id, name: id, score: [10, 30, 5][i], roundsPlayed: 3, roundsWon: 1 }));
+  const room = (mode: 'festa' | 'sobrevivencia', round: number) => ({
+    activeGame: 'desembola', players, teams: {}, roundLog: [], sessionStats: { history: [{ gameId: 'desembola', winnerPlayerIds: ['a'] }] },
+    desembola: { round, config: normalizeDesembolaConfig({ mode }), totals: { a: { stars: 2, points: 10 }, b: { stars: 1, points: 30 }, c: { stars: 0, points: 5 } } }
+  }) as unknown as GameRoom;
+  const festa = buildVictoryModel(room('festa', 3));
+  assert.deepEqual(festa.ranking.map((e) => [e.id, e.note]), [['a', '★ 2'], ['b', '★ 1'], ['c', '★ 0']]);
+  assert.equal(festa.line, '2 estrelas');
+  assert.equal(festa.medals.find((m) => m.id === 'quase-la')?.detail, 'ficou a 1 estrela');
+  assert.equal(festa.unit, 'pts');
+  assert.equal(buildVictoryModel(room('sobrevivencia', 1)).unit, 's');
 });

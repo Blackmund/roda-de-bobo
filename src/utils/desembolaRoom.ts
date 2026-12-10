@@ -45,6 +45,8 @@ export async function dispatchDesembolaHost(
   const nextRound = async (current: GameRoom, finish: boolean) => {
     const state = current.desembola!;
     if (state.phase !== 'reveal') return closed;
+    // Sem a rodada guardada, este aparelho só acompanha: avançar daqui tiraria a partida da TV.
+    if (!readDesembolaPrivate(current)) return unavailable;
     const config = state.nextConfig ?? state.config;
     const last = finish || (config.rounds !== 0 && state.round >= config.rounds);
     const customConfig = current.customConfig && { ...current.customConfig, desembola: config };

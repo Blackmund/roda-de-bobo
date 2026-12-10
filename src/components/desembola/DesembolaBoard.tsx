@@ -99,6 +99,15 @@ export const DesembolaBoard: React.FC<DesembolaBoardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardKey]);
 
+  // Só com touch-action, o Chromium toma o fim do arrasto por uma rolagem e engole o clique do botão tocado em seguida.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || !interactive) return;
+    const parar = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+    grid.addEventListener('touchmove', parar, { passive: false });
+    return () => grid.removeEventListener('touchmove', parar);
+  }, [interactive]);
+
   const live = interactive && !disabled && !tangled;
   const firstCell = board.findIndex(Boolean);
   const focusCell = board[focus] ? focus : firstCell;

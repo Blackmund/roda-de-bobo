@@ -3,6 +3,7 @@ import { ArrowRight, Check, Clock, FastForward, Flag, Scale, SlidersHorizontal, 
 import type { GameRoom } from '../../types/game';
 import type { DesembolaAction, DesembolaState, SendDesembolaAction } from '../../types/desembola';
 import { isBotId } from '../../ai/bots';
+import { readDesembolaPrivate } from '../../utils/desembolaSession';
 import { sounds } from '../../utils/soundEffects';
 import { useNow } from '../adedanha/useAdedanhaDriver';
 import { ConfirmDialog } from '../rdb/ConfirmDialog';
@@ -29,6 +30,9 @@ export const ScreenDesembola: React.FC<ScreenDesembolaProps> = ({ room, send }) 
   const state = room.desembola;
   const [confirm, setConfirm] = useState<'end-round' | 'finish' | null>(null);
   const [erro, setErro] = useState(false);
+  // O celular em "Ver Tela da TV" não tem a rodada guardada: ele só acompanha.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const conduz = useMemo(() => !!readDesembolaPrivate(room), [room.roomId, state?.id]);
   if (!state) return null;
 
   const act = (action: DesembolaAction) => {
@@ -38,7 +42,8 @@ export const ScreenDesembola: React.FC<ScreenDesembolaProps> = ({ room, send }) 
   };
   const shared = { room, state, act, ask: setConfirm };
   return (
-    <div data-testid="screen-desembola" data-phase={state.phase} className="rdb-pro des-tv">
+    <div data-testid="screen-desembola" data-phase={state.phase} className={'rdb-pro des-tv' + (conduz ? '' : ' is-espelho')}>
+      {!conduz && <p className="des-alerta" data-testid="des-espelho">Esta tela só acompanha. Quem conduz é o aparelho que abriu a sala.</p>}
       {state.phase === 'playing' ? <Rodada key={state.id} {...shared} />
         : state.phase === 'judging' ? <Julgamento key={state.id} {...shared} />
         : <Revelacao key={state.id} {...shared} />}

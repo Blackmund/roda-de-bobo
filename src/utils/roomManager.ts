@@ -434,6 +434,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     if (isHost && isResumableGame(localSaved)) {
       setResumableRoom(localSaved);
     }
+    // TV recarregada no meio do Desembola: anuncia a partida salva, e não uma sala vazia que tiraria o celular do traço.
+    const firstState = isHost && localSaved?.activeGame === 'desembola' && lastLocalUpdateRef.current === 0 && shouldAutoResume(localSaved)
+      ? localSaved : roomRef.current;
 
     // 1. Setup BroadcastChannel
     const bcName = `roda-de-bobo-${activeRoomCode}`;
@@ -486,7 +489,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       roomCode: activeRoomCode,
       clientId: currentUserId,
       isHost,
-      initialState: isHost ? roomRef.current : undefined,
+      initialState: isHost ? firstState : undefined,
       isPad,
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
@@ -559,8 +562,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     cloudTransportRef.current = cloudTransport;
 
     // If Host is initializing or switching room codes, immediately publish state to local REST server
-    if (isHost && roomRef.current) {
-      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...roomRef.current, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
+    if (isHost && firstState) {
+      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...firstState, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
     }
 
     // If Mobile Controller switched room codes while joining, immediately dispatch the pending join request

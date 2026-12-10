@@ -19,6 +19,8 @@ export interface VictoryEntry {
   /** jogadores representados (1 no individual, a equipe inteira no modo equipe) */
   members: Player[];
   teamId?: TeamId;
+  /** o que decide antes do placar (estrelas do Desembola) */
+  note?: string;
   teamColor?: string;
 }
 
@@ -53,6 +55,8 @@ export interface VictoryModel {
   stats: VictoryStat[];
   medals: VictoryMedal[];
   totalRounds: number;
+  /** o que o placar mede: 'pts' ou, na Sobrevivência do Desembola, 's' */
+  unit: string;
 }
 
 const pct = (won: number, played: number) => (played > 0 ? Math.round((won / played) * 100) : 0);
@@ -122,12 +126,15 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
       .sort((a, b) => compareDesembolaPlayers(state, b.id, a.id));
     ranking = ranking.map((entry) => ({
       ...entry,
+      note: state.round > 1 ? `★ ${state.totals[entry.id].stars}` : undefined,
       rank: ranking.findIndex((other) => compareDesembolaPlayers(state, other.id, entry.id) === 0) + 1,
     }));
   }
   if (Array.isArray(recorded) && recorded.length > 0) {
     ranking = ranking.map((e) => ({ ...e, isWinner: recorded.includes(individual ? e.id : (e.teamId as string)) }));
   }
+  const desembola = gameId === 'desembola' ? room.desembola : undefined;
+  const unit = desembola?.config.mode === 'sobrevivencia' ? 's' : 'pts';
   const champions = ranking.filter((e) => e.isWinner);
   const tie = champions.length !== 1;
   const champ = champions[0] || ranking[0];
@@ -151,7 +158,7 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
   const won = individual ? champPlayer?.roundsWon ?? rec._won ?? 0 : rec._won ?? 0;
 
   const stats: VictoryStat[] = [
-    { key: 'pontos', label: 'Pontos', value: String(champ?.score ?? 0) },
+    { key: 'pontos', label: unit === 's' ? 'Segundos' : 'Pontos', value: String(champ?.score ?? 0) },
     { key: 'rodadas', label: individual ? 'Rodadas pontuando' : 'Rodadas vencidas', value: `${won}/${played}` },
     { key: 'aproveitamento', label: 'Aproveitamento', value: `${pct(won, played)}%` },
     { key: 'sequencia', label: 'Maior sequência', value: String(rec._maxSeq ?? 0) }
@@ -164,8 +171,11 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
 
   const primary = shownDefs[0];
   const primaryVal = primary ? rec[primary.key] : undefined;
-  const line =
-    !tie && primary && primaryVal !== undefined && primaryVal > 0 ? formatExtraLine(primary, primaryVal) : '';
+  const stars = (id?: string) => (id && desembola?.totals[id]?.stars) || 0;
+  const starText = (n: number) => `${n} ${n === 1 ? 'estrela' : 'estrelas'}`;
+  const line = !tie && desembola && desembola.round > 1
+    ? starText(stars(champ?.id))
+    : !tie && primary && primaryVal !== undefined && primaryVal > 0 ? formatExtraLine(primary, primaryVal) : '';
 
   // Medalhas da resenha
   const medals: VictoryMedal[] = [];
@@ -191,7 +201,12 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
         id: 'quase-la',
         title: 'Quase lá',
         name: second.name,
-        detail: gap === 1 ? 'ficou a 1 ponto' : `ficou a ${gap} pontos`
+        // No Desembola as estrelas decidem antes dos pontos.
+        detail: desembola && stars(champ.id) !== stars(second.id) && desembola.round > 1
+          ? `ficou a ${starText(stars(champ.id) - stars(second.id))}`
+          : desembola && gap === 0 ? 'perdeu no desempate'
+          : unit === 's' ? `ficou a ${gap} s`
+          : gap === 1 ? 'ficou a 1 ponto' : `ficou a ${gap} pontos`
       });
     }
   }
@@ -212,6 +227,7 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
     line,
     stats,
     medals,
-    totalRounds: played
+    totalRounds: played,
+    unit
   };
 }

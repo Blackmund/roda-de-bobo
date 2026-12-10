@@ -116,7 +116,7 @@ export const MobileGameOverView: React.FC<MobileGameOverViewProps> = ({
                     {champ.name}
                   </div>
                   <div className="font-mono-code text-xs font-bold text-amber-300">
-                    {champ.score} PTS
+                    {champ.score} {model.unit.toUpperCase()}
                   </div>
                 </div>
               </div>
@@ -148,7 +148,7 @@ export const MobileGameOverView: React.FC<MobileGameOverViewProps> = ({
               </div>
             </div>
             <div className="font-anton text-xl text-amber-300 shrink-0">
-              {myEntry.score} PTS
+              {myEntry.score} {model.unit.toUpperCase()}
             </div>
           </section>
         )}
@@ -202,7 +202,7 @@ export const MobileGameOverView: React.FC<MobileGameOverViewProps> = ({
                     </span>
                   </div>
                   <span className="font-mono-code text-xs font-black text-amber-300 shrink-0">
-                    {entry.score} PTS
+                    {entry.note && `${entry.note} · `}{entry.score} {model.unit.toUpperCase()}
                   </span>
                 </div>
               );

@@ -302,7 +302,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
               <div className="vic-scoreline vic-in vic-in--3">
                 <span className="vic-score">
                   {shownScore}
-                  <small>pts</small>
+                  <small>{model.unit}</small>
                 </span>
                 {(membersLine || model.line) && (
                   <span className="vic-line">
@@ -339,7 +339,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
                       <EntryMarks entry={e} max={3} />
                     </span>
                     <span className="vic-row-name">{e.name}</span>
-                    <span className="vic-row-pts">{e.score}</span>
+                    <span className="vic-row-pts">{e.note && <small className="mr-4 text-amber-300">{e.note}</small>}{e.score}</span>
                   </motion.li>
                 ))}
               </ol>
