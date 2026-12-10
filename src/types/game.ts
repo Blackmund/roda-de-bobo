@@ -773,6 +773,7 @@ export interface PerguntasEVerdadesGameState {
 }
 
 export interface GameCustomConfig {
+  desembola?: import('./desembola').DesembolaConfig;
   // Conjunto de regras da sala: 'show' (fiel ao programa, estilo CazéTV: PADRÃO) ou 'home' (casa)
   ruleset?: 'home' | 'show';
   // DAD-05: origem do conteudo das perguntas: 'auto' (mistura banco + IA, padrao), 'bank' (so banco pronto) ou 'ai' (so IA)
@@ -1005,6 +1006,7 @@ export interface GameRoom {
   comTerra?: ComTerraState;
   adedanha?: AdedanhaState;
   naSuaFaixa?: import('../utils/naSuaFaixaEngine').FaixaState;
+  desembola?: import('./desembola').DesembolaState;
   nota?: NotaGameState;
   temOuNaoTem?: TemOuNaoTemGameState;
   perguntasEVerdades?: PerguntasEVerdadesGameState;
