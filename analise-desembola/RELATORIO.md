@@ -10,7 +10,7 @@ Base do Roda de Bobo `97c7180`, ponta de `origin/main` conferida em 09/12. Contr
 | Sobrevivência | Grade individual em moldura 6×6, expansão por tempo e letras aceitas, troca de casas e tolerância à revisão anterior. Bateria acelera, cada acerto recarrega. O placar usa segundos e número de palavras para desempatar a rodada. |
 | Configuração, infinito, alteração entre rodadas e pódio | Configuração validada, com dois a oito jogadores, 30–240 s, mínimo de três ou quatro letras, várias rodadas ou infinito. O fim de partida e o histórico usam o fluxo da sala. |
 | Contestação, definições, metas, dicas e pegadinhas | Contestações de palavras raras e únicas com até três por pessoa, em uma janela única de 45 s. Veredito rejeitado retira o bônus. Definições opcionais do Wikcionário. Metas e dicas derivadas da rodada. Duas pegadinhas sorteadas por pessoa. |
-| Vocabulário | 246.112 palavras locais, 110.301 marcadas como comuns, filtros editoriais de família, gírias modernas e nomes próprios. |
+| Vocabulário | 246.112 palavras locais, 110.301 marcadas como comuns, filtros editoriais de família, gírias modernas e nomes próprios. O arquivo da revisão contém o gerador. As listas foram geradas com os dados públicos disponíveis na compilação. |
 | Entrada, vinculação de jogador, reconexão, placar e vitórias | Controle da sala pelo Roda de Bobo, com fase e geração sob autoridade da TV anfitriã. |
 | Solo, papel e caneta, cadastro, ranking global, XP e infraestrutura externa | Fora do motor para sala com TV e celulares. A integração visual trata tutorial, efeitos, revelação, sons e apresentação das conquistas. |
 
@@ -18,7 +18,7 @@ O contrato atualizado está em [CONTRATO.md](CONTRATO.md). Os anexos cifrados us
 
 ## Verificações
 
-- Lint e typecheck com `npm run lint`. Build com `npm run build`.
+- `npm run lint` e `npm run build` passaram. `npm test` passou com 473 testes e zero falhas.
 - Partidas completas de Festa, Diário e Sobrevivência, cada modo com 2 e 8 jogadores. O teste de Festa também cobre modo infinito, alteração de regras e encerramento pelo anfitrião.
 - WebSocket com o servidor real em porta local e MQTT QoS 0 com broker local. Foram aceitas duas palavras por canais distintos, repetidas em quatro entregas, sem pontuação duplicada e sem resultados públicos antecipados. O teste automatizado também restaura os armazenamentos do navegador e reenvia os mesmos IDs.
 - Sem alterações em `server.ts` ou `api/index.mjs`. O protocolo de sala existente já encaminha `PLAYER_ACTION`.
@@ -51,4 +51,4 @@ Simulação de 48 rodadas do Diário por nível em `BOT_GAMES=desembola npx tsx 
 
 ## Limites da validação
 
-A apresentação e os gestos nas telas dependem da integração visual. O MQTT foi exercitado com broker local. A Vercel de produção, celulares físicos e a consulta ao Wikcionário em navegador ficam para a validação da integração. A restauração usa o navegador da TV que criou a rodada e a aba do celular que fez o envio. Se o host receber uma tentativa após o fim da rodada, ela fica fora do placar.
+A apresentação e os gestos nas telas dependem da integração visual. O MQTT foi exercitado com broker local. A Vercel de produção, celulares físicos e a consulta ao Wikcionário em navegador ficam para a validação da integração. A restauração usa o navegador da TV que criou a rodada e a aba do celular que fez o envio. A sala aceita até 180 palavras por pessoa por rodada para limitar o tamanho do estado de revelação. Se o host receber uma tentativa após o fim da rodada, ela fica fora do placar.
