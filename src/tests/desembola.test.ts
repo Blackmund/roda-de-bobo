@@ -69,6 +69,63 @@ test('uma palavra por jogador, sigilo e contestação sem bônus', () => {
   assert.equal(state.results?.[0].words.find((entry) => entry.word === 'CASAL')?.rejected, true);
 });
 
+test('Clássica descarta palavras em comum, e Diário pontua sem bônus de exclusividade', () => {
+  for (const mode of ['festa', 'diario'] as const) {
+    let state = {
+      ...startDesembolaRound({
+        id: mode, playerIds: ['a', 'b'], config: { mode, scoring: 'classica' },
+        now: 0, seed: 2, dictionary,
+      }),
+      board,
+    };
+    let ledger = newDesembolaLedger(state.id);
+    for (const [player, action] of [
+      ['a', word(casa.path)], ['b', word(casa.path)], ['a', word([0, 1, 2, 3, 7])],
+    ] as const) {
+      const result = applyDesembolaAction(state, ledger, action, player, false, state.startsAt + 1, dictionary);
+      state = { ...result.state, board };
+      ledger = result.ledger;
+      assert.ok(result.reply.ok);
+    }
+    const result = tickDesembola(state, ledger, state.endsAt).results!;
+    assert.deepEqual(result.map(({ points }) => points), mode === 'festa' ? [2, 0] : [5, 2]);
+  }
+});
+
+test('rodadas infinitas aceitam ajustes entre rodadas e terminam por ação da TV', async () => {
+  const run = (updater: (current: GameRoom) => GameRoom) => { room = updater(room); };
+  const originalFetch = globalThis.fetch;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', { value: {
+    getItem: (key: string) => storage.get(key),
+    setItem: (key: string, value: string) => storage.set(key, value),
+  }, configurable: true });
+  globalThis.fetch = async (url) => new Response(await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8'));
+  const base = createDefaultRoom('RUN', 'host');
+  let room: GameRoom = { ...base, activeGame: 'desembola', screen: 'lobby' };
+  room.players = ['a', 'b'].map((id) => ({
+    id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0,
+    connected: true, lastActive: 0, powerCards: { ligacao: false, troca: false, x2: false, menos1: false },
+  }));
+  const host = (action: DesembolaAction) => dispatchDesembolaHost(room, run, { clientId: 'host', action });
+  try {
+    await startDesembolaMatch(room, { ...base.customConfig!, desembola: normalizeDesembolaConfig({ rounds: 0 }) }, run);
+    assert.ok((await host({ type: 'end-round' })).ok);
+    assert.ok((await host({ type: 'configure-next', config: { size: 5 } })).ok);
+    assert.ok((await host({ type: 'next-round' })).ok);
+    assert.equal(room.roundNumber, 2);
+    assert.equal(room.desembola?.size, 5);
+    assert.equal(room.screen, 'playing');
+    assert.ok((await host({ type: 'end-round' })).ok);
+    assert.ok((await host({ type: 'finish' })).ok);
+    assert.equal(room.screen, 'game-over');
+    assert.equal(room.sessionStats.history[0].roundsPlayed, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+});
+
 test('MQTT e WebSocket recebem o mesmo envelope, com reenvio após recarregar TV e celular', async () => {
   const hostStorage = new Map<string, string>();
   const controllerStorage = new Map<string, string>();

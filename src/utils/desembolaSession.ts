@@ -1,5 +1,5 @@
 import nacl from 'tweetnacl';
-import type { DesembolaAction, DesembolaReply, DesembolaState } from '../types/desembola';
+import type { DesembolaAction, DesembolaConfig, DesembolaReply, DesembolaState } from '../types/desembola';
 import type { GameRoom } from '../types/game';
 import { loadDesembolaDictionary } from './desembolaDictionary';
 import { newDesembolaLedger, startDesembolaRound, type DesembolaLedger } from './desembolaEngine';
@@ -58,13 +58,13 @@ function open<T>(value: string, publicKey: string, secretKey: string): T | undef
   }
 }
 
-export async function prepareDesembola(room: GameRoom, config: GameRoom['customConfig'], initial = true) {
+export async function prepareDesembola(room: GameRoom, config: Partial<DesembolaConfig> | undefined, initial = true) {
   const dictionary = await loadDesembolaDictionary();
   const keys = nacl.box.keyPair();
   const id = encode(nacl.randomBytes(18));
   const derived = startDesembolaRound({
     id,
-    config: config?.desembola,
+    config,
     playerIds: room.players.filter((player) => player.connected !== false || !player.deviceClientId).map(({ id }) => id),
     now: Date.now(),
     seed: new DataView(nacl.randomBytes(4).buffer).getUint32(0),

@@ -13,6 +13,7 @@
  * O relógio e o sorteio são controlados por quem chama (`runBotBench`), com as mesmas sementes por amostra.
  */
 import { ALL_ADAPTERS, BOT_READY_GAMES } from '../ai/registry';
+import { simulateDesembola } from './desembolaSimulation';
 import { resetBotMemory } from '../ai/botMemory';
 import { resetPVKnowledge } from '../ai/pvBot';
 import { createDefaultRoom } from '../utils/roomManager';
@@ -139,6 +140,14 @@ async function match(game: GameId, index: number, policy: BenchPolicy, pvOpponen
   const from = <T,>(bank: readonly T[]) => bank[index % bank.length];
 
   switch (game) {
+    case 'desembola': {
+      const simulation = simulateDesembola('diario', 2, index + 1, [random ? 'medio' : policy, 'medio'], random);
+      const player = simulation.room.players[0];
+      actions = valid = simulation.submissions[player.id] ?? 0;
+      delays.push(...(simulation.delays[player.id] ?? []));
+      extra = { palavras: valid };
+      return result(player.score, simulation.room.screen === 'game-over');
+    }
     case 'na-sua-faixa': {
       // A referência marca a linha (o "líder" da rodada) e o bot medido coloca a barra, por 5 rodadas seguidas.
       // As linhas reveladas ficam no histórico público, como numa partida.

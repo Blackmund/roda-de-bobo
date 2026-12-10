@@ -1,6 +1,7 @@
 import { desembolaBotAction, desembolaBotDelay } from '../ai/desembola';
 import { isBot } from '../ai/bots';
 import { buildNextRoundUpdater } from '../app/buildNextRoundUpdater';
+import { validatePlayerCount } from '../config/gameLimits';
 import { normalizeDesembolaConfig, type DesembolaAction, type DesembolaReply } from '../types/desembola';
 import type { GameRoom } from '../types/game';
 import { applyDesembolaAction, tickDesembola } from './desembolaEngine';
@@ -14,7 +15,9 @@ const closed = { ok: false, reason: 'closed' } as const;
 const unavailable = { ok: false, reason: 'unavailable' } as const;
 
 export async function startDesembolaMatch(room: GameRoom, config: GameRoom['customConfig'], update: Update) {
-  const round = await prepareDesembola(room, config);
+  const validation = validatePlayerCount('desembola', room.players.length);
+  if (!validation.ok) throw new Error(validation.message);
+  const round = await prepareDesembola(room, config?.desembola);
   update((current) => {
     if (current.roomId !== room.roomId || current.activeGame !== room.activeGame || current.screen !== room.screen) return current;
     saveDesembolaPrivate(current, round);
@@ -43,8 +46,8 @@ export async function dispatchDesembolaHost(
     if (state.phase !== 'reveal') return closed;
     const config = state.nextConfig ?? state.config;
     const last = finish || (config.rounds !== 0 && state.round >= config.rounds);
-    const customConfig = { ...(current.customConfig ?? {}), desembola: config } as GameRoom['customConfig'];
-    const next = last ? undefined : await prepareDesembola(current, customConfig, false);
+    const customConfig = current.customConfig && { ...current.customConfig, desembola: config };
+    const next = last ? undefined : await prepareDesembola(current, config, false);
     return new Promise<DesembolaReply>((resolve) => {
       update((latest) => {
         if (latest.desembola?.id !== roundId || latest.screen !== 'playing' || latest.desembola.phase !== 'reveal') {

@@ -128,8 +128,8 @@ export function normalizeDesembolaConfig(input?: Partial<DesembolaConfig>): Dese
   const mode = config.mode === 'diario' || config.mode === 'sobrevivencia' ? config.mode : 'festa';
   return {
     mode,
-    dailyOffset: mode === 'diario' && Number.isInteger(config.dailyOffset)
-      ? Math.max(0, Math.min(6, config.dailyOffset!)) : 0,
+    dailyOffset: mode === 'diario' && typeof config.dailyOffset === 'number' && Number.isInteger(config.dailyOffset)
+      ? Math.max(0, Math.min(6, config.dailyOffset)) : 0,
     size: mode === 'festa' && (config.size === 5 || config.size === 6) ? config.size : 4,
     seconds: mode === 'festa' && Number.isFinite(config.seconds)
       ? Math.max(30, Math.min(240, Math.round(config.seconds))) : 90,
