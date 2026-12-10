@@ -280,7 +280,7 @@
 .des-julga-lista b.is-alvo { background: var(--rdb-amber); text-decoration: underline; text-underline-offset: 0.15em; }
 
 @media (max-width: 899px) {
-  .des-jogo, .des-julga { grid-template-columns: minmax(0, 1fr); overflow-y: auto; align-items: start; }
+  .des-jogo, .des-julga { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; row-gap: 18px; overflow-y: auto; align-items: start; }
   .des-palco { container-type: inline-size; height: auto; width: min(100%, 60vh); max-width: none; justify-self: center; }
   .des-palco .des-board { width: 100%; }
   .des-tv .rdb-lim-bar { flex-wrap: wrap; }

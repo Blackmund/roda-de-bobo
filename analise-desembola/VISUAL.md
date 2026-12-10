@@ -34,7 +34,7 @@ Com movimento reduzido as peças já aparecem no lugar e o fio aparece pronto. A
 
 ## Medidas
 - TV: tabuleiro com quase toda a altura útil; textos de jogo a partir de 18 px em 1280x720, crescendo com a tela.
-- Celular a partir de 360 px: casa de 44 px ou mais, mesmo no 6×6. O tabuleiro não rola a página nem seleciona texto.
+- Celular a partir de 360 px: casa de 53 px ou mais no 4×4 e no 5×5. No 6×6 a 360 px, a casa tem 42 px e o toque aceita 44 px, contando o vão. O tabuleiro não rola a página nem seleciona texto.
 - Arrastar: a casa só pega perto do centro, então a diagonal passa entre duas vizinhas sem esbarrar. Voltar para a letra anterior desfaz.
 - Tocar: uma letra de cada vez e depois "Enviar". Teclado: setas, espaço, Enter, Backspace e Esc.
 

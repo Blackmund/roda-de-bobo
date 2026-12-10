@@ -230,6 +230,17 @@ test('celular recebe a resposta quando a sala muda, sem esperar o reenvio, e a T
     assert.deepEqual(await Promise.race([reply, new Promise((resolve) => setTimeout(resolve, 300, 'esperou'))]), { ok: true, word: found });
     assert.equal(sent, 1);
     assert.deepEqual(own, [found]);
+    // Um celular em "Ver Tela da TV" não tem a rodada guardada e não pode tomar a partida da TV.
+    const tv = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', { value: memory(), configurable: true });
+    const before = room;
+    for (const type of ['end-round', 'next-round', 'finish'] as const) {
+      assert.equal((await dispatchDesembolaHost(room, update, { clientId: 'b', action: { type } })).ok, false);
+    }
+    const reveal = { ...room, desembola: { ...room.desembola!, phase: 'reveal' as const } };
+    assert.deepEqual(await dispatchDesembolaHost(reveal, update, { clientId: 'b', action: { type: 'next-round' } }), { ok: false, reason: 'unavailable' });
+    assert.equal(room, before);
+    Object.defineProperty(globalThis, 'localStorage', { value: tv, configurable: true });
     // Quem saiu não leva a partida, mesmo com mais estrelas.
     assert.ok((await dispatchDesembolaHost(room, update, { clientId: 'tv', action: { type: 'end-round' } })).ok);
     assert.equal(room.desembola?.totals.a.stars, 1);

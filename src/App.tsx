@@ -251,6 +251,17 @@ export default function App() {
     }
   }, [room.activeGame, room.hostId, currentUserId, viewMode]);
 
+  // Só celulares: quem conduz e recarrega o aparelho volta para o próprio tabuleiro, e não para a tela da TV.
+  const desembolaReload = useRef(true);
+  useEffect(() => {
+    if (viewMode !== 'host') {
+      desembolaReload.current = false;
+    } else if (desembolaReload.current && desembolaHost && room.screen === 'playing' && room.connectionMode === 'multi' &&
+      room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId)) {
+      setViewMode('controller');
+    }
+  }, [viewMode, desembolaHost, room.screen, room.connectionMode, room.players, currentUserId]);
+
   // UX-02: rede de segurança. Uma tela de jogo sem jogo ativo (estado salvo/sincronizado incompleto)
   // renderizaria em branco; nesse caso volta ao lobby, onde "Retomar partida" fica disponível.
   useEffect(() => {
