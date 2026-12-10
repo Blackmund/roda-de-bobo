@@ -5,7 +5,8 @@ import {
   RETRO_AVATARS,
   resolvePlayerAvatar,
   saveLastSelectedAvatar,
-  savePlayerAvatarPreference
+  savePlayerAvatarPreference,
+  validPlayerAvatar
 } from './retroAvatars';
 
 export const PARTY_DEVICE_CLIENT_ID_KEY = 'PARTY_DEVICE_CLIENT_ID';
@@ -460,7 +461,7 @@ export function claimOrRegisterPlayerInRoom(
   const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
 
   const finalAvatar = resolvePlayerAvatar({
-    explicitAvatar: request.avatar || existingSeat?.avatar,
+    explicitAvatar: validPlayerAvatar(request.avatar) ?? validPlayerAvatar(existingSeat?.avatar),
     playerId: existingSeat?.id || request.clientId,
     name: finalName,
     fixedPlayerId,

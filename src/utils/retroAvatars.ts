@@ -1,3 +1,5 @@
+import { DEFAULT_AVATAR, getAvatarIllustration } from './avatarCatalog';
+
 /**
  * Retro-Styled Avatar Catalog & localStorage Persistence Engine
  * "Roda de Bobo" Party Games Edition
@@ -107,6 +109,14 @@ export const RETRO_AVATARS: string[] = RETRO_AVATAR_CATEGORIES.flatMap((cat) =>
   cat.items.map((item) => item.emoji)
 );
 
+const legacyAvatars = new Set([...RETRO_AVATARS, '🤝', '😎', '🤠', '🎨']);
+
+export function validPlayerAvatar(value: unknown): string | undefined {
+  if (typeof value !== 'string') return;
+  const avatar = value.trim();
+  if (avatar === DEFAULT_AVATAR || getAvatarIllustration(avatar) || legacyAvatars.has(avatar)) return avatar;
+}
+
 export const AVATAR_PREFS_STORAGE_KEY = 'rb_player_avatar_prefs_v1';
 export const LAST_SELECTED_AVATAR_STORAGE_KEY = 'rb_selected_avatar_v1';
 
@@ -209,7 +219,7 @@ export function savePlayerAvatarPreference(
   }
 
   const current = loadPlayerAvatarPreferences(customStorage);
-  if (!cleanAvatar) return current;
+  if (!validPlayerAvatar(cleanAvatar)) return current;
 
   const updated: Record<string, string> = { ...current };
   keys.forEach((norm) => {
@@ -234,16 +244,15 @@ export function getSavedPlayerAvatar(
   const prefs = loadPlayerAvatarPreferences(customStorage);
   const keys = extractNormalizedKeys(playerKeysOrOptions);
   for (const norm of keys) {
-    if (prefs[norm]) {
-      return prefs[norm];
-    }
+    const avatar = validPlayerAvatar(prefs[norm]);
+    if (avatar) return avatar;
   }
   return null;
 }
 
 export function saveLastSelectedAvatar(avatar: string, customStorage?: StorageLike): void {
   const clean = String(avatar || '').trim();
-  if (!clean) return;
+  if (!validPlayerAvatar(clean)) return;
   const storage = getDefaultStorage(customStorage);
   if (storage) {
     try {
@@ -261,10 +270,8 @@ export function loadLastSelectedAvatar(
   const storage = getDefaultStorage(customStorage);
   if (storage) {
     try {
-      const saved = storage.getItem(LAST_SELECTED_AVATAR_STORAGE_KEY);
-      if (saved && saved.trim()) {
-        return saved.trim();
-      }
+      const saved = validPlayerAvatar(storage.getItem(LAST_SELECTED_AVATAR_STORAGE_KEY));
+      if (saved) return saved;
     } catch {
       // Ignore storage errors
     }
@@ -285,9 +292,8 @@ export function resolvePlayerAvatar(
   },
   customStorage?: StorageLike
 ): string {
-  if (options.explicitAvatar && options.explicitAvatar.trim()) {
-    return options.explicitAvatar.trim();
-  }
+  const explicit = validPlayerAvatar(options.explicitAvatar);
+  if (explicit) return explicit;
 
   const saved = getSavedPlayerAvatar(
     {
@@ -301,10 +307,8 @@ export function resolvePlayerAvatar(
     return saved;
   }
 
-  const fallback = options.fixedDefaultAvatar ?? options.fallbackAvatar;
-  if (fallback && fallback.trim()) {
-    return fallback.trim();
-  }
+  const fallback = validPlayerAvatar(options.fixedDefaultAvatar) ?? validPlayerAvatar(options.fallbackAvatar);
+  if (fallback) return fallback;
 
   const idx = Math.max(0, options.indexFallback ?? 0);
   return RETRO_AVATARS[idx % RETRO_AVATARS.length];

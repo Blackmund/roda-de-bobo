@@ -71,7 +71,11 @@ export const DesembolaController: React.FC<DesembolaControllerProps> = ({ room, 
     <main ref={tela} data-testid="controller-desembola" data-phase={state.phase} className="des-cel">
       <header className="des-cel-topo">
         <h1>Desembola</h1>
-        <span>{roundLabel(state)}</span>
+        <div className="des-cel-identidade">
+          <PlayerMark p={player} />
+          <span className="des-nome" title={player.name}>{player.name}</span>
+        </div>
+        <span className="des-cel-rodada">{roundLabel(state)}</span>
         {onLeave && <button type="button" aria-label="Sair da sala" onClick={onLeave}><LogOut aria-hidden="true" /></button>}
       </header>
       {!state.playerIds.includes(player.id) ? (

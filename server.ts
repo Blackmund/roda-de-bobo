@@ -11,6 +11,8 @@ import {
   cleanPlayerName,
   triggerBuzzReadyInRoom
 } from './src/utils/partyNetworkEngine.ts';
+import { validPlayerAvatar } from './src/utils/retroAvatars.ts';
+import { DEFAULT_AVATAR } from './src/utils/avatarCatalog.ts';
 import {
   AI_CACHE_TTL_MS,
   AI_LIGHT_RATE_LIMIT_PER_MIN,
@@ -343,6 +345,18 @@ function bindControllerKey(roomId: string, clientId: string, key: string) {
   roomControllerKeys.set(roomId, controllers);
 }
 
+function validateRoomAvatars(room: GameRoom) {
+  if (!Array.isArray(room.players)) return room;
+  return {
+    ...room,
+    players: room.players.map((player) =>
+      player && typeof player === 'object' && player.avatar !== ''
+        ? { ...player, avatar: validPlayerAvatar(player.avatar) ?? DEFAULT_AVATAR }
+        : player
+    )
+  };
+}
+
 const controllerGameFields: Partial<Record<GameId, keyof GameRoom>> = {
   limite: 'limite', duvido: 'duvido', proibido: 'proibido', 'tem-ou-nao-tem': 'temOuNaoTem',
   'perguntas-e-verdades': 'perguntasEVerdades', mimica: 'mimica', 'quem-sou-eu': 'quemSouEu',
@@ -371,7 +385,7 @@ function controllerUpdate(roomId: string, current: GameRoom, incoming: GameRoom,
     if (proposed) {
       next.players = current.players.map((player) => player.id === actor.id ? {
         ...player,
-        avatar: typeof proposed.avatar === 'string' ? proposed.avatar : player.avatar,
+        avatar: validPlayerAvatar(proposed.avatar) ?? player.avatar,
         ...(current.screen !== 'playing' && ['A', 'B', 'C', 'D'].includes(proposed.team) ? { team: proposed.team } : {}),
         ...(playing && field === 'limite' ? { powerCards: proposed.powerCards, powerCardUsed: proposed.powerCardUsed } : {})
       } : player);
@@ -590,8 +604,9 @@ wss.on('connection', (ws, req) => {
           ) {
             mergedState.players = existingRoom.players;
           }
-          rooms[targetRoomId] = mergedState;
-          broadcastToRoom(targetRoomId, { type: 'ROOM_SYNC', state: mergedState }, ws);
+          const state = validateRoomAvatars(mergedState);
+          rooms[targetRoomId] = state;
+          broadcastToRoom(targetRoomId, { type: 'ROOM_SYNC', state }, ws);
         }
       } else if (data.type === 'TIMER_TICK' && data.roomId && Array.isArray(data.patch) && data.patch.length <= 20) {
         if (!roomHostKeys.has(roomId) || !canPublishRoom(roomId, data.writeKey)) return;
@@ -793,8 +808,9 @@ app.post('/api/rooms/:roomId/state', (req, res) => {
     ) {
       mergedState.players = existingRoom.players;
     }
-    rooms[roomId] = mergedState;
-    broadcastToRoom(roomId, { type: 'ROOM_SYNC', state: mergedState });
+    const state = validateRoomAvatars(mergedState);
+    rooms[roomId] = state;
+    broadcastToRoom(roomId, { type: 'ROOM_SYNC', state });
   }
   res.json({ success: true, state: rooms[roomId] });
 });
@@ -818,7 +834,7 @@ app.post('/api/rooms/:roomId/join', (req, res) => {
   const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
     clientId: String(clientId || `cli_${Date.now()}`),
     playerName: cleanName,
-    avatar: avatar ? String(avatar) : undefined,
+    avatar: validPlayerAvatar(avatar),
     color: color ? String(color) : undefined,
     role: 'player',
     roomCode: roomId,

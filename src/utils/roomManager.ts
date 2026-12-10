@@ -24,7 +24,8 @@ import {
   RETRO_AVATARS,
   resolvePlayerAvatar,
   saveLastSelectedAvatar,
-  savePlayerAvatarPreference
+  savePlayerAvatarPreference,
+  validPlayerAvatar
 } from './retroAvatars';
 import {
   PartyRole,
@@ -219,6 +220,7 @@ export function useGameRoom(
 
   const pendingJoinRequestRef = useRef<{
     roomCode: string;
+    clientId: string;
     name: string;
     avatar?: string;
     color?: string;
@@ -315,6 +317,13 @@ export function useGameRoom(
           newState.screen !== prev?.screen ||
           newState.activeGame !== prev?.activeGame ||
           newState.roundNumber !== prev?.roundNumber);
+
+      const pendingJoin = pendingJoinRequestRef.current;
+      if (pendingJoin && newState.roomId === pendingJoin.roomCode &&
+          newState.players.some((p) => p.deviceClientId === pendingJoin.clientId &&
+            (pendingJoin.avatar === undefined || p.avatar === pendingJoin.avatar))) {
+        pendingJoinRequestRef.current = null;
+      }
 
       if (isNewerTimestamp || isClientSyncFromHost) {
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
@@ -1027,8 +1036,9 @@ export function useGameRoom(
 
       const joinPayload = {
         roomCode: effectiveRoomCode,
+        clientId: effectiveClientId,
         name: claimedPlayer.name,
-        avatar: claimedPlayer.avatar,
+        avatar: validPlayerAvatar(avatar),
         color: claimedPlayer.color,
         role,
         fixedPlayerId: claimedPlayer.fixedPlayerId
@@ -1053,14 +1063,14 @@ export function useGameRoom(
       }));
 
       const dispatchJoinAcrossTransports = () => {
-        if (unmountedRef.current) return;
+        if (unmountedRef.current || pendingJoinRequestRef.current !== joinPayload) return;
 
         emitPartyProtocolMessage({
           type: 'JOIN_REQUEST',
           payload: {
             clientId: effectiveClientId,
             playerName: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             fixedPlayerId: claimedPlayer.fixedPlayerId,
             role,
@@ -1082,7 +1092,7 @@ export function useGameRoom(
         if (cloudTransportRef.current) {
           cloudTransportRef.current.sendJoinRequest({
             name: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             role,
             fixedPlayerId: claimedPlayer.fixedPlayerId
@@ -1096,7 +1106,7 @@ export function useGameRoom(
           body: JSON.stringify({
             clientId: effectiveClientId,
             playerName: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             fixedPlayerId: claimedPlayer.fixedPlayerId,
             role
@@ -1272,7 +1282,7 @@ export function useGameRoom(
   };
 
   const updatePlayerAvatar = (playerId: string, newAvatar: string) => {
-    const clean = (newAvatar || '').trim();
+    const clean = validPlayerAvatar(newAvatar);
     if (!clean) return;
     broadcastState((prev) => {
       const target = prev.players.find((p) => p.id === playerId);

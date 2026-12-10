@@ -75033,6 +75033,81 @@ function pickLeastPopulatedTeam(players, activeTeamIds = ["A", "B"]) {
   return bestTeam;
 }
 
+// src/utils/avatarIllustrations.json
+var avatarIllustrations_default = [
+  { id: "caze", name: "Caz\xE9", category: "bancada" },
+  { id: "donan", name: "Donan", category: "bancada" },
+  { id: "lff", name: "LFF (Luisinho)", category: "bancada" },
+  { id: "igor-rodrigues", name: "Igor Rodrigues", category: "bancada" },
+  { id: "beltrao", name: "Beltr\xE3o", category: "bancada" },
+  { id: "bobo-da-roda", name: "Bobo da Roda", category: "resenha" },
+  { id: "jabutilha", name: "Jabutilha", category: "resenha" },
+  { id: "palavra-proibida", name: "Palavra proibida", category: "resenha" },
+  { id: "palpite-de-testa", name: "Palpite de testa", category: "resenha" },
+  { id: "venda-da-nota", name: "Venda da Nota", category: "resenha" },
+  { id: "nota-dez", name: "Nota dez", category: "resenha" },
+  { id: "cara-de-duvido", name: "Cara de duvido", category: "resenha" },
+  { id: "desenho-indecifravel", name: "Desenho indecifr\xE1vel", category: "resenha" },
+  { id: "mimica-invisivel", name: "M\xEDmica invis\xEDvel", category: "resenha" },
+  { id: "microfone-abafado", name: "Microfone abafado", category: "resenha" },
+  { id: "comentarista-sem-voz", name: "Comentarista sem voz", category: "resenha" },
+  { id: "senha-da-sala", name: "Senha da sala", category: "resenha" },
+  { id: "dado-azarado", name: "Dado azarado", category: "resenha" },
+  { id: "relogio-no-limite", name: "Rel\xF3gio no limite", category: "resenha" },
+  { id: "neon-da-cabine", name: "TV de cabine", category: "resenha" },
+  { id: "controle-cansado", name: "Controle cansado", category: "resenha" },
+  { id: "globo-do-baile", name: "Globo do baile", category: "resenha" },
+  { id: "pizza-da-resenha", name: "Pizza da resenha", category: "resenha" },
+  { id: "taca-de-boteco", name: "Ta\xE7a de boteco", category: "resenha" },
+  { id: "cafe-do-intervalo", name: "Caf\xE9 do intervalo", category: "resenha" },
+  { id: "pao-de-queijo", name: "P\xE3o de queijo", category: "resenha" },
+  { id: "cartao-amarelo", name: "Cart\xE3o amarelo", category: "arquibancada" },
+  { id: "sofa-do-var", name: "Sof\xE1 do VAR", category: "arquibancada" },
+  { id: "goleiro-elastico", name: "Goleira el\xE1stica", category: "arquibancada" },
+  { id: "chute-na-trave", name: "Chute na trave", category: "arquibancada" },
+  { id: "gol-no-ultimo-lance", name: "Gol no \xFAltimo lance", category: "arquibancada" },
+  { id: "impedimento", name: "Impedimento", category: "arquibancada" },
+  { id: "corneteiro", name: "Corneteiro", category: "arquibancada" },
+  { id: "caneta-de-ouro", name: "Caneta de ouro", category: "arquibancada" },
+  { id: "frango-do-goleiro", name: "Frango do goleiro", category: "arquibancada" },
+  { id: "tapete-do-estadio", name: "Tapete do est\xE1dio", category: "arquibancada" },
+  { id: "bolao-da-familia", name: "Bol\xE3o da fam\xEDlia", category: "arquibancada" },
+  { id: "bola-murcha", name: "Bola murcha", category: "arquibancada" },
+  { id: "replay-infinito", name: "Replay infinito", category: "arquibancada" },
+  { id: "mascote-atrasado", name: "Mascote atrasado", category: "mascotes" },
+  { id: "capivara-da-sala", name: "Capivara da sala", category: "mascotes" },
+  { id: "tatu-porteiro", name: "Tatu porteiro", category: "mascotes" },
+  { id: "pombo-dublador", name: "Pombo dublador", category: "mascotes" },
+  { id: "cachorro-de-plateia", name: "Cachorro de plateia", category: "mascotes" },
+  { id: "gato-sem-paciencia", name: "Gato sem paci\xEAncia", category: "mascotes" },
+  { id: "sapo-do-intervalo", name: "Sapo do intervalo", category: "mascotes" },
+  { id: "polvo-dos-controles", name: "Polvo dos controles", category: "mascotes" },
+  { id: "pipoca-voadora", name: "Pipoca voadora", category: "cinema" },
+  { id: "detetive-noir", name: "Detetive noir", category: "cinema" },
+  { id: "vampiro-da-meia-noite", name: "Vampiro da meia-noite", category: "cinema" },
+  { id: "robo-do-cinema-mudo", name: "Rob\xF4 do cinema mudo", category: "cinema" },
+  { id: "monstro-do-laboratorio", name: "Monstro do laborat\xF3rio", category: "cinema" },
+  { id: "lua-do-cinema", name: "Lua do cinema", category: "cinema" },
+  { id: "cientista-do-futuro", name: "Cientista do futuro", category: "cinema" },
+  { id: "pianista-do-cinema-mudo", name: "Pianista do cinema mudo", category: "cinema" },
+  { id: "faroeste-sem-mira", name: "Faroeste sem mira", category: "cinema" },
+  { id: "pirata-da-matinee", name: "Pirata da matin\xEA", category: "cinema" },
+  { id: "fugitivo-da-matinee", name: "Fugitivo da matin\xEA", category: "cinema" },
+  { id: "sereia-da-lagoa", name: "Sereia da lagoa", category: "cinema" },
+  { id: "esqueleto-dancarino", name: "Esqueleto dan\xE7arino", category: "cinema" },
+  { id: "fantasma-da-opera", name: "Fantasma da \xF3pera", category: "cinema" },
+  { id: "dona-do-cabare", name: "Dona do cabar\xE9", category: "cinema" },
+  { id: "diretor-de-claquete", name: "Diretor de claquete", category: "cinema" }
+];
+
+// src/utils/avatarCatalog.ts
+var DEFAULT_AVATAR = "initials";
+var AVATAR_ILLUSTRATIONS = avatarIllustrations_default;
+var byId = new Map(AVATAR_ILLUSTRATIONS.map((avatar) => [avatar.id, avatar]));
+function getAvatarIllustration(value) {
+  return typeof value === "string" ? byId.get(value) : void 0;
+}
+
 // src/utils/retroAvatars.ts
 var RETRO_AVATAR_CATEGORIES = [
   {
@@ -75115,6 +75190,12 @@ var RETRO_AVATAR_CATEGORIES = [
 var RETRO_AVATARS = RETRO_AVATAR_CATEGORIES.flatMap(
   (cat) => cat.items.map((item) => item.emoji)
 );
+var legacyAvatars = /* @__PURE__ */ new Set([...RETRO_AVATARS, "\u{1F91D}", "\u{1F60E}", "\u{1F920}", "\u{1F3A8}"]);
+function validPlayerAvatar(value) {
+  if (typeof value !== "string") return;
+  const avatar = value.trim();
+  if (avatar === DEFAULT_AVATAR || getAvatarIllustration(avatar) || legacyAvatars.has(avatar)) return avatar;
+}
 var AVATAR_PREFS_STORAGE_KEY = "rb_player_avatar_prefs_v1";
 var LAST_SELECTED_AVATAR_STORAGE_KEY = "rb_selected_avatar_v1";
 function getDefaultStorage(customStorage) {
@@ -75187,7 +75268,7 @@ function savePlayerAvatarPreference(playerKeysOrOptions, avatarOrStorage, maybeS
     keys = extractNormalizedKeys(playerKeysOrOptions);
   }
   const current = loadPlayerAvatarPreferences(customStorage);
-  if (!cleanAvatar) return current;
+  if (!validPlayerAvatar(cleanAvatar)) return current;
   const updated = { ...current };
   keys.forEach((norm2) => {
     updated[norm2] = cleanAvatar;
@@ -75205,15 +75286,14 @@ function getSavedPlayerAvatar(playerKeysOrOptions, customStorage) {
   const prefs = loadPlayerAvatarPreferences(customStorage);
   const keys = extractNormalizedKeys(playerKeysOrOptions);
   for (const norm2 of keys) {
-    if (prefs[norm2]) {
-      return prefs[norm2];
-    }
+    const avatar = validPlayerAvatar(prefs[norm2]);
+    if (avatar) return avatar;
   }
   return null;
 }
 function saveLastSelectedAvatar(avatar, customStorage) {
   const clean2 = String(avatar || "").trim();
-  if (!clean2) return;
+  if (!validPlayerAvatar(clean2)) return;
   const storage = getDefaultStorage(customStorage);
   if (storage) {
     try {
@@ -75223,9 +75303,8 @@ function saveLastSelectedAvatar(avatar, customStorage) {
   }
 }
 function resolvePlayerAvatar(options, customStorage) {
-  if (options.explicitAvatar && options.explicitAvatar.trim()) {
-    return options.explicitAvatar.trim();
-  }
+  const explicit = validPlayerAvatar(options.explicitAvatar);
+  if (explicit) return explicit;
   const saved = getSavedPlayerAvatar(
     {
       playerId: options.playerId,
@@ -75237,10 +75316,8 @@ function resolvePlayerAvatar(options, customStorage) {
   if (saved) {
     return saved;
   }
-  const fallback = options.fixedDefaultAvatar ?? options.fallbackAvatar;
-  if (fallback && fallback.trim()) {
-    return fallback.trim();
-  }
+  const fallback = validPlayerAvatar(options.fixedDefaultAvatar) ?? validPlayerAvatar(options.fallbackAvatar);
+  if (fallback) return fallback;
   const idx = Math.max(0, options.indexFallback ?? 0);
   return RETRO_AVATARS[idx % RETRO_AVATARS.length];
 }
@@ -75308,7 +75385,7 @@ function claimOrRegisterPlayerInRoom(room, request) {
   );
   const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
   const finalAvatar = resolvePlayerAvatar({
-    explicitAvatar: request.avatar || existingSeat?.avatar,
+    explicitAvatar: validPlayerAvatar(request.avatar) ?? validPlayerAvatar(existingSeat?.avatar),
     playerId: existingSeat?.id || request.clientId,
     name: finalName,
     fixedPlayerId,
@@ -78730,6 +78807,15 @@ function bindControllerKey(roomId, clientId, key) {
   controllers.set(clientId, key);
   roomControllerKeys.set(roomId, controllers);
 }
+function validateRoomAvatars(room) {
+  if (!Array.isArray(room.players)) return room;
+  return {
+    ...room,
+    players: room.players.map(
+      (player) => player && typeof player === "object" && player.avatar !== "" ? { ...player, avatar: validPlayerAvatar(player.avatar) ?? DEFAULT_AVATAR } : player
+    )
+  };
+}
 var controllerGameFields = {
   limite: "limite",
   duvido: "duvido",
@@ -78764,7 +78850,7 @@ function controllerUpdate(roomId, current, incoming, clientId, key, isPad) {
     if (proposed) {
       next.players = current.players.map((player) => player.id === actor.id ? {
         ...player,
-        avatar: typeof proposed.avatar === "string" ? proposed.avatar : player.avatar,
+        avatar: validPlayerAvatar(proposed.avatar) ?? player.avatar,
         ...current.screen !== "playing" && ["A", "B", "C", "D"].includes(proposed.team) ? { team: proposed.team } : {},
         ...playing && field === "limite" ? { powerCards: proposed.powerCards, powerCardUsed: proposed.powerCardUsed } : {}
       } : player);
@@ -78946,8 +79032,9 @@ wss.on("connection", (ws, req) => {
           if (existingRoom && Array.isArray(existingRoom.players) && existingRoom.players.length > 0 && (!Array.isArray(mergedState.players) || mergedState.players.length === 0) && mergedState.hostId !== existingRoom.hostId) {
             mergedState.players = existingRoom.players;
           }
-          rooms[targetRoomId] = mergedState;
-          broadcastToRoom(targetRoomId, { type: "ROOM_SYNC", state: mergedState }, ws);
+          const state = validateRoomAvatars(mergedState);
+          rooms[targetRoomId] = state;
+          broadcastToRoom(targetRoomId, { type: "ROOM_SYNC", state }, ws);
         }
       } else if (data.type === "TIMER_TICK" && data.roomId && Array.isArray(data.patch) && data.patch.length <= 20) {
         if (!roomHostKeys.has(roomId) || !canPublishRoom(roomId, data.writeKey)) return;
@@ -79122,8 +79209,9 @@ app.post("/api/rooms/:roomId/state", (req, res) => {
     if (existingRoom && Array.isArray(existingRoom.players) && existingRoom.players.length > 0 && (!Array.isArray(mergedState.players) || mergedState.players.length === 0) && mergedState.hostId !== existingRoom.hostId) {
       mergedState.players = existingRoom.players;
     }
-    rooms[roomId] = mergedState;
-    broadcastToRoom(roomId, { type: "ROOM_SYNC", state: mergedState });
+    const state = validateRoomAvatars(mergedState);
+    rooms[roomId] = state;
+    broadcastToRoom(roomId, { type: "ROOM_SYNC", state });
   }
   res.json({ success: true, state: rooms[roomId] });
 });
@@ -79145,7 +79233,7 @@ app.post("/api/rooms/:roomId/join", (req, res) => {
   const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
     clientId: String(clientId || `cli_${Date.now()}`),
     playerName: cleanName,
-    avatar: avatar ? String(avatar) : void 0,
+    avatar: validPlayerAvatar(avatar),
     color: color ? String(color) : void 0,
     role: "player",
     roomCode: roomId,
