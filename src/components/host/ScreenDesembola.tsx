@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Clock, FastForward, Flag, Scale, Star, X } from 'lucide-react';
+import { ArrowRight, Check, Clock, FastForward, Flag, Scale, SlidersHorizontal, Star, X } from 'lucide-react';
 import type { GameRoom } from '../../types/game';
 import type { DesembolaAction, DesembolaState, SendDesembolaAction } from '../../types/desembola';
+import { isBotId } from '../../ai/bots';
 import { sounds } from '../../utils/soundEffects';
 import { useNow } from '../adedanha/useAdedanhaDriver';
 import { ConfirmDialog } from '../rdb/ConfirmDialog';
 import { PlayerMark } from '../rdb/PlayerMark';
 import { DesembolaBoard } from '../desembola/DesembolaBoard';
+import { DesembolaSetup } from '../desembola/DesembolaSetup';
 import { FioTempo, PalavraEsticada } from '../desembola/FioPecas';
-import { colocacao, contagem, DES_PRANKS, isLastRound, minLabel, pecas, plural, relogio, roundLabel, VIDA_CHEIA_MS } from '../desembola/desembolaUi';
+import { colocacao, contagem, DES_PRANKS, fioRestante, isLastRound, metaTexto, minLabel, pecas, plural, relogio, roundLabel } from '../desembola/desembolaUi';
 import '../desembola/desembola.css';
 
 interface ScreenDesembolaProps {
@@ -171,7 +173,7 @@ const Sobrevivente: React.FC<{ room: GameRoom; state: DesembolaState; id: string
       {out ? (
         <p className="des-fora"><X aria-hidden="true" strokeWidth={4} /> Arrebentou em {relogio(life.survivedMs ?? life.expiresAt - state.startsAt)}</p>
       ) : (
-        <FioTempo leftMs={left} totalMs={VIDA_CHEIA_MS} hot={left <= 10000} />
+        <FioTempo leftMs={left} totalMs={left} cheio={fioRestante(now, life.expiresAt, state.startsAt)} hot={left <= 10000} />
       )}
     </article>
   );
@@ -181,6 +183,8 @@ const Sobrevivente: React.FC<{ room: GameRoom; state: DesembolaState; id: string
 const Julgamento: React.FC<PhaseProps> = ({ room, state, act }) => {
   const now = useNow(true, 500);
   const pending = state.challenges.find((c) => !c.verdict);
+  const candidates = state.challengeCandidates ?? [];
+  const owners = state.playerIds.filter((id) => candidates.some((c) => c.playerId === id));
   const done = state.challenges.filter((c) => c.verdict);
   const verdicts = useRef(done.length);
   useEffect(() => {
@@ -198,14 +202,15 @@ const Julgamento: React.FC<PhaseProps> = ({ room, state, act }) => {
             <>
               <span className="des-etiqueta"><Scale aria-hidden="true" /> Palavra em dúvida</span>
               <PalavraEsticada letras={pecas(pending.word)} tipo="puxando" grande />
-              <h2>{nome(room, pending.targetId)}, explique essa palavra</h2>
+              <h2>{isBotId(pending.targetId) ? `A palavra da ${nome(room, pending.targetId)} vale?` : `${nome(room, pending.targetId)}, explique essa palavra`}</h2>
               <p>{nome(room, pending.challengerId)} duvidou e decide no celular se aceita.</p>
+              {pending.definition && <p className="des-definicao" data-testid="des-definicao">{pending.definition.text} <a href={pending.definition.url} target="_blank" rel="noreferrer">Wikcionário, CC BY-SA</a></p>}
             </>
           ) : (
             <>
               <span className="des-etiqueta"><Scale aria-hidden="true" /> Desafio de palavras</span>
               <h2>{done.length ? 'Mais alguma dúvida?' : 'Duvida de alguma palavra?'}</h2>
-              <p>Escolha no celular uma palavra que só outra pessoa achou. Se a explicação não convencer, ela perde o bônus.</p>
+              <p>Escolha no celular uma palavra rara que só outra pessoa achou. Se a explicação não convencer, ela perde o bônus.</p>
             </>
           )}
           {done.length > 0 && (
@@ -219,14 +224,13 @@ const Julgamento: React.FC<PhaseProps> = ({ room, state, act }) => {
             </ul>
           )}
         </section>
-        <section className="des-julga-lista" aria-label="Palavras que só uma pessoa achou">
-          {!state.results?.some((r) => r.words.some((w) => w.unique)) && <p>Nenhuma palavra única nesta rodada</p>}
-          {state.results?.filter((r) => r.words.some((w) => w.unique)).map((r) => {
-            const only = r.words.filter((w) => w.unique).sort((a, b) => b.word.length - a.word.length);
-            const max = (state.results?.length ?? 0) > 4 ? 5 : 10;
+        <section className="des-julga-lista" aria-label="Palavras raras que só uma pessoa achou">
+          {owners.map((id) => {
+            const only = candidates.filter((c) => c.playerId === id).sort((a, b) => b.word.length - a.word.length);
+            const max = owners.length > 4 ? 5 : 10;
             return (
-              <div key={r.playerId}>
-                <h3><PlayerMark p={room.players.find((p) => p.id === r.playerId)} /> <span className="des-nome">{nome(room, r.playerId)}</span></h3>
+              <div key={id}>
+                <h3><PlayerMark p={room.players.find((p) => p.id === id)} /> <span className="des-nome">{nome(room, id)}</span></h3>
                 <p>
                   {only.slice(0, max).map((w) => <b key={w.word} className={state.challenges.some((c) => c.word === w.word) ? 'is-alvo' : ''}>{w.word}</b>)}
                   {only.length > max && <span>e mais {only.length - max}</span>}
@@ -280,6 +284,8 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
   const longest = words.reduce<(typeof words)[number] | undefined>((a, w) => (!a || w.word.length > a.word.length ? w : a), undefined);
   const last = isLastRound(state);
   const shown = word ?? longest;
+  const [adjusting, setAdjusting] = useState(false);
+  const goal = ranking.flatMap((r) => r.goals.filter((g) => g.current >= g.target).map((g) => ({ playerId: r.playerId, texto: metaTexto(g) })))[0];
 
   return (
     <>
@@ -315,6 +321,7 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
                     : winners.length > 1 ? `Empate: ${winners.map((w) => nome(room, w.playerId)).join(' e ')}`
                     : `${nome(room, winners[0].playerId)} venceu a rodada`}
                 </h2>
+                {goal && <p data-testid="des-meta">{nome(room, goal.playerId)} cumpriu a meta de {goal.texto}</p>}
                 {longest && <p>Maior palavra: <b>{longest.word}</b> {longest.by.map((b) => nome(room, b.playerId)).join(', ')}</p>}
               </>
             )}
@@ -327,8 +334,8 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
                   <span className="des-lugar">{r.place ? `${r.place}º` : ''}</span>
                   <PlayerMark p={room.players.find((p) => p.id === r.playerId)} />
                   <span className="des-nome">{nome(room, r.playerId)}</span>
-                  {!counting && state.config.mode === 'festa' && (
-                    <span className="des-estrelas" aria-label={plural(r.stars, 'estrela', 'estrelas')}><Star aria-hidden="true" /> {r.stars}</span>
+                  {!counting && state.config.rounds !== 1 && (
+                    <span className="des-estrelas" role="img" aria-label={plural(state.totals[r.playerId]?.stars ?? 0, 'estrela', 'estrelas')}><Star aria-hidden="true" /> {state.totals[r.playerId]?.stars ?? 0}</span>
                   )}
                   <strong className="des-num">{survival ? relogio(r.value) : r.value}</strong>
                   <span className="des-corda" aria-hidden="true"><i style={{ transform: `scaleX(${r.value / max})` }} /></span>
@@ -339,11 +346,27 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
         </aside>
       </div>
       <footer className="des-pe">
-        {!last ? <button type="button" className="rdb-btn rdb-btn--cream" data-testid="des-finish" onClick={() => ask('finish')}><Flag /> Encerrar partida</button> : <span />}
+        {!last ? (
+          <div className="des-pe-lado">
+            <button type="button" className="rdb-btn rdb-btn--cream" data-testid="des-finish" onClick={() => ask('finish')}><Flag /> Encerrar partida</button>
+            <button type="button" className="rdb-btn" data-testid="des-ajustar" onClick={() => setAdjusting(true)}><SlidersHorizontal /> Ajustar regras</button>
+          </div>
+        ) : <span />}
         <button type="button" className="rdb-btn rdb-setup-start" data-testid="des-next-round" disabled={counting} onClick={() => act({ type: 'next-round' })}>
           {last ? 'Ver resultado final' : 'Próxima rodada'} <ArrowRight />
         </button>
       </footer>
+      {adjusting && (
+        <div role="dialog" aria-modal="true" aria-label="Regras da próxima rodada" className="des-ajuste" data-testid="des-ajuste" onKeyDown={(e) => e.key === 'Escape' && setAdjusting(false)}>
+          <div className="rdb-setup is-dense">
+            <h2>Regras da próxima rodada</h2>
+            <div className="rdb-setup-rows rdb-setup-rows--dense">
+              <DesembolaSetup betweenRounds config={state.nextConfig ?? state.config} onChange={(config) => act({ type: 'configure-next', config })} />
+            </div>
+            <button type="button" autoFocus className="rdb-btn rdb-setup-start" onClick={() => setAdjusting(false)}>Pronto</button>
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -25,10 +25,10 @@ export const PalavraEsticada: React.FC<{ letras: readonly string[]; tipo: FioTip
 };
 
 /** O tempo como um fio que encurta, com o novelo na ponta. */
-export const FioTempo: React.FC<{ leftMs: number; totalMs: number; hot?: boolean; label?: string }> = ({ leftMs, totalMs, hot, label }) => {
-  const pct = Math.max(0, Math.min(1, leftMs / Math.max(1, totalMs)));
+export const FioTempo: React.FC<{ leftMs: number; totalMs: number; /** Parte do fio que resta, quando ela não acompanha os segundos. */ cheio?: number; hot?: boolean }> = ({ leftMs, totalMs, cheio, hot }) => {
+  const pct = cheio ?? Math.max(0, Math.min(1, leftMs / Math.max(1, totalMs)));
   return (
-    <div className={'des-tempo' + (hot ? ' is-hot' : '')} role="timer" aria-label={label ?? `Faltam ${relogio(leftMs)}`}>
+    <div className={'des-tempo' + (hot ? ' is-hot' : '')} role="timer" aria-label={`Faltam ${relogio(leftMs)}`}>
       <span className="des-tempo-linha" aria-hidden="true">
         <i style={{ transform: `scaleX(${pct})` }} />
         <svg viewBox="0 0 24 24" style={{ left: `${pct * 100}%`, transform: `translate(-50%, -50%) rotate(${pct * 1440}deg)` }}>

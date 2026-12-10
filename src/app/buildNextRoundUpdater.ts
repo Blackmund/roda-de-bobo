@@ -1,5 +1,6 @@
 import { computeRoundTeamPoints, isCooperativeMatch } from '../utils/roundPoints';
 import { FAIXA_TARGET } from '../utils/naSuaFaixaEngine';
+import { compareDesembolaPlayers } from '../types/desembola';
 import { GAME_NAMES } from './gameNames';
 import type { GameRoom } from '../types/game';
 import React from 'react';
@@ -30,6 +31,8 @@ export const buildNextRoundUpdater = ({
   duvidoEndsEarly
 }: buildNextRoundUpdaterDeps): ((prev: GameRoom) => GameRoom) =>
 (prev) => {
+      const desembola = prev.activeGame === 'desembola' ? prev.desembola : undefined;
+      if (desembola && (prev.screen !== 'playing' || desembola.phase !== 'reveal')) return prev;
       if (prev.activeGame === 'na-sua-faixa' && (prev.screen !== 'playing' ||
           prev.naSuaFaixa?.phase !== 'REVEAL' || prev.naSuaFaixa.usedCards.length !== prev.roundNumber)) return prev;
       // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts); no desempate so os empatados pontuam
@@ -102,10 +105,15 @@ export const buildNextRoundUpdater = ({
       const maxTeamScore = Math.max(...activeTeamIds.map((t) => teamScores[t]), 0);
 
       // Quem esta no topo: no desempate, so entre os empatados.
-      const leaders = findLeaders(mode, updatedPlayers, teamScores, activeTeamIds, prev.tiebreak?.contenders);
+      const leaders = desembola
+        ? Object.keys(desembola.totals).filter((id) => updatedPlayers.some((p) => p.id === id)).filter((id, _, ids) => !ids.some((other) => compareDesembolaPlayers(desembola, other, id) > 0))
+        : findLeaders(mode, updatedPlayers, teamScores, activeTeamIds, prev.tiebreak?.contenders);
 
       const isFaixa = prev.activeGame === 'na-sua-faixa';
-      const reachedEnd = prev.tiebreak
+      const desembolaRounds = (desembola?.nextConfig ?? desembola?.config)?.rounds ?? 0;
+      const reachedEnd = desembola
+        ? duvidoEndsEarly || (desembolaRounds !== 0 && desembola.round >= desembolaRounds)
+        : prev.tiebreak
         ? nextRoundNum > prev.maxRounds || duvidoEndsEarly
         : isFaixa
         ? topScore >= FAIXA_TARGET
@@ -159,7 +167,7 @@ export const buildNextRoundUpdater = ({
             : mode === 'team'
             ? (leaders[0] as TeamId)
             : updatedPlayers.find((p) => p.id === leaders[0])?.team || 'EMPATE';
-        const roundsPlayed = duvidoEndsEarly || isFaixa || prev.tiebreak ? prev.roundNumber : prev.maxRounds;
+        const roundsPlayed = duvidoEndsEarly || isFaixa || prev.tiebreak || desembola ? prev.roundNumber : prev.maxRounds;
 
         const historyItem: GameHistoryEntry = {
           id: 'match_' + Date.now(),
@@ -225,7 +233,7 @@ export const buildNextRoundUpdater = ({
         const updatedMatchRoom = {
           ...prev,
           screen: 'game-over' as const,
-          maxRounds: isFaixa ? roundsPlayed : prev.maxRounds,
+          maxRounds: isFaixa || desembola ? roundsPlayed : prev.maxRounds,
           tiebreak: null,
           players: updatedPlayers,
           roundLog: updatedRoundLog,

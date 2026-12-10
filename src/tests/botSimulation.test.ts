@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { simulateDesembola } from './desembolaSimulation';
 import { ALL_ADAPTERS, BOT_READY_GAMES } from '../ai/registry';
 import { FAIXA_CARDS } from '../data/naSuaFaixaBank';
 import { buildFaixaState, chooseFaixaSide, guessFaixa, requestFaixaReveal } from '../utils/naSuaFaixaEngine';
@@ -70,8 +71,13 @@ async function match(game: GameId, index: number, level: string, random: boolean
   const from = <T,>(bank: readonly T[]) => bank[index % bank.length];
 
   switch (game) {
-    case 'desembola':
-      throw new Error('Desembola ainda sem motor: a simulação entra junto com as IAs dele');
+    case 'desembola': {
+      const simulation = simulateDesembola('diario', 2, index + 1, [level], random);
+      actions = Object.values(simulation.delays).flat().length;
+      valid = Object.values(simulation.submissions).reduce((sum, value) => sum + value, 0);
+      delays.push(...Object.values(simulation.delays).flat());
+      return result(simulation.room.players.map((player) => player.score), simulation.room.screen === 'game-over');
+    }
     case 'na-sua-faixa': {
       room.roundNumber = 1;
       room.naSuaFaixa = buildFaixaState(from(FAIXA_CARDS), ids, 1);

@@ -1,5 +1,8 @@
 import { CloudFog, Droplets, RotateCw, Snowflake } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { desembolaDrain } from '../../types/desembola';
 import type { DesembolaConfig, DesembolaMode, DesembolaPlayerResult, DesembolaPrank, DesembolaReply, DesembolaState } from '../../types/desembola';
+import { useNow } from '../adedanha/useAdedanhaDriver';
 
 export const DES_MODES: Record<DesembolaMode, { label: string; notes: string[] }> = {
   festa: {
@@ -53,9 +56,14 @@ export const relogio = (ms: number) => {
 };
 export const plural = (n: number, um: string, muitos: string) => `${n} ${n === 1 ? um : muitos}`;
 
-export const isLastRound = (s: DesembolaState) => s.config.rounds !== 0 && s.round >= s.config.rounds;
+export const isLastRound = (s: DesembolaState) => {
+  const { rounds } = s.nextConfig ?? s.config;
+  return rounds !== 0 && s.round >= rounds;
+};
 export const roundLabel = (s: DesembolaState) =>
-  s.config.mode !== 'festa' ? DES_MODES[s.config.mode].label : s.config.rounds ? `Rodada ${s.round} de ${s.config.rounds}` : `Rodada ${s.round}`;
+  [s.config.mode === 'festa' ? '' : DES_MODES[s.config.mode].label,
+    s.config.rounds === 1 && s.config.mode !== 'festa' ? '' : s.config.rounds ? `Rodada ${s.round} de ${s.config.rounds}` : `Rodada ${s.round}`
+  ].filter(Boolean).join(' · ');
 export const minLabel = (c: DesembolaConfig) => `${c.minLength} letras ou mais`;
 
 /** Separa a palavra em peças: o "QU" ocupa uma casa só. */
@@ -80,10 +88,33 @@ export function contagem(results: readonly DesembolaPlayerResult[]): Contagem[] 
 /** Colocação da rodada, com empate dividindo o lugar (1º, 1º, 3º). */
 export function colocacao(results: readonly DesembolaPlayerResult[], mode: DesembolaMode) {
   const value = (r: DesembolaPlayerResult) => (mode === 'sobrevivencia' ? r.survivedMs ?? 0 : r.points);
+  // Na Sobrevivência, mesmo tempo em segundos desempata por palavras, como no motor.
+  const acima = (a: DesembolaPlayerResult, b: DesembolaPlayerResult) =>
+    b.points - a.points || (mode === 'sobrevivencia' ? b.words.length - a.words.length : 0);
   return [...results]
-    .sort((a, b) => value(b) - value(a))
-    .map((r) => ({ ...r, value: value(r), place: results.filter((o) => value(o) > value(r)).length + 1 }));
+    .sort((a, b) => acima(a, b))
+    .map((r) => ({ ...r, value: value(r), place: results.filter((o) => acima(o, r) < 0).length + 1 }));
 }
 
-/** Comprimento de um fio cheio na Sobrevivência; acima disso o desenho fica cheio e o número continua certo. */
-export const VIDA_CHEIA_MS = 60000;
+/** Na Sobrevivência o gasto acelera: o desenho mostra a parte do fio que resta, e não os segundos. */
+export const fioRestante = (now: number, expiresAt: number, startsAt: number) =>
+  Math.max(0, Math.min(1, desembolaDrain(Math.max(now, startsAt), Math.max(expiresAt, startsAt), startsAt) / 100));
+
+export const metaTexto = (g: DesembolaPlayerResult['goals'][number]) =>
+  g.kind === 'total' ? `${g.target} palavras` : g.kind === 'exact' ? `${g.target} palavras de ${g.length} letras` : `${g.target} palavras com ${g.length} letras ou mais`;
+
+/** A hora da TV. Os prazos da rodada vêm dela, e o relógio do celular pode estar adiantado ou atrasado. Atraso comum de rede não conta. */
+export function useHoraDaTv(state: DesembolaState | undefined, ms: number): number {
+  const now = useNow(true, ms);
+  const visto = useRef<{ revision: string; diff?: number }>(undefined);
+  const revision = `${state?.id}:${state?.revision}`;
+  useEffect(() => {
+    if (state?.sentAt === undefined || visto.current?.revision === revision) return;
+    const diff = Date.now() - state.sentAt;
+    // O primeiro estado pode ser antigo (celular recarregado): ele só prova atraso do relógio, nunca adianto.
+    const vale = visto.current !== undefined || diff < 0 || Date.now() < state.startsAt;
+    visto.current = { revision, diff: vale ? Math.min(visto.current?.diff ?? Infinity, diff) : undefined };
+  }, [revision, state]);
+  const diff = visto.current?.diff ?? 0;
+  return Math.abs(diff) > 1500 ? now - diff : now;
+}

@@ -1,4 +1,5 @@
 import type { GameId, GameRoom, Player, TeamId } from '../../types/game';
+import { compareDesembolaPlayers } from '../../types/desembola';
 import { GAME_NAMES } from '../gameNames';
 import { TEAM_META, getActiveTeamIds } from '../../utils/teamUtils';
 import { GAME_EXTRAS, teamOwner, type ExtraDef } from '../../utils/matchExtras';
@@ -115,6 +116,15 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
   // (inclusive 0 a 0) todos os empatados aparecem, e nao so o primeiro da lista.
   const lastMatch = room.sessionStats?.history?.at(-1);
   const recorded = lastMatch && lastMatch.gameId === gameId ? (individual ? lastMatch.winnerPlayerIds : lastMatch.winnerTeams) : undefined;
+  if (gameId === 'desembola' && room.desembola) {
+    const state = room.desembola;
+    ranking = ranking.filter((entry) => Object.hasOwn(state.totals, entry.id))
+      .sort((a, b) => compareDesembolaPlayers(state, b.id, a.id));
+    ranking = ranking.map((entry) => ({
+      ...entry,
+      rank: ranking.findIndex((other) => compareDesembolaPlayers(state, other.id, entry.id) === 0) + 1,
+    }));
+  }
   if (Array.isArray(recorded) && recorded.length > 0) {
     ranking = ranking.map((e) => ({ ...e, isWinner: recorded.includes(individual ? e.id : (e.teamId as string)) }));
   }

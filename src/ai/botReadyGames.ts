@@ -5,5 +5,5 @@
 export const BOT_READY_GAME_IDS: readonly string[] = [
   'limite', 'tem-ou-nao-tem', 'repetente', 'respostas-sem-perguntas', 'adedanha', 'nota', 'duvido', 'proibido',
   'estadios', 'pontinhos', 'mega-resenha', 'com-terra', 'perguntas-e-verdades', 'mimica', 'quem-sou-eu',
-  'onde-estou', 'como-eu-pinto', 'na-sua-faixa'
+  'onde-estou', 'como-eu-pinto', 'na-sua-faixa', 'desembola'
 ];

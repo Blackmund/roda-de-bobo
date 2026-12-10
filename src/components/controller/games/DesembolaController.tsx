@@ -1,29 +1,35 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Eraser, Flag, LogOut, Send, Star, X } from 'lucide-react';
+import { ArrowRight, Check, Eraser, Flag, Lightbulb, LogOut, Send, Star, X } from 'lucide-react';
 import type { GameRoom, Player } from '../../../types/game';
-import { desembolaBoardFor } from '../../../types/desembola';
-import type { DesembolaAction, DesembolaPrank, DesembolaReply, DesembolaState, SendDesembolaAction } from '../../../types/desembola';
+import { desembolaBoardFor, desembolaGoals } from '../../../types/desembola';
+import type { DesembolaAction, DesembolaPlayerResult, DesembolaPrank, DesembolaReply, DesembolaState, SendDesembolaAction } from '../../../types/desembola';
+import { isBotId } from '../../../ai/bots';
 import { safeVibrate } from '../../../utils/hapticFeedback';
 import { sounds } from '../../../utils/soundEffects';
-import { useNow } from '../../adedanha/useAdedanhaDriver';
 import { ConfirmDialog } from '../../rdb/ConfirmDialog';
 import { PlayerMark } from '../../rdb/PlayerMark';
 import { DesembolaBoard } from '../../desembola/DesembolaBoard';
 import type { FioTipo } from '../../desembola/DesembolaBoard';
 import { FioTempo, ListaPalavras, PalavraEsticada } from '../../desembola/FioPecas';
-import { colocacao, DES_PRANKS, isLastRound, pecas, plural, relogio, replyText, roundLabel, VIDA_CHEIA_MS } from '../../desembola/desembolaUi';
+import { colocacao, DES_PRANKS, fioRestante, isLastRound, metaTexto, pecas, plural, relogio, replyText, roundLabel, useHoraDaTv } from '../../desembola/desembolaUi';
 import '../../desembola/desembola.css';
 
 interface DesembolaControllerProps {
   room: GameRoom;
   player: Player;
   send: SendDesembolaAction;
+  /** Palavras que este celular já teve confirmadas, inclusive as que chegaram depois de uma recarga. */
+  ownWords?: readonly string[];
+  /** Este aparelho conduz a partida (modo só celulares: quem criou a sala). */
+  canDirect?: boolean;
   /** Sair da sala, no modo só celulares (nos outros a TV cuida disso). */
   onLeave?: () => void;
 }
 
 const FALHOU: DesembolaReply = { ok: false, reason: 'unavailable' };
-const PRANKS = Object.keys(DES_PRANKS) as DesembolaPrank[];
+const NENHUMA: readonly string[] = [];
+/** Tempo parado até a lâmpada da dica aparecer. */
+const PARADO_MS = 8000;
 
 /** As palavras que este celular acertou, guardadas por rodada para sobreviver a uma recarga. */
 function useMinhasPalavras(roundId: string, playerId: string) {
@@ -41,7 +47,7 @@ function useMinhasPalavras(roundId: string, playerId: string) {
   return [words, add] as const;
 }
 
-export const DesembolaController: React.FC<DesembolaControllerProps> = ({ room, player, send, onLeave }) => {
+export const DesembolaController: React.FC<DesembolaControllerProps> = ({ room, player, send, ownWords = NENHUMA, canDirect = false, onLeave }) => {
   const state = room.desembola;
   const [erro, setErro] = useState(false);
   const tela = useRef<HTMLElement>(null);
@@ -53,8 +59,6 @@ export const DesembolaController: React.FC<DesembolaControllerProps> = ({ room, 
     return () => window.removeEventListener('resize', medir);
   });
   if (!state) return null;
-  const isHost = room.connectionMode === 'multi' &&
-    (Boolean(player.isVip) || Boolean(player.isMasterControl) || room.players[0]?.id === player.id);
   const act = (action: DesembolaAction) => {
     setErro(false);
     return send(action).catch(() => FALHOU).then((r) => {
@@ -75,11 +79,11 @@ export const DesembolaController: React.FC<DesembolaControllerProps> = ({ room, 
           <h2>Você entra na próxima rodada</h2>
           <p>Esta já começou. {room.connectionMode === 'multi' ? 'Espere a rodada acabar.' : 'Acompanhe pela TV.'}</p>
         </section>
-      ) : state.phase === 'playing' ? <Puxar key={state.id} {...shared} send={send} />
+      ) : state.phase === 'playing' ? <Puxar key={state.id} {...shared} send={send} ownWords={ownWords} />
         : state.phase === 'judging' ? <Duvidar key={state.id} {...shared} />
         : <Resultado key={state.id} {...shared} />}
       {erro && <p role="alert" className="des-alerta">Não deu certo. Tente de novo.</p>}
-      {isHost && <Anfitriao state={state} act={act} />}
+      {canDirect && <Anfitriao state={state} act={act} />}
     </main>
   );
 };
@@ -128,20 +132,27 @@ const Anfitriao: React.FC<Pick<PhaseProps, 'state' | 'act'>> = ({ state, act }) 
 };
 
 // ---------------- Rodada: arrastar ou tocar ----------------
-const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, state, player, act, send }) => {
-  const now = useNow(true, 200);
-  const [words, addWord] = useMinhasPalavras(state.id, player.id);
+const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction; ownWords: readonly string[] }> = ({ room, state, player, act, send, ownWords }) => {
+  const now = useHoraDaTv(state, 200);
+  const [localWords, addWord] = useMinhasPalavras(state.id, player.id);
+  const words = [...localWords, ...ownWords.filter((w) => !localWords.includes(w))];
   const [path, setPath] = useState<number[]>([]);
   const [tapping, setTapping] = useState(false);
   const [clearKey, setClearKey] = useState(0);
   const [answer, setAnswer] = useState<{ path: number[]; letras: string[]; tipo: FioTipo; texto: string } | null>(null);
   const [showWords, setShowWords] = useState(false);
   const [prank, setPrank] = useState<DesembolaPrank | null>(null);
+  const [hint, setHint] = useState<{ path: number[] } | 'pedindo' | 'acabou' | null>(null);
+  const [slow, setSlow] = useState(false);
   const attempt = useRef(0);
+  const traceRevision = useRef<number | undefined>(undefined);
+  const lastMove = useRef(Date.now());
 
   const mine = state.participants[player.id];
   const survival = mine?.survival;
-  const board = desembolaBoardFor(state, player.id);
+  // A grade da Sobrevivência pode mudar no meio do traço: o dedo termina na grade em que começou, dentro da tolerância do motor.
+  const before = survival?.previous;
+  const board = path.length && before && before.revision === traceRevision.current && now <= before.until ? before.board : desembolaBoardFor(state, player.id);
   const size = Math.round(Math.sqrt(board.length));
   const waiting = now < state.startsAt;
   const ends = survival ? survival.expiresAt : state.endsAt;
@@ -161,6 +172,12 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fxKey]);
   useEffect(() => {
+    setSlow(false);
+    if (answer?.tipo !== 'puxando') return;
+    const t = window.setTimeout(() => setSlow(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [answer]);
+  useEffect(() => {
     if (!answer || answer.tipo === 'puxando') return;
     const t = window.setTimeout(() => setAnswer(null), 1500);
     return () => window.clearTimeout(t);
@@ -172,7 +189,7 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
     setPath([]);
     setTapping(false);
     setAnswer({ path: sent, letras, tipo: 'puxando', texto: 'Conferindo…' });
-    const reply = await send({ type: 'word', path: sent }).catch(() => FALHOU);
+    const reply = await send({ type: 'word', path: sent, boardRevision: traceRevision.current }).catch(() => FALHOU);
     if (reply.ok) addWord(reply.word ?? letras.join(''));
     // Outra palavra já está sendo puxada: esta entra na lista sem apagar o traço atual.
     if (n !== attempt.current) return;
@@ -188,14 +205,23 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
     }
   };
 
+  const askHint = async () => {
+    setHint('pedindo');
+    const reply = await send({ type: 'hint' }).catch(() => FALHOU);
+    lastMove.current = Date.now();
+    setHint(reply.ok ? (reply.path ? { path: reply.path } : 'acabou') : null);
+  };
+  const hintPath = hint && typeof hint === 'object' ? hint.path : undefined;
+  const canHint = !survival && !waiting && !over && !ice && !path.length && hint === null && Date.now() - lastMove.current > PARADO_MS;
+
   const strip = path.length
     ? { letras: path.map((i) => board[i] ?? ''), tipo: 'puxando' as const, texto: '' }
     : answer
-    ? { letras: answer.letras, tipo: answer.tipo, texto: answer.texto }
+    ? { letras: answer.letras, tipo: answer.tipo, texto: slow ? 'Sem resposta da TV. Sua palavra será reenviada' : answer.texto }
     : {
         letras: [],
         tipo: 'puxando' as const,
-        texto: waiting ? 'As letras estão emboladas' : over ? '' : words.length ? 'Puxe outra palavra' : 'Arraste ou toque nas vizinhas'
+        texto: waiting ? 'As letras estão emboladas' : over ? '' : hintPath ? 'Siga o fio da dica' : hint === 'acabou' ? 'Não há mais dicas aqui' : words.length ? 'Puxe outra palavra' : 'Arraste ou toque nas vizinhas'
       };
   const rivals = state.playerIds.filter((id) => id !== player.id);
   const count = Math.max(mine?.count ?? 0, words.length);
@@ -204,7 +230,7 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
   return (
     <>
       <div className="des-cel-info">
-        <FioTempo leftMs={waiting ? ends - state.startsAt : ends - now} totalMs={survival ? VIDA_CHEIA_MS : state.endsAt - state.startsAt} hot={!waiting && ends - now <= 10000} />
+        <FioTempo leftMs={waiting ? ends - state.startsAt : ends - now} totalMs={state.endsAt - state.startsAt} cheio={survival && fioRestante(now, ends, state.startsAt)} hot={!waiting && ends - now <= 10000} />
         <button type="button" className="des-cel-cont" aria-expanded={showWords} data-testid="des-minhas" onClick={() => setShowWords((s) => !s)}>
           <strong>{count}</strong> {count === 1 ? 'palavra' : 'palavras'}
         </button>
@@ -221,12 +247,15 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
           disabled={over || !!ice}
           flipped={has('giro')}
           clearKey={clearKey}
-          fio={answer ? { path: answer.path, tipo: answer.tipo } : undefined}
+          fio={answer ? { path: answer.path, tipo: answer.tipo } : hintPath && { path: hintPath, tipo: 'puxando', animado: true }}
           onTrace={(p, tap) => {
             setPath(p);
             setTapping(tap && p.length > 0);
             if (!p.length) return;
             attempt.current++;
+            if (p.length === 1 || traceRevision.current === undefined) traceRevision.current = survival?.revision;
+            lastMove.current = Date.now();
+            setHint(null);
             setAnswer(null);
           }}
           onWord={submit}
@@ -254,7 +283,9 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
       ) : null}
       {!ice && !over && (
         <div className="des-cel-acoes">
-          <button type="button" className="des-cel-btn" data-testid="des-limpar" disabled={!tapping} onClick={() => setClearKey((k) => k + 1)}><Eraser aria-hidden="true" /> Limpar</button>
+          {canHint || hint === 'pedindo' ? (
+            <button type="button" className="des-cel-btn is-dica" data-testid="des-dica" disabled={hint === 'pedindo'} onClick={askHint}><Lightbulb aria-hidden="true" /> Dica</button>
+          ) : <button type="button" className="des-cel-btn" data-testid="des-limpar" disabled={!tapping} onClick={() => setClearKey((k) => k + 1)}><Eraser aria-hidden="true" /> Limpar</button>}
           <button
             type="button"
             className="des-cel-btn is-forte"
@@ -294,10 +325,10 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
                 ))}
                 <button type="button" className="des-cel-btn" onClick={() => setPrank(null)}><X aria-hidden="true" /> Cancelar</button>
               </>
-            ) : PRANKS.map((kind) => {
+            ) : (mine?.prankKinds ?? []).map((kind) => {
               const { Icon, label } = DES_PRANKS[kind];
               return (
-                <button key={kind} type="button" className="des-cel-btn is-pega" data-testid={`des-prank-${kind}`} disabled={!mine?.pranksLeft} onClick={() => setPrank(kind)}>
+                <button key={kind} type="button" className="des-cel-btn is-pega" data-testid={`des-prank-${kind}`} onClick={() => setPrank(kind)}>
                   <Icon aria-hidden="true" /> {label}
                 </button>
               );
@@ -305,15 +336,38 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction }> = ({ room, sta
           </div>
         </section>
       )}
-      {showWords && <ListaPalavras palavras={words.map((word) => ({ word }))} />}
+      {showWords && (
+        <>
+          <ListaPalavras palavras={words.map((word) => ({ word }))} />
+          <Metas goals={desembolaGoals(words.map((w) => w.length), state.config.minLength)} />
+        </>
+      )}
     </>
   );
 };
+
+const Metas: React.FC<{ goals: DesembolaPlayerResult['goals'] }> = ({ goals }) => (
+  <>
+    <h3>Metas da rodada</h3>
+    <ul className="des-metas" data-testid="des-metas">
+      {goals.map((g) => {
+        const done = g.current >= g.target;
+        return (
+          <li key={g.kind} className={done ? 'is-feita' : ''}>
+            {metaTexto(g)}
+            <strong>{done && <Check aria-label="Cumprida" strokeWidth={4} />}{Math.min(g.current, g.target)}/{g.target}</strong>
+          </li>
+        );
+      })}
+    </ul>
+  </>
+);
 
 // ---------------- Desafio de palavras ----------------
 const Duvidar: React.FC<PhaseProps> = ({ room, state, player, act }) => {
   const [pick, setPick] = useState<{ targetId: string; word: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const now = useHoraDaTv(state, 500);
   const run = (a: DesembolaAction) => {
     setBusy(true);
     sounds.playPowerup();
@@ -329,7 +383,10 @@ const Duvidar: React.FC<PhaseProps> = ({ room, state, player, act }) => {
       <section className="des-cel-aviso" data-testid="des-juiz">
         <h2>A explicação convenceu?</h2>
         <PalavraEsticada letras={pecas(judge.word)} tipo="puxando" />
-        <p>Ouça {nome(room, judge.targetId)} e decida.</p>
+        {judge.definition && (
+          <p className="des-definicao" data-testid="des-definicao">{judge.definition.text} <a href={judge.definition.url} target="_blank" rel="noreferrer">Wikcionário, CC BY-SA</a></p>
+        )}
+        <p>{isBotId(judge.targetId) ? 'A IA não explica. Você decide se a palavra vale.' : `Ouça ${nome(room, judge.targetId)} e decida.`}</p>
         <div className="des-cel-acoes">
           <button type="button" className="des-cel-btn is-nao" disabled={busy} onClick={() => run({ type: 'verdict', challengeId: judge.id, verdict: 'rejeitada' })}><X aria-hidden="true" /> Rejeitar</button>
           <button type="button" className="des-cel-btn is-forte" disabled={busy} onClick={() => run({ type: 'verdict', challengeId: judge.id, verdict: 'aceita' })}><Check aria-hidden="true" /> Aceitar</button>
@@ -347,15 +404,15 @@ const Duvidar: React.FC<PhaseProps> = ({ room, state, player, act }) => {
     );
   }
   const taken = new Set(state.challenges.map((c) => c.word));
-  const options = (state.results ?? [])
-    .filter((r) => r.playerId !== player.id)
-    .map((r) => ({ id: r.playerId, words: r.words.filter((w) => w.unique && !taken.has(w.word)).sort((a, b) => b.word.length - a.word.length) }))
+  const options = state.playerIds
+    .filter((id) => id !== player.id)
+    .map((id) => ({ id, words: (state.challengeCandidates ?? []).filter((c) => c.playerId === id && !taken.has(c.word)).sort((a, b) => b.word.length - a.word.length) }))
     .filter((o) => o.words.length);
   const left = state.participants[player.id]?.challengesLeft ?? 0;
   if (!left || !options.length) {
     return (
       <section className="des-cel-aviso">
-        <h2>{left ? 'Nenhuma palavra para duvidar' : 'Você já usou sua dúvida'}</h2>
+        <h2>{left ? 'Nenhuma palavra para duvidar' : 'Suas dúvidas acabaram'}</h2>
         <p>Espere a contagem dos pontos.</p>
       </section>
     );
@@ -363,7 +420,7 @@ const Duvidar: React.FC<PhaseProps> = ({ room, state, player, act }) => {
   return (
     <section className="des-cel-duvida" data-testid="des-duvidar">
       <h2>Duvida de alguma palavra?</h2>
-      <p>Só uma pessoa achou cada uma delas. Toque na que você quer ouvir explicada.</p>
+      <p>São palavras raras que só uma pessoa achou. {left === 1 ? 'Resta 1 dúvida' : `Restam ${left} dúvidas`} e {relogio(state.endsAt - now)}.</p>
       {options.map((o) => (
         <div key={o.id} role="group" aria-label={`Palavras de ${nome(room, o.id)}`}>
           <h3><PlayerMark p={room.players.find((p) => p.id === o.id)} /> {nome(room, o.id)}</h3>
@@ -396,11 +453,15 @@ const Duvidar: React.FC<PhaseProps> = ({ room, state, player, act }) => {
 };
 
 // ---------------- Resultado ----------------
+const Estrelas: React.FC<{ n: number }> = ({ n }) => (
+  <span className="des-estrelas" role="img" aria-label={plural(n, 'estrela', 'estrelas')}><Star aria-hidden="true" /> {n}</span>
+);
+
 const Resultado: React.FC<PhaseProps> = ({ room, state, player }) => {
   const survival = state.config.mode === 'sobrevivencia';
+  const single = state.config.rounds === 1;
   const ranking = colocacao(state.results ?? [], state.config.mode);
   const mine = ranking.find((r) => r.playerId === player.id);
-  const refused = new Set(state.challenges.filter((c) => c.verdict === 'rejeitada' && c.targetId === player.id).map((c) => c.word));
   return (
     <section className="des-cel-resultado" data-testid="des-resultado">
       <h2>{!mine ? 'Rodada encerrada' : survival ? `Você aguentou ${relogio(mine.value)}` : `Você fez ${plural(mine.value, 'ponto', 'pontos')}`}</h2>
@@ -411,7 +472,7 @@ const Resultado: React.FC<PhaseProps> = ({ room, state, player }) => {
               <span>{r.place}º</span>
               <PlayerMark p={room.players.find((p) => p.id === r.playerId)} />
               <span className="des-nome">{nome(room, r.playerId)}</span>
-              {state.config.mode === 'festa' && <span className="des-estrelas" aria-label={plural(r.stars, 'estrela', 'estrelas')}><Star aria-hidden="true" /> {r.stars}</span>}
+              {!single && <Estrelas n={state.totals[r.playerId]?.stars ?? 0} />}
               <strong>{survival ? relogio(r.value) : r.value}</strong>
             </li>
           ))}
@@ -425,10 +486,11 @@ const Resultado: React.FC<PhaseProps> = ({ room, state, player }) => {
             word: w.word,
             points: survival ? undefined : w.points,
             unique: !survival && w.unique && state.playerIds.length > 1,
-            rejeitada: refused.has(w.word)
+            rejeitada: w.rejected
           }))}
         vazio="Você não achou palavras nesta rodada"
       />
+      {mine && <Metas goals={mine.goals} />}
     </section>
   );
 };

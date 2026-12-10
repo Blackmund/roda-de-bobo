@@ -53,6 +53,8 @@ import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { timerOnlyPatch, sameRoomContent } from './timerTick';
 import { limitRoomGrowth } from './limitRoomGrowth';
 import { roomWriteKey } from './roomWriteKey';
+import type { SendDesembolaAction } from '../types/desembola';
+import type { createDesembolaEndpoint } from './desembolaTransport';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -197,20 +199,26 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
   const lastTickStoreRef = useRef(0);
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
+  const desembolaEndpoint = useRef<ReturnType<typeof createDesembolaEndpoint> | null>(null);
+  const [desembolaOwnWords, setDesembolaOwnWords] = useState<string[]>([]);
 
   const applyRemoteState = useCallback((raw: GameRoom) => {
     // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
     const incoming = normalizeRoomState(raw);
     if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
         incoming.naSuaFaixa?.rulesVersion !== 2)) return;
-    const newState = incoming;
     setRoom((prev) => {
+      const newState = incoming.desembola && prev.desembola?.id === incoming.desembola.id &&
+        prev.desembola.revision > incoming.desembola.revision
+        ? { ...incoming, desembola: prev.desembola } : incoming;
       // Prevent an uninitialized remote client with 0 players from wiping out the Host's existing players
       if (isHost && (prev?.players?.length || 0) > 0 && (newState.players?.length || 0) === 0) {
         return prev;
       }
 
       const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
+      if (!isHost && prev.activeGame === 'desembola' && newState.activeGame === 'desembola' &&
+        (newState.lastUpdated || 0) < currentTs) return prev;
       const remoteFaixa = newState.activeGame === 'na-sua-faixa' && newState.screen === 'playing'
         ? newState.naSuaFaixa : undefined;
       if (isHost && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
@@ -516,6 +524,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         if (action.actionType === 'BUZZ_READY') {
           sounds.playSuccess();
           broadcastState((prev) => triggerBuzzReadyInRoom(prev, action.playerId));
+        }
+        if (action.actionType === 'DESEMBOLA_ACTION') {
+          desembolaEndpoint.current?.receive(action.payload);
         }
       },
       onClientPing: (ping) => {
@@ -1258,6 +1269,33 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     return newCode;
   };
 
+  const sendDesembolaAction: SendDesembolaAction = useCallback(async (action) =>
+    desembolaEndpoint.current?.send(action) ?? { ok: false, reason: 'unavailable' }, []);
+
+  const desembolaActive = room.activeGame === 'desembola' && room.screen === 'playing';
+  useEffect(() => {
+    if (!desembolaActive) return;
+    let cancelled = false;
+    void import('./desembolaTransport').then(({ createDesembolaEndpoint, DESEMBOLA_ACTION }) => {
+      if (cancelled) return;
+      desembolaEndpoint.current = createDesembolaEndpoint({
+        roomCode: activeRoomCode, clientId: currentUserId, host: isHost,
+        getRoom: () => roomRef.current,
+        update: broadcastState,
+        publish: (playerId, envelope) => cloudTransportRef.current?.sendPlayerAction(playerId, DESEMBOLA_ACTION, { ...envelope }),
+        onOwnWords: (words) => {
+          setDesembolaOwnWords((previous) => previous.join('|') === words.join('|') ? previous : words);
+        },
+      });
+    }).catch(console.error);
+    return () => {
+      cancelled = true;
+      desembolaEndpoint.current?.stop();
+      desembolaEndpoint.current = null;
+    };
+  }, [activeRoomCode, broadcastState, currentUserId, desembolaActive, isHost]);
+  useEffect(() => { desembolaEndpoint.current?.sync(); }, [room.desembola?.id, room.desembola?.revision]);
+
   return {
     room,
     resumableRoom,
@@ -1268,6 +1306,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     presencePeers,
     reconnectRoom,
     broadcastState,
+    sendDesembolaAction,
+    desembolaOwnWords,
     updateScreen,
     selectGame,
     registerPlayer,

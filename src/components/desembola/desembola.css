@@ -207,6 +207,12 @@
 .des-contagem span { padding: 0.25em 0.7em; background: var(--rdb-navy); font-family: var(--rdb-heavy); font-weight: 800; }
 .des-contagem strong:has(+ span) { white-space: nowrap; max-width: 100%; }
 .des-pe { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.des-pe-lado { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.des-ajuste { position: absolute; inset: 0; z-index: 20; display: grid; background: var(--rdb-navy); }
+.des-ajuste > .rdb-setup { min-height: 0; }
+.des-ajuste h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(28px, 5vh, 64px); text-transform: uppercase; }
+.des-ajuste .rdb-setup-start { align-self: flex-end; }
+.des-julga-caso .des-definicao { color: var(--rdb-cream); }
 .des-alerta { margin: 0; padding: 0.5em 0.8em; border-left: 6px solid var(--rdb-crimson); background: var(--rdb-navy-2); color: var(--rdb-cream); font-weight: 800; }
 
 /* Revelação e placar */
@@ -372,6 +378,13 @@
 .des-lista .is-unica { border-color: var(--rdb-teal); }
 .des-lista .is-unica em, .des-lista span { color: var(--rdb-teal); }
 .des-lista .is-rejeitada b { text-decoration: line-through; }
+.des-metas { margin: 0; padding: 0; list-style: none; }
+.des-metas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; border-bottom: 1px solid rgba(245, 242, 235, 0.16); font-weight: 700; }
+.des-metas strong { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.des-metas .is-feita strong { color: var(--rdb-teal); }
+.des-metas svg { width: 18px; height: 18px; }
+.des-definicao a { color: var(--rdb-teal); text-decoration: underline; white-space: nowrap; }
+.des-cel-btn.is-dica { border-color: var(--rdb-amber); color: var(--rdb-amber); }
 .des-nota { margin: 0; color: var(--rdb-ink-2); font-weight: 700; }
 .des-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -406,3 +419,10 @@
   .des-tv *, .des-cel *, .des-tv *::before, .des-cel *::before { animation: none !important; transition: none !important; }
   .des-tempo-linha svg { rotate: none; }
 }
+
+/* Espera do dicionário */
+.des-carga { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; }
+.des-carga > div { width: min(34vh, 60vw); margin-bottom: 4vh; }
+.des-carga h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(30px, 6vh, 80px); text-transform: uppercase; }
+.des-carga p { margin: 0; display: flex; gap: 0.8rem; font-weight: 700; font-size: clamp(16px, 2.6vh, 36px); }
+.des-carga .rdb-btn { min-height: 48px; }

@@ -129,6 +129,9 @@ interface ControllerViewProps {
   onNextRound?: () => void;
   onForceSync?: () => void;
   sendDesembolaAction?: import('../../types/desembola').SendDesembolaAction;
+  desembolaOwnWords?: readonly string[];
+  /** Este aparelho roda o motor do Desembola (criou a sala e virou controle). */
+  desembolaHost?: boolean;
 }
 
 const COLORS = ['#FF1E56', '#17B8B8', '#FF6B00', '#9D00FF', '#00FF66', '#FFD600'];
@@ -145,7 +148,9 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   onStartMatchFromController,
   onNextRound,
   onForceSync,
-  sendDesembolaAction
+  sendDesembolaAction,
+  desembolaOwnWords,
+  desembolaHost
 }) => {
   const savedPartySession = loadLastPartySession();
   const player = findBoundPlayerForDevice(room, currentPlayerId, savedPartySession);
@@ -731,6 +736,8 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         room={room}
         player={player}
         send={sendDesembolaAction}
+        ownWords={desembolaOwnWords}
+        canDirect={desembolaHost}
         onLeave={room.connectionMode === 'multi' ? () => {
           clearLastPartySession();
           setForceJoinScreen(true);
