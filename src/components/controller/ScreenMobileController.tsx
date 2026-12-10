@@ -25,6 +25,8 @@ import {
 export interface ScreenMobileControllerProps {
   room: GameRoom;
   player: Player;
+  /** Entrada ainda não confirmada por quem conduz a sala. */
+  seat?: { late: boolean } | null;
   role: PartyRole;
   onChangeRole: (nextRole: PartyRole) => void;
   onSyncState: () => void;
@@ -62,6 +64,7 @@ const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [
 export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
   room,
   player,
+  seat,
   role,
   onChangeRole,
   onSyncState,
@@ -294,10 +297,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono-code font-bold uppercase">
                   <Tv size={12} />
-                  <span>Assento Confirmado na Sala #{room.roomId}</span>
+                  <span>{seat ? `Entrando na Sala #${room.roomId}` : `Assento Confirmado na Sala #${room.roomId}`}</span>
                 </div>
                 <h2 className="font-anton text-2xl sm:text-3xl text-white uppercase tracking-wider">
-                  Você está dentro da sala! Olhe para a TV
+                  {!seat ? 'Você está dentro da sala! Olhe para a TV' : seat.late ? 'A sala ainda não respondeu' : 'Esperando a sala responder'}
                 </h2>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Quando a partida começar na TV, os botões e cartas secretas do seu turno aparecerão automaticamente aqui.

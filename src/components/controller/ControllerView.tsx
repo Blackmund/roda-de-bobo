@@ -67,6 +67,8 @@ import {
   triggerBuzzReadyInRoom
 } from '../../utils/partyNetworkEngine';
 import { ScreenMobileJoin } from './ScreenMobileJoin';
+import { JoinWaiting } from './JoinWaiting';
+import type { PendingSeat } from '../../utils/roomManager';
 import { ScreenMobileController } from './ScreenMobileController';
 import { resolveSwapPair } from '../../utils/limiteSwap';
 import { MobileStandaloneGameView } from './MobileStandaloneGameView';
@@ -122,6 +124,10 @@ interface ControllerViewProps {
     role?: PartyRole,
     targetRoomCodeOverride?: string
   ) => void;
+  /** Entrada ainda não confirmada por quem conduz a sala. */
+  seat?: PendingSeat | null;
+  onRetrySeat?: () => void;
+  onCancelSeat?: () => void;
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
   onSwitchToHostMode?: () => void;
   onBuzzReady?: (playerId: string) => void;
@@ -142,6 +148,9 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   connectionStatus = 'Connected',
   isPadMode = false,
   onRegisterPlayer,
+  seat,
+  onRetrySeat,
+  onCancelSeat,
   onUpdateRoom,
   onSwitchToHostMode,
   onBuzzReady,
@@ -513,6 +522,10 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
     );
   }
 
+  if (!player && seat) {
+    return <JoinWaiting roomCode={seat.roomCode} late={seat.late} onRetry={onRetrySeat} onCancel={onCancelSeat} />;
+  }
+
   // If player not registered yet or chose to switch player/leave
   if (viewTarget === 'join' || !player) {
     const searchParams =
@@ -557,6 +570,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
       <ScreenMobileController
         room={room}
         player={player}
+        seat={seat}
         role={currentRole}
         onChangeRole={(nextRole) => {
           setIsMasterRemoteMode(nextRole === 'master');

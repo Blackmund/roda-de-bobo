@@ -1,5 +1,3 @@
-import type { GameRoom } from '../types/game';
-
 /**
  * Armazenamento do Desembola. Se o navegador recusar a gravação (cheio ou bloqueado), o valor fica na memória desta
  * aba: a partida continua, só não sobrevive a uma recarga.
@@ -85,12 +83,3 @@ export function forgetDesembolaDevice(roomId: string, clientId: string): void {
   if (known) writeStored('localStorage', DEVICES + roomId.toUpperCase(), { at: Date.now(), keys });
 }
 
-/** Este aparelho abriu a sala. É ele que roda o Desembola, na tela da TV ou como celular. */
-export function ownsDesembolaRoom(room: Pick<GameRoom, 'roomId' | 'hostId'>, clientId: string): boolean {
-  if (room.hostId === clientId) return true;
-  try {
-    return localStorage.getItem('rb_active_host_room_code')?.toUpperCase() === room.roomId.toUpperCase();
-  } catch {
-    return false;
-  }
-}

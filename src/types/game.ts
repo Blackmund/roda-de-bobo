@@ -956,6 +956,8 @@ export interface GameRoom {
   roomId: string;
   sessionKey?: string;
   hostId: string;
+  /** Rodada de Desembola que um celular estava vendo quando mandou sair do jogo. */
+  leftDesembola?: string;
   connectionMode?: ConnectionMode;
   /** Ultima fala de um jogador IA (balao na TV): o que ele "disse" na jogada. */
   botSay?: { playerId: string; text: string; at: number };

@@ -5,14 +5,15 @@ export const inDesembolaMatch = (room: GameRoom) =>
 
 /**
  * O que o aparelho que conduz aceita de uma sala que veio de fora. Rodada, placar, chave e fim de partida só nascem
- * nele; de fora vem apenas a escolha de sair do jogo ou de trocar de jogo. Devolve undefined quando nada é aceito.
+ * nele; de fora vem apenas a escolha de sair do jogo ou de trocar de jogo, feita por quem estava vendo esta rodada (um
+ * estado velho da configuração ou do lobby não derruba a partida). Devolve undefined quando nada é aceito.
  */
 export function acceptFromOutside(own: GameRoom, incoming: GameRoom): GameRoom | undefined {
   if (inDesembolaMatch(incoming)) return undefined;
   if (!inDesembolaMatch(own)) {
     return incoming.activeGame === 'desembola' ? { ...incoming, hostId: own.hostId, desembola: undefined } : incoming;
   }
-  if (incoming.screen === 'game-over' || incoming.screen === 'round-summary') return undefined;
+  if (incoming.leftDesembola !== own.desembola?.id) return undefined;
   return { ...incoming, hostId: own.hostId, sessionStats: own.sessionStats, desembola: undefined };
 }
 

@@ -10,6 +10,7 @@ import {
   acceptsDesembolaStart, actsAsRoomHost, desembolaStartRoute, needsPhones, returnsToOwnBoard, surpriseGames, type DesembolaDevice,
 } from '../app/desembolaRole';
 import { newDeviceKeys } from '../utils/desembolaDevice';
+import { rememberOwnRoom } from '../utils/ownRooms';
 import { resumeOwnMatch } from '../utils/desembolaGuard';
 import { dispatchDesembolaHost, startDesembolaMatch, updateDesembolaHost } from '../utils/desembolaRoom';
 import { desembolaRoundPlayers, openDesembolaReceipt, readDesembolaPrivate, saveDesembolaPrivate, wrapDesembolaAction } from '../utils/desembolaSession';
@@ -90,7 +91,8 @@ test('item 3: ao retomar, o servidor só acrescenta quem chegou ou a saída do j
   const resumed = resumeOwnMatch(own, server);
   assert.equal(resumed.desembola, own.desembola);
   assert.deepEqual(resumed.players.map((p) => [p.id, p.score]), [['ana', 0], ['beto', 0], ['caio', 0]]);
-  assert.equal(resumeOwnMatch(own, { ...server, screen: 'lobby', activeGame: null }).screen, 'lobby');
+  assert.equal(resumeOwnMatch(own, { ...server, screen: 'lobby', activeGame: null }).screen, 'playing', 'um lobby velho não tira da partida');
+  assert.equal(resumeOwnMatch(own, { ...server, screen: 'lobby', activeGame: null, leftDesembola: own.desembola!.id }).screen, 'lobby');
   assert.equal(resumeOwnMatch(roomWith(), server).screen, 'lobby', 'uma partida que não é desta TV não aparece do nada');
 });
 
@@ -194,7 +196,11 @@ test('item 8: em "Uma tela só" o sorteio pula o Desembola, a configuração nã
 });
 
 test('itens 1 e 2: quem conduz, quem pede e quem só abre a configuração', () => {
-  const at = (clientId: string, hostView: boolean, phoneRoute = !hostView): DesembolaDevice => ({ clientId, hostView, phoneRoute });
+  const at = (clientId: string, hostView: boolean, phoneRoute = !hostView): DesembolaDevice => {
+    resetDevice();
+    if (clientId === 'dono') rememberOwnRoom(CODE);
+    return { clientId, hostView, phoneRoute };
+  };
   const multi = roomWith({ connectionMode: 'multi', activeGame: 'desembola', screen: 'game-over' });
   const tv = roomWith({ activeGame: 'desembola', screen: 'game-over' });
   assert.equal(desembolaStartRoute(multi, at('dono', false, false)), 'here');

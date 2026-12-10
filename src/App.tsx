@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGameRoom, type DesembolaStartRequest } from './utils/roomManager';
+import { isOwnRoom, rememberOwnRoom } from './utils/ownRooms';
 import {
   GameId,
   GameRoom,
@@ -71,7 +72,7 @@ export default function App() {
         return savedHostCode.trim().toUpperCase();
       }
       const generated = generateUnique6CharRoomCode();
-      localStorage.setItem('rb_active_host_room_code', generated);
+      rememberOwnRoom(generated);
       return generated;
     } catch {
       return 'RODA';
@@ -241,7 +242,10 @@ export default function App() {
     sendDesembolaAction,
     desembolaOwnWords,
     desembolaHost,
-    requestDesembolaStart
+    requestDesembolaStart,
+    seat,
+    retrySeat,
+    cancelSeat
   } = useGameRoom(roomIdParam, currentUserId, viewMode === 'host', isPadRoute, {
     phoneRoute: isPlayRoute,
     onStart: (request) => {
@@ -272,6 +276,16 @@ export default function App() {
       setViewMode('controller');
     }
   }, [viewMode, room]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quem entrou digitando o código passa a ter a sala no endereço, como quem veio pelo QR Code: recarregar volta para ela.
+  useEffect(() => {
+    if (viewMode !== 'controller' || seat || isPadRoute) return;
+    const inUrl = parseRoomQueryParams(window.location.search).roomCode;
+    const here = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
+    const own = isOwnRoom(room.roomId);
+    if (!here || inUrl === room.roomId || (own && !inUrl)) return;
+    window.history.replaceState(null, '', own ? '/' : `/?join=${room.roomId}&role=client`);
+  }, [viewMode, seat, room.roomId, room.players, currentUserId, isPadRoute]);
 
   // UX-02: rede de segurança. Uma tela de jogo sem jogo ativo (estado salvo/sincronizado incompleto)
   // renderizaria em branco; nesse caso volta ao lobby, onde "Retomar partida" fica disponível.
@@ -728,6 +742,15 @@ export default function App() {
     )
     : null;
 
+  // Digitou um código que ninguém respondeu: não há TV para ver, então volta para a própria sala.
+  const showTvScreen = () => {
+    if (!room.lastUpdated && !isOwnRoom(room.roomId) && parseRoomQueryParams(window.location.search).roomCode !== room.roomId) {
+      window.location.assign('/');
+      return;
+    }
+    setViewMode('host');
+  };
+
   // If in pure mobile controller mode
   if (viewMode === 'controller') {
     return (
@@ -744,7 +767,7 @@ export default function App() {
           {!isPadRoute && (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
-                onClick={() => setViewMode('host')}
+                onClick={showTvScreen}
                 className="min-h-[44px] px-3 py-2 border border-cyan-400 bg-cyan-950 text-cyan-200 font-mono-code flex items-center gap-1.5 cursor-pointer"
               >
                 <Tv size={14} />
@@ -777,8 +800,11 @@ export default function App() {
             connectionStatus={connectionStatus}
             isPadMode={isPadRoute}
             onRegisterPlayer={registerPlayer}
+            seat={seat}
+            onRetrySeat={retrySeat}
+            onCancelSeat={cancelSeat}
             onUpdateRoom={broadcastState}
-            onSwitchToHostMode={() => setViewMode('host')}
+            onSwitchToHostMode={showTvScreen}
             onBuzzReady={buzzReadyOnTv}
             sendDesembolaAction={sendDesembolaAction}
             desembolaOwnWords={desembolaOwnWords}

@@ -101,8 +101,11 @@ export interface CloudPartyTransportOptions {
   acceptsState?: (state: GameRoom) => boolean;
 }
 
-/** Ações do Desembola que o aparelho que abriu a sala recebe mesmo quando outro celular conduz o lobby. */
-const DESEMBOLA_OWNER_ACTIONS: ReadonlySet<string> = new Set(['DESEMBOLA_HELLO', 'DESEMBOLA_START']);
+/**
+ * Ações entregues mesmo a quem não conduz: as do Desembola, que são para o aparelho que abriu a sala, e a confirmação
+ * do lugar, que é para o celular que pediu para entrar.
+ */
+const ACTIONS_FOR_ANYONE: ReadonlySet<string> = new Set(['DESEMBOLA_HELLO', 'DESEMBOLA_START', 'SEAT_OK']);
 
 export class CloudPartyTransport {
   private client: MqttClient | null = null;
@@ -521,7 +524,7 @@ export class CloudPartyTransport {
       }
 
       case 'PLAYER_ACTION': {
-        if ((this.isHost || DESEMBOLA_OWNER_ACTIONS.has(msg.actionType)) && this.onPlayerAction) {
+        if ((this.isHost || ACTIONS_FOR_ANYONE.has(msg.actionType)) && this.onPlayerAction) {
           this.onPlayerAction({
             clientId: msg.clientId,
             playerId: msg.playerId,

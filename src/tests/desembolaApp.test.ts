@@ -54,7 +54,7 @@ test('só celulares: o pedido de quem lidera começa uma partida só, mesmo repe
   await pause(500);
   assert.equal(owner.last()!.desembola!.id, id);
   // Quem lidera já saiu do jogo: um pedido antigo que chega atrasado não abre outra partida.
-  owner.wire.sendState({ ...owner.last()!, screen: 'lobby', activeGame: null, lastUpdated: Date.now() + 5 });
+  owner.wire.sendState({ ...owner.last()!, screen: 'lobby', activeGame: null, leftDesembola: id, lastUpdated: Date.now() + 5 });
   await until(() => owner.last()?.screen === 'lobby', 'voltar ao lobby');
   owner.wire.send(ask('p2'));
   await pause(600);

@@ -4,6 +4,7 @@ import { Window } from 'happy-dom';
 import { createElement, type ReactElement } from 'react';
 import type { GameRoom, Player } from '../types/game';
 import { createDefaultRoom } from '../utils/roomManager';
+import { forgetOwnRoomsInMemory } from '../utils/ownRooms';
 import { CloudPartyTransport } from '../utils/cloudPartyTransport';
 
 /** Um navegador de mentira para testar o aparelho inteiro: DOM, armazenamento e o canal por onde a sala circula. */
@@ -81,6 +82,7 @@ export const run = async (action: () => unknown) => {
 
 export function resetDevice(path = '/') {
   localStorage.clear();
+  forgetOwnRoomsInMemory();
   sessionStorage.clear();
   dom.happyDOM.setURL(`http://localhost${path}`);
   network.dictionary = true;

@@ -5,6 +5,7 @@ import type { GameRoom } from '../types/game';
 import { useGameRoom } from '../utils/roomManager';
 import { startDesembolaMatch } from '../utils/desembolaRoom';
 import { readDesembolaPrivate } from '../utils/desembolaSession';
+import { acceptFromOutside } from '../utils/desembolaGuard';
 import { bindDesembolaDevice, desembolaHostKey } from '../utils/desembolaStore';
 
 const cleanup: (() => unknown)[] = [];
@@ -84,7 +85,7 @@ test('quem lidera pelo celular ainda sai do jogo ou troca de jogo, sem levar a r
   const tv = await device({ match: true });
   await until(() => tv.room().screen === 'playing', 'retomar a partida');
   assert.ok(localStorage.getItem(desembolaHostKey(CODE)));
-  tv.wire.sendState(later(tv.room(), { screen: 'lobby', activeGame: null, sessionStats: { ...tv.room().sessionStats, totalMatches: 50 } }));
+  tv.wire.sendState(later(tv.room(), { screen: 'lobby', activeGame: null, leftDesembola: tv.room().desembola!.id, sessionStats: { ...tv.room().sessionStats, totalMatches: 50 } }));
   await until(() => tv.room().screen === 'lobby', 'voltar ao lobby');
   assert.equal(tv.room().desembola, undefined);
   assert.equal(tv.room().sessionStats.totalMatches, 0);
@@ -107,7 +108,7 @@ test('só celulares: quem abriu a sala assume e larga o papel de anfitrião sem 
   await until(() => owner.room().screen === 'playing', 'começar');
   // Fim de partida e saída pedida por um líder que não conduz.
   await run(() => owner.get().broadcastState((room) => ({ ...room, screen: 'game-over' })));
-  owner.wire.sendState(later(owner.room(), { activeGame: null, screen: 'lobby' }));
+  owner.wire.sendState(later(owner.room(), { activeGame: null, screen: 'lobby', leftDesembola: owner.room().desembola?.id }));
   await until(() => owner.room().screen === 'lobby' && !owner.get().desembolaHost, 'largar o papel');
   assert.equal(owner.wire.states().at(-1)!.screen, 'lobby', 'a última sala publicada por quem conduzia é o lobby');
   await pause(50);
@@ -115,6 +116,16 @@ test('só celulares: quem abriu a sala assume e larga o papel de anfitrião sem 
   owner.wire.send({ type: 'REQUEST_SYNC', clientId: 'ana' });
   await pause(100);
   assert.equal(owner.wire.states().length, quiet, 'no lobby só com celulares ele não responde mais pela sala');
+});
+
+test('celular que manda sair do jogo diz de qual rodada saiu, que é o que a TV exige', async () => {
+  const phone = await device({ clientId: 'ana', hostView: false, keepOwn: false, match: true });
+  const match = later(phone.saved, {});
+  phone.wire.sendState(match);
+  await until(() => phone.room().lastUpdated === match.lastUpdated, 'acompanhar');
+  await run(() => phone.get().broadcastState((room) => ({ ...room, screen: 'lobby', activeGame: null, desembola: undefined })));
+  await until(() => phone.wire.states().length, 'publicar a saída');
+  assert.equal(acceptFromOutside(match, phone.wire.states().at(-1)!)?.screen, 'lobby');
 });
 
 test('celular ignora o fim de partida antigo que chega depois de voltar ao lobby, e a troca de chave na mesma rodada', async () => {

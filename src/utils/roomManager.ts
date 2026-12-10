@@ -60,7 +60,8 @@ import { actsAsRoomHost, ownsDesembola, type DesembolaDevice } from '../app/dese
 import {
   acceptFromOutside, inDesembolaMatch, isFarFuture, isImpossibleForPhone, resumeOwnMatch, revisionToBeat, takesOccupiedSeat
 } from './desembolaGuard';
-import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, ownsDesembolaRoom, removeStored } from './desembolaStore';
+import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, removeStored } from './desembolaStore';
+import { isOwnRoom, rememberOwnRoom } from './ownRooms';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -142,6 +143,15 @@ export interface DesembolaStartRequest {
   id: string;
   config?: Partial<DesembolaConfig>;
 }
+
+/** Entrada pedida por este celular que quem conduz ainda não confirmou. `late`: já passou do tempo normal de resposta. */
+export interface PendingSeat {
+  roomCode: string;
+  late: boolean;
+  at: number;
+}
+const SEAT_RETRY_MS = 1500;
+const SEAT_LATE_MS = 10000;
 
 export function useGameRoom(
   roomId: string,
@@ -227,6 +237,10 @@ export function useGameRoom(
     role: PartyRole;
     fixedPlayerId?: string;
   } | null>(null);
+  const [seat, setSeat] = useState<(PendingSeat & { accepted?: boolean }) | null>(null);
+  const seatRef = useRef(seat);
+  seatRef.current = seat;
+  const pendingSeatRef = useRef<typeof pendingJoinRequestRef.current>(null);
 
   const lastTickStoreRef = useRef(0);
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
@@ -235,9 +249,9 @@ export function useGameRoom(
 
   /** Esta aba só acompanha a partida que outra aba do mesmo navegador conduz: a sala salva é a da outra. */
   const saveRoom = useCallback((state: GameRoom) => {
-    if (state.activeGame === 'desembola' && ownsDesembolaRoom(state, currentUserId) && !ownsDesembola(state, deviceRef.current)) return;
+    if (state.activeGame === 'desembola' && isOwnRoom(state.roomId) && !ownsDesembola(state, deviceRef.current)) return;
     saveRoomStateToStorage(state);
-  }, [currentUserId]);
+  }, []);
 
   /** Um estado recusado também chegou aos celulares: a sala verdadeira é publicada por cima dele. */
   const healDesembola = useCallback((own: GameRoom, refused: GameRoom) => {
@@ -264,6 +278,9 @@ export function useGameRoom(
     if (!received || (received.activeGame === 'na-sua-faixa' && received.screen === 'playing' &&
         received.naSuaFaixa?.rulesVersion !== 2)) return;
     setRoom((prev) => {
+      // Código digitado: até ouvir a sala verdadeira, não vale a de outro código nem a vazia que o servidor inventa.
+      if (seatRef.current && !prev.lastUpdated && !prev.players.length &&
+        (received.hostId === 'host_server' || received.roomId.toUpperCase() !== prev.roomId)) return prev;
       const isHost = actsAsRoomHost(prev, deviceRef.current);
       const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
       const older = (received.lastUpdated || 0) < currentTs;
@@ -365,6 +382,7 @@ export function useGameRoom(
       // So um cronometro andou: patch pequeno para os celulares, sem republicar a sala inteira
       // (antes eram ~50 KB por segundo em MQTT, WS, POST e localStorage durante cada timer).
       const isHost = actsAsRoomHost(updated, deviceRef.current);
+      if (!isHost && inDesembolaMatch(prev) && !inDesembolaMatch(updated)) updated.leftDesembola = prev.desembola?.id;
       const tick = isHost ? timerOnlyPatch(prev, updated) : null;
       if (tick && cloudTransportRef.current) {
         cloudTransportRef.current.publishTimerTick(prev.lastUpdated, updated, tick);
@@ -616,9 +634,14 @@ export function useGameRoom(
           });
           return nextRoom;
         });
+        cloudTransportRef.current?.sendPlayerAction(currentUserId, 'SEAT_OK', { clientId: req.clientId });
       },
       onPlayerAction: (action) => {
         if (unmountedRef.current) return;
+        if (action.actionType === 'SEAT_OK') {
+          if (action.payload?.clientId === currentUserId) setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+          return;
+        }
         if (action.actionType === 'DESEMBOLA_HELLO') {
           if (typeof action.clientId === 'string' && ownsDesembola(roomRef.current, deviceRef.current)) {
             bindDesembolaDevice(activeRoomCode, action.clientId, action.payload?.publicKey);
@@ -709,6 +732,9 @@ export function useGameRoom(
 
       if (msg.type === 'JOIN_REQUEST') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
+        // O próprio celular também ouve este pedido. Sem ter recebido a sala, a cópia dele apagaria a verdadeira; e no
+        // Desembola quem põe alguém na lista é só quem conduz.
+        if (!acts() && (!roomRef.current.lastUpdated || roomRef.current.activeGame === 'desembola')) return;
         broadcastState((prev) => {
           const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(prev, msg.payload);
           emitPartyProtocolMessage({
@@ -953,6 +979,53 @@ export function useGameRoom(
     return () => { cancelled = true; };
   }, [isHost, activeRoomCode, choseDesembola, sayHello]);
 
+  // Pedido de entrada: repete até quem conduz confirmar o lugar e a sala dele chegar com esta pessoa na lista.
+  const seated = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
+  const seatAt = seat?.at;
+  useEffect(() => {
+    if (seat?.accepted && seated) setSeat(null);
+  }, [seat, seated]);
+  const askSeat = useCallback(() => {
+    const join = pendingSeatRef.current;
+    const cloud = cloudTransportRef.current;
+    if (!join || !cloud) return;
+    if (seatRef.current?.accepted) {
+      cloud.requestSync();
+      return;
+    }
+    sayHello();
+    cloud.sendJoinRequest(join);
+  }, [sayHello]);
+  useEffect(() => {
+    if (!seatAt) return;
+    const retry = window.setInterval(askSeat, SEAT_RETRY_MS);
+    const late = window.setTimeout(() => {
+      const join = pendingSeatRef.current;
+      if (!join || seatRef.current?.accepted) return;
+      setSeat((prev) => prev && { ...prev, late: true });
+      // Só celulares, e quem abriu a sala sumiu: entra pela cópia já recebida, como sempre foi nos outros jogos.
+      if (roomRef.current.connectionMode === 'multi') emitPartyProtocolMessage({
+        type: 'JOIN_REQUEST',
+        payload: { ...join, playerName: join.name },
+        timestamp: Date.now()
+      });
+    }, SEAT_LATE_MS);
+    return () => {
+      window.clearInterval(retry);
+      window.clearTimeout(late);
+    };
+  }, [seatAt, askSeat]);
+  const retrySeat = useCallback(() => {
+    setSeat((prev) => prev && { ...prev, late: false, at: Date.now() });
+    cloudTransportRef.current?.forceSync();
+    askSeat();
+  }, [askSeat]);
+  const cancelSeat = useCallback(() => {
+    pendingJoinRequestRef.current = null;
+    pendingSeatRef.current = null;
+    setSeat(null);
+  }, []);
+
   const reconnectRoom = useCallback(() => {
     reconnectAttemptRef.current = 0;
     setConnectionStatus('Reconnecting');
@@ -1015,16 +1088,40 @@ export function useGameRoom(
     targetRoomCodeOverride?: string
   ) => {
     const effectiveClientId = targetPlayerId || currentUserId;
+    const currentRoom = roomRef.current;
+    const effectiveRoomCode = (targetRoomCodeOverride || currentRoom.roomId || roomId || 'RODA').toUpperCase();
 
-    if (!acting) {
-      const currentRoom = roomRef.current;
-      const effectiveRoomCode = (targetRoomCodeOverride || currentRoom.roomId || roomId || 'RODA').toUpperCase();
-      const baseRoomForClaim: GameRoom =
-        effectiveRoomCode !== currentRoom.roomId.toUpperCase()
-          ? loadRoomStateFromStorage(effectiveRoomCode) || { ...currentRoom, roomId: effectiveRoomCode }
-          : currentRoom;
+    // Código de uma sala que outro aparelho criou. A sala daqui não serve de base: começa vazia, sem dono e sem nada a
+    // publicar, e o pedido sai assim que a conexão da sala nova abrir.
+    if (effectiveRoomCode !== currentRoom.roomId.toUpperCase() && !isOwnRoom(effectiveRoomCode)) {
+      pendingJoinRequestRef.current = {
+        roomCode: effectiveRoomCode, clientId: effectiveClientId, name: name.trim(), avatar: validPlayerAvatar(avatar), color, role, fixedPlayerId: fixedId
+      };
+      pendingSeatRef.current = pendingJoinRequestRef.current;
+      lastLocalUpdateRef.current = 0;
+      lastDesembolaRef.current = undefined;
+      setResumableRoom(null);
+      setSeat({ roomCode: effectiveRoomCode, late: false, at: Date.now() });
+      setRoom({ ...createDefaultRoom(effectiveRoomCode, ''), lastUpdated: 0 });
+      return;
+    }
+    // De volta a uma sala criada aqui: parte da que ficou guardada, e a conexão da sala anterior não é usada.
+    if (effectiveRoomCode !== currentRoom.roomId.toUpperCase()) {
+      rememberOwnRoom(effectiveRoomCode);
+      const { nextRoom } = claimOrRegisterPlayerInRoom(
+        loadRoomStateFromStorage(effectiveRoomCode) || createDefaultRoom(effectiveRoomCode, currentUserId),
+        { clientId: effectiveClientId, playerName: name, avatar, color, fixedPlayerId: fixedId, role, roomCode: effectiveRoomCode }
+      );
+      lastLocalUpdateRef.current = nextRoom.lastUpdated;
+      cancelSeat();
+      setRoom(nextRoom);
+      saveRoom(nextRoom);
+      return;
+    }
 
-      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoomForClaim, {
+    // O papel de agora, e não o de quando o botão foi desenhado: tocar de novo em Entrar chega aqui já na sala nova.
+    if (!acts()) {
+      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(currentRoom, {
         clientId: effectiveClientId,
         playerName: name,
         avatar,
@@ -1044,6 +1141,8 @@ export function useGameRoom(
         fixedPlayerId: claimedPlayer.fixedPlayerId
       };
       pendingJoinRequestRef.current = joinPayload;
+      pendingSeatRef.current = joinPayload;
+      setSeat({ roomCode: effectiveRoomCode, late: false, at: Date.now() });
 
       saveLastPartySession({
         clientId: effectiveClientId,
@@ -1056,11 +1155,14 @@ export function useGameRoom(
         updatedAt: Date.now()
       });
 
-      // Optimistic local state update without advancing lastLocalUpdateRef ahead of Host
-      setRoom((prev) => ({
-        ...nextRoom,
-        lastUpdated: prev.lastUpdated || 0
-      }));
+      // Optimistic local state update without advancing lastLocalUpdateRef ahead of Host.
+      // Sem ter recebido a sala, não há lista em que aparecer: o celular mostra que está entrando.
+      if (currentRoom.lastUpdated) {
+        setRoom((prev) => ({
+          ...nextRoom,
+          lastUpdated: prev.lastUpdated || 0
+        }));
+      }
 
       const dispatchJoinAcrossTransports = () => {
         if (unmountedRef.current || pendingJoinRequestRef.current !== joinPayload) return;
@@ -1160,13 +1262,7 @@ export function useGameRoom(
     }
 
     broadcastState((prev) => {
-      const effectiveRoomCode = (targetRoomCodeOverride || prev.roomId).toUpperCase();
-      const baseRoomForClaim: GameRoom =
-        effectiveRoomCode !== prev.roomId.toUpperCase()
-          ? loadRoomStateFromStorage(effectiveRoomCode) || { ...prev, roomId: effectiveRoomCode }
-          : prev;
-
-      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoomForClaim, {
+      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(prev, {
         clientId: effectiveClientId,
         playerName: name,
         avatar,
@@ -1406,16 +1502,11 @@ export function useGameRoom(
     sessionKeyOverride?: string
   ) => {
     const newCode = (explicitCode || generateNewRoomCode()).toUpperCase();
-    try {
-      if (isHost && typeof localStorage !== 'undefined') {
-        localStorage.setItem('rb_active_host_room_code', newCode);
-      }
-    } catch {
-      // ignore
-    }
+    rememberOwnRoom(newCode);
     broadcastState((prev) => ({
       ...prev,
       roomId: newCode,
+      hostId: currentUserId,
       sessionKey: sessionKeyOverride || `session_${newCode}_${Date.now().toString(36)}`,
       connectionMode: modeOverride || prev.connectionMode || 'host'
     }));
@@ -1475,6 +1566,9 @@ export function useGameRoom(
     desembolaOwnWords,
     desembolaHost,
     requestDesembolaStart,
+    seat,
+    retrySeat,
+    cancelSeat,
     updateScreen,
     selectGame,
     registerPlayer,

@@ -1,5 +1,5 @@
 import type { GameId, GameRoom } from '../types/game';
-import { ownsDesembolaRoom } from '../utils/desembolaStore';
+import { isOwnRoom } from '../utils/ownRooms';
 
 export interface DesembolaDevice {
   clientId: string;
@@ -9,9 +9,9 @@ export interface DesembolaDevice {
   phoneRoute: boolean;
 }
 
-/** Este aparelho pode rodar o Desembola nesta sala: foi ele que a abriu. */
+/** Este aparelho pode rodar o Desembola nesta sala: foi ele que criou o código dela. */
 export function ownsDesembola(room: GameRoom, device: DesembolaDevice): boolean {
-  return (device.hostView || room.connectionMode === 'multi' || !device.phoneRoute) && ownsDesembolaRoom(room, device.clientId);
+  return (device.hostView || room.connectionMode === 'multi' || !device.phoneRoute) && isOwnRoom(room.roomId);
 }
 
 /** Quem fala pela sala. No Desembola é só quem a abriu; nos outros jogos, quem mostra a tela da TV, como sempre. */
