@@ -284,6 +284,10 @@
   .des-palco { container-type: inline-size; height: auto; width: min(100%, 60vh); max-width: none; justify-self: center; }
   .des-palco .des-board { width: 100%; }
   .des-tv .rdb-lim-bar { flex-wrap: wrap; }
+  .des-tv :is(.des-jogadores, .des-placar) { flex: none; }
+  .des-tv :is(.des-jogadores, .des-placar) li { flex: none; min-height: 2.6em; }
+  .des-pe { flex-wrap: wrap; }
+  .des-pe .rdb-btn { max-width: 100%; font-size: 17px; }
 }
 
 /* ---------- Celular ---------- */
@@ -429,7 +433,7 @@
 .des-carga > div { width: min(34vh, 60vw); margin-bottom: 4vh; }
 .des-carga h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(30px, 6vh, 80px); text-transform: uppercase; }
 .des-carga p { margin: 0; display: flex; gap: 0.8rem; font-weight: 700; font-size: clamp(16px, 2.6vh, 36px); }
-.des-carga .rdb-btn { min-height: 48px; }
+.des-carga .rdb-btn { min-height: 52px; font-size: 1em; }
 
 /* Celular baixo com pegadinhas: a TV já mostra o nome do jogo e a rodada, e o espaço vai para os botões. */
 @media (max-height: 700px) and (orientation: portrait) {

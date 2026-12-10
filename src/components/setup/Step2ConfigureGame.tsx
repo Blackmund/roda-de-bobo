@@ -458,6 +458,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
                 {DES_MODES[desembola.mode].notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
+                <li><a className="underline" href="/assets/desembola/creditos.txt" target="_blank" rel="noreferrer">Créditos do dicionário</a></li>
               </ul>
             ) : isCT ? (
               <ul data-testid="ct-mode-notes" className="rdb-setup-notes">

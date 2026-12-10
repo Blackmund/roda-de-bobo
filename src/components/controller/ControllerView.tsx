@@ -673,7 +673,8 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   // Entrou no meio da partida: espera a proxima rodada (no Na Sua Faixa, a volta terminar), como no Toggle.
   const isPVSpectator = room.activeGame === 'perguntas-e-verdades' &&
     room.perguntasEVerdades && !Object.hasOwn(room.perguntasEVerdades.tokens, player.id);
-  if ((player.waitingNextRound || isPVSpectator) && room.screen === 'playing') {
+  // O Desembola tem a própria espera, com os comandos de quem conduz pelo celular.
+  if ((player.waitingNextRound || isPVSpectator) && room.screen === 'playing' && room.activeGame !== 'desembola') {
     return (
       <div data-testid="waiting-next-round" className="min-h-screen bg-[#07080d] p-6 text-white flex flex-col items-center justify-center text-center gap-4">
         <span className="font-anton text-2xl uppercase tracking-wide text-[#FFE600]">Você já está na sala!</span>

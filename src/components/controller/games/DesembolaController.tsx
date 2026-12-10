@@ -217,7 +217,7 @@ const Puxar: React.FC<PhaseProps & { send: SendDesembolaAction; ownWords: readon
   const strip = path.length
     ? { letras: path.map((i) => board[i] ?? ''), tipo: 'puxando' as const, texto: '' }
     : answer
-    ? { letras: answer.letras, tipo: answer.tipo, texto: slow ? 'Sem resposta da TV. Sua palavra será reenviada' : answer.texto }
+    ? { letras: answer.letras, tipo: answer.tipo, texto: slow ? 'Sem resposta. Enviando de novo' : answer.texto }
     : {
         letras: [],
         tipo: 'puxando' as const,

@@ -1,0 +1,42 @@
+DICIONÁRIO DO DESEMBOLA: FONTES E LICENÇAS
+
+Os arquivos palavras-pt.txt (246.112 palavras) e comuns-pt.txt (110.301 delas, as mais usadas) são listas
+derivadas das fontes abaixo. As formas foram reunidas, filtradas por uso, escritas sem acento e em maiúsculas.
+Os dois arquivos podem ser copiados e modificados nos termos destas licenças.
+
+1. fserb/pt-br, de Fernando Serboncini. Licença MIT (texto no fim deste arquivo).
+   Léxico, conjugações e frequências do português brasileiro.
+   https://github.com/fserb/pt-br
+
+2. VERO 3.2, Verificador Ortográfico do LibreOffice, de Raimundo Santos Moura e colaboradores.
+   Copyright (C) 2006-2013 Raimundo Santos Moura. Licenças LGPL 3 e MPL.
+   https://github.com/LibreOffice/dictionaries/tree/5cf23af85b47be6e398add826da1a02175be4238/pt_BR
+   https://www.gnu.org/licenses/lgpl-3.0.html
+   https://www.mozilla.org/MPL/
+
+3. pythonprobr/palavras, da comunidade Python Pro. Licença MPL 2.0.
+   https://github.com/pythonprobr/palavras
+   https://www.mozilla.org/MPL/2.0/
+
+4. Portuguese POS Dictionary, da comunidade LanguageTool. Licença LGPL 2.1.
+   https://github.com/languagetool-org/portuguese-pos-dict
+   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+5. FrequencyWords, de Hermit Dave, com dados do OpenSubtitles 2018 (OPUS). Conteúdo sob CC BY-SA 4.0.
+   Usado para separar as palavras comuns das raras.
+   https://github.com/hermitdave/FrequencyWords
+   https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br
+
+As definições mostradas no Desafio de palavras vêm do Wikcionário, na hora, sob CC BY-SA 4.0, com link para a página.
+https://pt.wiktionary.org
+
+--- Licença MIT de fserb/pt-br ---
+
+Copyright 2021 Fernando Serboncini
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+

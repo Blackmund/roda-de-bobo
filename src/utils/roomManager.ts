@@ -706,6 +706,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         const lastSeen = (p: Player) =>
           Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0);
         const current = roomRef.current;
+        // Desembola só com celulares: quem conduz também joga neste aparelho, que não manda sinal para si mesmo.
+        if (current?.activeGame === 'desembola') lastSeenRef.current.set(currentUserId, Date.now());
         if (current && markStalePlayersOffline(current, Date.now(), undefined, lastSeen) !== current) {
           rebroadcastRef.current?.((prev) => markStalePlayersOffline(prev, Date.now(), undefined, lastSeen));
         }

@@ -42,7 +42,8 @@ import { useDevMode } from './app/devMode';
 const WindowWrapper = lazy(() => import('./components/WindowWrapper').then((m) => ({ default: m.WindowWrapper })));
 const ScreenModeSelect = lazy(() => import('./components/host/ScreenModeSelect').then((m) => ({ default: m.ScreenModeSelect })));
 const ScreenLobby = lazy(() => import('./components/host/ScreenLobby').then((m) => ({ default: m.ScreenLobby })));
-const DesembolaCarga = lazy(() => import('./components/desembola/DesembolaCarga').then((m) => ({ default: m.DesembolaCarga })));
+const loadDesembolaCarga = () => import('./components/desembola/DesembolaCarga').then((m) => ({ default: m.DesembolaCarga }));
+const DesembolaCarga = lazy(loadDesembolaCarga);
 const ScreenGameSetup = lazy(() => import('./components/host/ScreenGameSetup').then((m) => ({ default: m.ScreenGameSetup })));
 const ScreenRules = lazy(() => import('./components/host/ScreenRules').then((m) => ({ default: m.ScreenRules })));
 const ScreenJoinRoom = lazy(() => import('./components/ScreenJoinRoom').then((m) => ({ default: m.ScreenJoinRoom })));
@@ -242,8 +243,11 @@ export default function App() {
     } else if (viewMode === 'host') {
       // Um celular em "Ver Tela da TV" também fica em 'host', mas quem conduz é só o aparelho que abriu a sala.
       setDesembolaHost(room.hostId === currentUserId);
-      // O dicionário já vem baixando enquanto a partida é configurada.
-      import('./utils/desembolaDictionary').then((m) => m.loadDesembolaDictionary()).catch(() => undefined);
+      // O aviso de espera e o dicionário já vêm baixando enquanto a partida é configurada.
+      loadDesembolaCarga()
+        .then(() => import('./utils/desembolaDictionary'))
+        .then((m) => m.loadDesembolaDictionary())
+        .catch(() => undefined);
     }
   }, [room.activeGame, room.hostId, currentUserId, viewMode]);
 
@@ -636,7 +640,7 @@ export default function App() {
   );
 
   const desembolaCarga = room.activeGame === 'desembola' && (showLoadingRound || desembolaRetry)
-    ? <DesembolaCarga onRetry={desembolaRetry} onCancel={() => setDesembolaRetry(null)} />
+    ? <Suspense fallback={null}><DesembolaCarga onRetry={desembolaRetry} onCancel={() => setDesembolaRetry(null)} /></Suspense>
     : null;
 
   // If in pure mobile controller mode

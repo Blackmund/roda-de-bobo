@@ -73,6 +73,8 @@ interface PhaseProps {
 
 const nome = (room: GameRoom, id: string) => room.players.find((p) => p.id === id)?.name ?? 'Quem saiu';
 
+const juntar = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1');
+
 const Barra: React.FC<{ state: DesembolaState; children?: React.ReactNode }> = ({ state, children }) => (
   <header className="rdb-lim-bar">
     <span className="rdb-lim-title">
@@ -271,7 +273,8 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
     if (!counting) return;
     if (words[at].by.length === 1) sounds.playPowerup();
     else sounds.playFlip();
-    const t = window.setTimeout(() => setAt((n) => n + 1), passoMs(words.length) / (fast ? 2 : 1));
+    // A vinheta cobre a tela no começo: a primeira palavra espera ela sair.
+    const t = window.setTimeout(() => setAt((n) => n + 1), passoMs(words.length) / (fast ? 2 : 1) + (at === 0 ? 1200 : 0));
     return () => window.clearTimeout(t);
   }, [at, counting, fast, words]);
   useEffect(() => {
@@ -323,7 +326,8 @@ const Revelacao: React.FC<PhaseProps> = ({ room, state, act, ask }) => {
               <>
                 <h2>
                   {winners.length === 0 ? 'Ninguém pontuou'
-                    : winners.length > 1 ? `Empate: ${winners.map((w) => nome(room, w.playerId)).join(' e ')}`
+                    : winners.length > 3 ? `Empate de ${winners.length} pessoas`
+                    : winners.length > 1 ? `Empate: ${juntar(winners.map((w) => nome(room, w.playerId)))}`
                     : `${nome(room, winners[0].playerId)} venceu a rodada`}
                 </h2>
                 {goal && <p data-testid="des-meta">{nome(room, goal.playerId)} cumpriu a meta de {goal.texto}</p>}
