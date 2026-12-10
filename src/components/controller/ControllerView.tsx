@@ -87,6 +87,7 @@ import { resolveControllerViewTarget } from './controllerRouting';
 // Cada controle de jogo (e o fim de jogo) e baixado so quando aparece: o celular nao leva o Com Terra,
 // o desenho do Pinto etc. junto com o controle inicial.
 const AdedanhaController = lazy(() => import('./games/AdedanhaController').then((m) => ({ default: m.AdedanhaController })));
+const DesembolaController = lazy(() => import('./games/DesembolaController').then((m) => ({ default: m.DesembolaController })));
 const NaSuaFaixaController = lazy(() => import('./games/NaSuaFaixaController').then((m) => ({ default: m.NaSuaFaixaController })));
 const MimicaController = lazy(() => import('./games/MimicaController').then((m) => ({ default: m.MimicaController })));
 const QuemSouEuController = lazy(() => import('./games/QuemSouEuController').then((m) => ({ default: m.QuemSouEuController })));
@@ -127,6 +128,7 @@ interface ControllerViewProps {
   onStartMatchFromController?: (gameId: GameId, theme: string) => void;
   onNextRound?: () => void;
   onForceSync?: () => void;
+  sendDesembolaAction?: import('../../types/desembola').SendDesembolaAction;
 }
 
 const COLORS = ['#FF1E56', '#17B8B8', '#FF6B00', '#9D00FF', '#00FF66', '#FFD600'];
@@ -142,7 +144,8 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   onBuzzReady,
   onStartMatchFromController,
   onNextRound,
-  onForceSync
+  onForceSync,
+  sendDesembolaAction
 }) => {
   const savedPartySession = loadLastPartySession();
   const player = findBoundPlayerForDevice(room, currentPlayerId, savedPartySession);
@@ -719,6 +722,21 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
     return wrapIfMultiMode(<NaSuaFaixaController key={room.naSuaFaixa.id} room={room} player={player} onUpdateRoom={onUpdateRoom} />);
+  }
+
+  // Desembola no celular: tem cabecalho e comandos de anfitriao proprios, para sobrar tela para o tabuleiro.
+  if (room.activeGame === 'desembola' && room.desembola && sendDesembolaAction) {
+    return (
+      <DesembolaController
+        room={room}
+        player={player}
+        send={sendDesembolaAction}
+        onLeave={room.connectionMode === 'multi' ? () => {
+          clearLastPartySession();
+          setForceJoinScreen(true);
+        } : undefined}
+      />
+    );
   }
 
   // Adedanha no celular: escrever, STOP e votar.

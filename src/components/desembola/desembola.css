@@ -1,0 +1,408 @@
+/* Desembola: peças creme num barbante. Torto no tabuleiro, reto na palavra. Ver analise-desembola/VISUAL.md. */
+
+/* ---------- Tabuleiro ---------- */
+.des-board {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 1;
+  font-family: 'Anton', 'Impact', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.des-grid {
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.des-board.is-virado .des-grid { transform: rotate(180deg); }
+.des-grid:has(button) { touch-action: none; }
+.des-tile {
+  /* sem z-index nem transform em repouso: o fio passa entre o fundo da peça e a letra */
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: calc(1.3cqw / var(--n) * 2);
+  padding: 0;
+  border: 0;
+  background: var(--rdb-cream);
+  box-shadow: inset 0 calc(-5cqw / var(--n)) 0 #cfc9ba;
+  color: var(--rdb-navy);
+  font: inherit;
+  font-size: calc(64cqw / var(--n));
+  line-height: 1;
+  cursor: default;
+}
+.des-board.is-live .des-tile { cursor: pointer; }
+.des-tile > span {
+  position: relative;
+  z-index: 3;
+  translate: 0 -3%;
+  pointer-events: none;
+}
+.des-tile.is-qu { font-size: calc(46cqw / var(--n)); }
+.des-tile.is-vazia {
+  background: transparent;
+  box-shadow: none;
+  outline: 2px dashed rgba(245, 242, 235, 0.2);
+  outline-offset: -2px;
+}
+.des-tile.is-on { box-shadow: inset 0 0 0 calc(4cqw / var(--n)) var(--rdb-navy), 0 0 0 2px var(--des-cor); }
+.des-board.is-live .des-tile:active:not(.is-on) { background: var(--rdb-amber); }
+.des-tile:focus-visible { outline: 4px solid var(--rdb-teal); outline-offset: 1px; z-index: 4; }
+.des-tile.is-puxando, .des-fio--puxando, .des-esticada--puxando { --des-cor: var(--rdb-amber); }
+.des-tile.is-certa, .des-fio--certa, .des-esticada--certa { --des-cor: var(--rdb-teal); }
+.des-tile.is-errada, .des-fio--errada, .des-esticada--errada { --des-cor: #ff5a7f; }
+.des-tile.is-repetida, .des-fio--repetida, .des-esticada--repetida { --des-cor: #b9bdd4; }
+/* de ponta-cabeça, o traço separa M de W e N de Z */
+.des-board.is-virado .des-tile.is-dupla > span { text-decoration: underline; text-decoration-thickness: 0.07em; text-underline-offset: 0.06em; }
+
+/* Amontoado -> grade */
+.des-grid .des-tile { transition: transform 0.6s cubic-bezier(0.25, 1.15, 0.45, 1) var(--ed), background-color 0.12s; }
+.des-board.is-embolado .des-tile:not(.is-vazia) {
+  transform: translate(var(--ex), var(--ey)) rotate(var(--er)) scale(0.92);
+  box-shadow: inset 0 calc(-5cqw / var(--n)) 0 #cfc9ba, 0 0 0 3px var(--rdb-navy);
+  transition-duration: 0s;
+  transition-delay: 0s;
+}
+
+.des-no { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; opacity: 0; transition: opacity 0.1s 0.65s; }
+.des-no path { stroke: var(--rdb-navy); stroke-width: 5.4; stroke-dasharray: 1 1; stroke-dashoffset: -1; transition: stroke-dashoffset 0.7s ease-in; }
+.des-no path + path { stroke: var(--rdb-crimson); stroke-width: 3.2; }
+.des-board.is-embolado .des-no { opacity: 1; transition: none; }
+.des-board.is-embolado .des-no path { stroke-dashoffset: 0; transition: none; }
+
+/* ---------- Fio ---------- */
+.des-fio {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.des-fio-borda { stroke: var(--rdb-navy); stroke-width: 0.26; }
+.des-fio-linha { stroke: var(--des-cor); stroke-width: 0.2; }
+.des-fio-torcao { stroke: var(--rdb-navy); stroke-opacity: 0.4; stroke-width: 0.2; stroke-dasharray: 0.03 0.11; stroke-linecap: butt; }
+.des-fio-conta { fill: var(--des-cor); stroke: var(--rdb-navy); stroke-width: 0.03; }
+.des-fio-argola { fill: var(--rdb-cream); stroke: var(--des-cor); stroke-width: 0.1; }
+.des-fio--errada .des-fio-linha { stroke-dasharray: 0.24 0.36; stroke-dashoffset: 0.1; }
+.des-fio--repetida .des-fio-linha { stroke-dasharray: 0.01 0.36; }
+.des-fio--errada .des-fio-torcao, .des-fio--repetida .des-fio-torcao { display: none; }
+.des-fio.is-animado path { stroke-dasharray: 1; animation: des-puxa 0.6s ease-out backwards; }
+.des-fio.is-animado .des-fio-argola { animation: des-surge 0.15s 0.5s backwards; }
+.des-fio.is-animado .des-fio-conta { animation: des-surge 0.12s calc(var(--i) * 0.6s) backwards; }
+@keyframes des-puxa { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes des-surge { from { opacity: 0; } }
+
+/* ---------- Palavra esticada ---------- */
+.des-esticada { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; width: 100%; height: 70px; flex-shrink: 0; }
+.des-esticada-fio {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+}
+.des-esticada-fio::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 4px);
+  height: 8px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(100deg, var(--des-cor) 0 7px, color-mix(in srgb, var(--des-cor) 62%, var(--rdb-navy)) 7px 9px);
+}
+.des-esticada--errada .des-esticada-fio::before { background: repeating-linear-gradient(90deg, var(--des-cor) 0 16px, transparent 16px 26px); }
+.des-esticada--repetida .des-esticada-fio::before { background: repeating-linear-gradient(90deg, var(--des-cor) 0 6px, transparent 6px 14px); }
+.des-esticada-fio b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: min(36px, calc(94cqw / var(--l)));
+  height: 40px;
+  border: 2px solid var(--rdb-navy);
+  background: var(--rdb-cream);
+  color: var(--rdb-navy);
+  font-family: 'Anton', 'Impact', sans-serif;
+  font-weight: 400;
+  font-size: min(26px, calc(66cqw / var(--l)));
+  line-height: 1;
+}
+.des-esticada-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  color: var(--rdb-cream);
+  font-family: var(--rdb-heavy);
+  font-weight: 800;
+  font-size: 16px;
+  text-align: center;
+}
+.des-esticada-texto svg { width: 22px; height: 22px; padding: 3px; background: var(--des-cor); color: var(--rdb-navy); }
+.des-esticada.is-grande { height: auto; }
+.des-esticada.is-grande .des-esticada-fio { height: clamp(64px, 12vh, 150px); }
+.des-esticada.is-grande .des-esticada-fio::before { top: calc(50% - 7px); height: 14px; border-radius: 7px; }
+.des-esticada.is-grande b {
+  width: min(clamp(54px, 10vh, 126px), calc(92cqw / var(--l)));
+  height: min(clamp(60px, 11vh, 140px), calc(106cqw / var(--l)));
+  border-width: 3px;
+  font-size: min(clamp(42px, 8vh, 100px), calc(68cqw / var(--l)));
+  animation: des-estica 0.35s cubic-bezier(0.25, 1.3, 0.45, 1) calc(var(--i) * 35ms) backwards;
+}
+@keyframes des-estica { from { transform: translateY(30%) rotate(-24deg) scale(0.6); opacity: 0; } }
+
+/* ---------- Tempo (fio e novelo) ---------- */
+.des-tempo { display: flex; align-items: center; gap: 1.1em; min-width: 0; flex: 1; color: var(--rdb-amber); font-size: 20px; }
+.des-tempo-linha { position: relative; flex: 1; min-width: 0; height: 1.6em; margin-inline: 0.8em; border-block: calc(0.8em - 1px) solid transparent; background: rgba(245, 242, 235, 0.25) padding-box; }
+.des-tempo-linha i { position: absolute; inset-inline: 0; top: -0.2em; height: 0.4em; background: repeating-linear-gradient(100deg, currentColor 0 7px, rgba(10, 11, 30, 0.4) 7px 9px), currentColor; transform-origin: left; transition: transform 0.2s linear; }
+.des-tempo-linha svg { position: absolute; top: 50%; width: 1.6em; height: 1.6em; fill: currentColor; stroke: var(--rdb-navy); stroke-width: 1.6; transition: left 0.2s linear; }
+.des-tempo-linha svg path { fill: none; }
+.des-tempo strong { min-width: 2.1em; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 1.6em; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; color: var(--rdb-cream); }
+.des-tempo.is-hot { color: #ff5a7f; }
+.des-tempo.is-hot strong { padding: 0.08em 0.2em; background: var(--rdb-crimson); color: #fff; }
+
+/* ---------- TV ---------- */
+.des-tv { --des-fs: clamp(18px, 2.7vh, 40px); --rdb-fs-bar: clamp(15px, 2.2vh, 28px); --rdb-bar-h: clamp(62px, 8.4vh, 110px); position: relative; font-size: var(--des-fs); }
+.des-tv .rdb-lim-title { font-size: clamp(1.5rem, 3.6vh, 2.8rem); }
+.des-tv .rdb-lim-round { font-size: clamp(1rem, 2.3vh, 1.7rem); }
+.des-tv .rdb-lim-tools .rdb-btn { min-height: 2.6rem; }
+.des-jogo { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 3.4vw, 76px); }
+.des-palco { container-type: size; height: 100%; aspect-ratio: 1; min-height: 0; max-width: 56vw; display: grid; place-items: center; }
+.des-palco .des-board { width: min(100cqw, 100cqh); }
+.des-lado { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 2.2vh; }
+.des-lado > .des-tempo .des-tempo-linha, .des-vida .des-tempo-linha { margin-left: 0; }
+.des-lado > .des-tempo { flex: 0 0 auto; font-size: clamp(30px, 5.4vh, 76px); }
+.des-jogadores, .des-placar { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.des-jogadores li {
+  flex: 1 1 0;
+  max-height: 4.2em;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.16);
+  font-size: min(1.25em, calc(44vh / var(--q) * 0.5));
+}
+.des-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.des-num { margin-left: auto; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 1.7em; line-height: 1; font-variant-numeric: tabular-nums; }
+.des-jogadores .des-num { color: var(--rdb-amber); animation: des-conta 0.3s ease-out; }
+@keyframes des-conta { 40% { transform: scale(1.3); } }
+.des-efeito { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.1em 0.4em; border: 2px solid var(--rdb-crimson); font-weight: 800; font-size: 0.8em; white-space: nowrap; }
+.des-efeito svg { width: 1.1em; height: 1.1em; }
+.des-regras { flex-shrink: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.2em 1.4em; color: var(--rdb-ink-2); font-weight: 700; }
+.des-contagem { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; pointer-events: none; }
+.des-contagem strong { min-width: 1.3em; padding: 0.06em 0.22em 0.1em; background: var(--rdb-crimson); outline: 6px solid var(--rdb-navy); color: #fff; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(76px, 17vh, 190px); line-height: 1.1; text-align: center; animation: des-estica 0.3s ease-out; --i: 0; }
+.des-contagem span { padding: 0.25em 0.7em; background: var(--rdb-navy); font-family: var(--rdb-heavy); font-weight: 800; }
+.des-contagem strong:has(+ span) { white-space: nowrap; max-width: 100%; }
+.des-pe { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.des-alerta { margin: 0; padding: 0.5em 0.8em; border-left: 6px solid var(--rdb-crimson); background: var(--rdb-navy-2); color: var(--rdb-cream); font-weight: 800; }
+
+/* Revelação e placar */
+.des-progresso { color: var(--rdb-ink-2); font-weight: 800; font-size: clamp(18px, 2.4vh, 32px); margin-right: 0.6em; }
+.des-destaque { flex: 0 0 auto; min-height: 22vh; display: flex; flex-direction: column; justify-content: center; gap: 1vh; }
+.des-destaque h2, .des-julga-caso h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(38px, 7vh, 96px); line-height: 1.12; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.des-destaque p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.2em 0.7em; font-weight: 700; font-size: 1.15em; }
+.des-destaque h2 + p { justify-content: flex-start; color: var(--rdb-ink-2); }
+.des-destaque p b { color: var(--rdb-teal); font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 1.4em; }
+.des-placar { justify-content: center; }
+.des-placar li {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 4em;
+  display: grid;
+  grid-template: 'lugar marca nome estrelas num' auto 'lugar corda corda corda corda' 0.3em / 1.7em auto minmax(0, 1fr) auto 3.2em;
+  align-content: center;
+  align-items: center;
+  gap: 0.08em 0.6em;
+  font-size: min(1.2em, calc(44vh / var(--q) * 0.46));
+}
+.des-placar:not(.is-final) li { grid-template-columns: 0 auto minmax(0, 1fr) auto 3.2em; }
+.des-lugar { grid-area: lugar; font-family: 'Anton', 'Impact', sans-serif; font-size: 1.2em; }
+.des-placar .des-num { grid-area: num; text-align: right; font-size: 1.35em; }
+.des-estrelas { display: inline-flex; align-items: center; gap: 0.25em; color: var(--rdb-amber); font-weight: 900; }
+.des-estrelas svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+.des-placar .des-estrelas { grid-area: estrelas; }
+.des-corda { grid-area: corda; height: 0.3em; border-bottom: 1px solid rgba(245, 242, 235, 0.25); }
+.des-corda i { display: block; height: 100%; background: repeating-linear-gradient(100deg, var(--des-corda, #b9bdd4) 0 9px, rgba(10, 11, 30, 0.45) 9px 11px), var(--des-corda, #b9bdd4); transform-origin: left; transition: transform 0.5s cubic-bezier(0.25, 1, 0.4, 1); }
+.des-placar li.is-agora, .des-placar li.is-vence { --des-corda: var(--rdb-teal); }
+.des-placar li.is-agora .des-num, .des-placar li.is-vence .des-num { color: var(--rdb-teal); }
+.des-revela.is-sobre { grid-template-columns: minmax(0, 62rem); justify-content: center; }
+
+/* Sobrevivência */
+.des-sobre { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.6vh; }
+.des-sobre:not(:has(> article:nth-of-type(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.des-vida { min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.4vh; padding: 1.4vh 1vw; border: var(--rdb-line) solid rgba(245, 242, 235, 0.3); background: var(--rdb-navy-2); }
+.des-vida header { display: flex; align-items: center; gap: 0.5em; }
+.des-vida header .des-num { color: var(--rdb-amber); }
+.des-vida .des-tempo { flex: 0 0 auto; font-size: clamp(18px, 3vh, 44px); }
+.des-mini { flex: 0 1 20vh; min-height: 0; align-self: center; aspect-ratio: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.des-mini i { background: rgba(245, 242, 235, 0.1); }
+.des-mini i.is-on { background: var(--rdb-cream); }
+.des-vida.is-fora { border-style: dashed; }
+.des-vida.is-fora .des-mini { opacity: 0.35; }
+.des-fora { margin: 0; display: flex; align-items: center; gap: 0.4em; font-weight: 800; }
+.des-fora svg { width: 1.3em; height: 1.3em; flex-shrink: 0; padding: 0.15em; background: var(--rdb-crimson); color: #fff; }
+
+/* Desafio de palavras */
+.des-julga { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 80px); align-items: center; }
+.des-julga-caso { display: flex; flex-direction: column; align-items: flex-start; gap: 2vh; }
+.des-julga-caso p { margin: 0; max-width: 32em; color: var(--rdb-ink-2); font-weight: 700; font-size: 1.1em; line-height: 1.4; }
+.des-etiqueta { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.25em 0.7em; background: var(--rdb-amber); color: var(--rdb-navy); font-weight: 900; }
+.des-etiqueta svg { width: 1.2em; height: 1.2em; }
+.des-vereditos { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
+.des-vereditos li { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 700; }
+.des-vereditos svg { width: 1.2em; height: 1.2em; padding: 0.15em; background: var(--rdb-teal); color: var(--rdb-navy); }
+.des-vereditos .is-bad svg { background: var(--rdb-crimson); color: #fff; }
+.des-julga-lista { max-height: 100%; min-height: 0; overflow: hidden; display: grid; gap: 1.8vh 1.4em; }
+.des-julga-lista:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.des-julga-lista h3 { margin: 0 0 0.3em; display: flex; align-items: center; gap: 0.5em; font-size: 1em; }
+.des-julga-lista p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; color: var(--rdb-ink-2); }
+.des-julga-lista b { padding: 0.05em 0.45em; background: var(--rdb-cream); color: var(--rdb-navy); font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; }
+.des-julga-lista b.is-alvo { background: var(--rdb-amber); text-decoration: underline; text-underline-offset: 0.15em; }
+
+@media (max-width: 899px) {
+  .des-jogo, .des-julga { grid-template-columns: minmax(0, 1fr); overflow-y: auto; align-items: start; }
+  .des-palco { container-type: inline-size; height: auto; width: min(100%, 60vh); max-width: none; justify-self: center; }
+  .des-palco .des-board { width: 100%; }
+  .des-tv .rdb-lim-bar { flex-wrap: wrap; }
+}
+
+/* ---------- Celular ---------- */
+.des-cel {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  /* --des-topo: a barra do controle que fica em cima, medida na tela. A página não rola, então quem rola é aqui. */
+  height: calc(100dvh - var(--des-topo, 0px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  margin-inline: auto;
+  padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  background: var(--rdb-navy);
+  color: var(--rdb-cream);
+  font-family: var(--rdb-heavy);
+  font-size: 16px;
+}
+.des-cel-topo { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.des-cel-topo h1 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 22px; text-transform: uppercase; }
+.des-cel-topo span { margin-left: auto; color: var(--rdb-ink-2); font-weight: 800; font-size: 14px; }
+.des-cel-topo button { width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid rgba(245, 242, 235, 0.4); background: none; color: inherit; }
+.des-cel-topo svg { width: 20px; height: 20px; }
+.des-cel-info { display: flex; align-items: center; gap: 12px; }
+.des-cel-info .des-tempo { gap: 6px; font-size: 17px; }
+.des-cel-cont { display: flex; align-items: baseline; gap: 5px; min-height: 44px; padding: 4px 10px; border: 2px solid rgba(245, 242, 235, 0.4); background: none; color: inherit; font: inherit; font-weight: 800; font-size: 14px; }
+.des-cel-cont strong { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 22px; color: var(--rdb-amber); }
+.des-cel > * { flex-shrink: 0; }
+.des-cel-palco { align-self: center; width: min(100%, max(268px, calc(100dvh - var(--des-topo, 0px) - var(--des-resto, 248px)))); }
+.des-cel:has(.des-cel-pegas) { --des-resto: 306px; }
+.des-cel:has(.des-cel-anfitriao) { --des-resto: 330px; }
+.des-cel:has(.des-cel-pegas):has(.des-cel-anfitriao) { --des-resto: 388px; }
+.des-cel-acoes { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.des-cel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid rgba(245, 242, 235, 0.45);
+  background: none;
+  color: var(--rdb-cream);
+  font: inherit;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.des-cel-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.des-cel-btn.is-forte { border-color: var(--rdb-teal); background: var(--rdb-teal); color: var(--rdb-navy); }
+.des-cel-btn.is-nao { border-color: var(--rdb-crimson); background: #c8103d; color: #fff; }
+.des-cel-btn[aria-pressed='true'] { border-color: var(--rdb-amber); background: var(--rdb-amber); color: var(--rdb-navy); }
+.des-cel-btn:disabled { border-color: rgba(245, 242, 235, 0.2); background: none; color: rgba(245, 242, 235, 0.5); }
+.des-cel-btn:focus-visible, .des-cel-cont:focus-visible, .des-cel-topo button:focus-visible { outline: 3px solid var(--rdb-amber); outline-offset: 2px; }
+/* cobre o título, sem empurrar o tabuleiro debaixo do dedo */
+.des-cel-golpe { position: absolute; z-index: 5; inset: 0 0 auto; min-height: 40px; box-sizing: border-box; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; padding: 6px 10px; background: #c8103d; color: #fff; font-weight: 800; }
+.des-cel-topo:has(button) ~ .des-cel-golpe { right: 62px; min-height: 52px; }
+.des-cel-golpe span { display: inline-flex; align-items: center; gap: 6px; }
+.des-cel-golpe svg { width: 20px; height: 20px; }
+.des-cel-pegas { display: flex; align-items: center; gap: 8px; }
+.des-cel-pegas p { flex: 0 0 58px; margin: 0; color: var(--rdb-ink-2); font-weight: 800; font-size: 13px; line-height: 1.2; }
+.des-cel-pegas > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.des-cel-pegas .des-cel-btn { flex: 1 1 0; min-width: 44px; max-width: 100%; }
+.des-cel-pegas .des-cel-btn:has(.des-nome) { flex-basis: 40%; justify-content: flex-start; }
+.des-cel-pegas.is-alvo { position: fixed; z-index: 12; inset: auto 0 0; flex-direction: column; align-items: stretch; max-width: 500px; margin-inline: auto; padding: 12px 10px max(12px, env(safe-area-inset-bottom)); border-top: 4px solid var(--rdb-crimson); background: var(--rdb-navy-2); }
+.des-cel-pegas.is-alvo p { flex: none; color: var(--rdb-cream); font-size: 18px; }
+.des-cel-btn.is-pega { flex-direction: column; gap: 2px; padding: 5px 2px; font-size: 13px; }
+.des-cel-aviso { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+.des-cel h2 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.15; text-wrap: balance; }
+.des-cel-aviso p, .des-cel-duvida > p, .des-cel-resultado > p { margin: 0; color: var(--rdb-ink-2); font-weight: 700; line-height: 1.4; }
+.des-cel h3 { font-weight: 800; margin: 10px 0 6px; display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.des-cel-duvida, .des-cel-resultado { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.des-cel-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
+.des-cel-btn.is-preso { position: sticky; bottom: 10px; margin-top: auto; }
+.des-cel-btn.is-preso:disabled { background: var(--rdb-navy-2); }
+.des-cel-anfitriao { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(245, 242, 235, 0.2); }
+.des-cel-anfitriao > .des-cel-btn { flex: 1 1 auto; }
+.des-cel-rank { margin: 0; padding: 0; list-style: none; }
+.des-cel-rank li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 8px; border-bottom: 1px solid rgba(245, 242, 235, 0.16); font-weight: 800; }
+.des-cel-rank li.is-eu { background: var(--rdb-navy-2); outline: 2px solid var(--rdb-teal); outline-offset: -2px; }
+.des-cel-rank .des-estrelas { margin-left: auto; }
+.des-cel-rank strong { min-width: 2.2em; text-align: right; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 22px; }
+.des-cel-rank .des-nome + strong { margin-left: auto; }
+
+.des-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.des-lista li { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 2px 9px; background: var(--rdb-navy-2); border: 1px solid rgba(245, 242, 235, 0.3); font-weight: 800; }
+.des-lista b { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 18px; }
+.des-lista em { font-style: normal; font-size: 13px; color: var(--rdb-ink-2); }
+.des-lista .is-unica { border-color: var(--rdb-teal); }
+.des-lista .is-unica em, .des-lista span { color: var(--rdb-teal); }
+.des-lista .is-rejeitada b { text-decoration: line-through; }
+.des-nota { margin: 0; color: var(--rdb-ink-2); font-weight: 700; }
+.des-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Fim do tempo e pegadinhas, por cima do tabuleiro */
+.des-fim { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: rgba(10, 11, 30, 0.86); text-align: center; font-family: var(--rdb-heavy); font-weight: 700; }
+.des-fim strong { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 44px; line-height: 1.1; }
+.des-fx { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
+.des-fx i { position: absolute; display: block; }
+.des-fx--neblina i { width: 130%; height: 38%; left: -15%; border-radius: 50%; background: #c3c7d8; opacity: 0.84; animation: des-neblina 3.2s ease-in-out infinite alternate; }
+.des-fx--neblina i:nth-child(1) { top: -4%; }
+.des-fx--neblina i:nth-child(2) { top: 32%; animation-direction: alternate-reverse; background: #d9dbe6; }
+.des-fx--neblina i:nth-child(3) { top: 68%; animation-duration: 4.1s; }
+@keyframes des-neblina { from { transform: translate(-16%, -14%); } to { transform: translate(16%, 14%); } }
+.des-fx--tinta i { width: 34%; height: 31%; background: #14081f; border-radius: 47% 53% 38% 62% / 55% 42% 58% 45%; box-shadow: 12px 34px 0 -10px #14081f; animation: des-estica 0.3s ease-out backwards; --i: 0; }
+.des-fx--tinta i:nth-child(1) { left: 4%; top: 8%; }
+.des-fx--tinta i:nth-child(2) { left: 54%; top: 2%; rotate: 50deg; }
+.des-fx--tinta i:nth-child(3) { left: 24%; top: 50%; rotate: 120deg; }
+.des-fx--tinta i:nth-child(4) { left: 62%; top: 56%; rotate: 200deg; }
+.des-fx--gelo { display: grid; place-items: center; border: 8px solid #a9e4ee; background: rgba(128, 210, 226, 0.72); }
+.des-fx--gelo strong { color: var(--rdb-navy); font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 110px; line-height: 1; }
+
+.des-aviso { display: block; margin: 0; border-left: 6px solid var(--rdb-amber); color: var(--rdb-cream); font-weight: 700; }
+
+/* Celular deitado: o tabuleiro de um lado, o resto do outro */
+@media (orientation: landscape) and (max-height: 520px) {
+  .des-cel:has(.des-cel-palco) { display: grid; grid-template-columns: min(calc(100dvh - var(--des-topo, 0px) - 18px), 54vw) minmax(0, 1fr); grid-auto-rows: min-content; max-width: none; gap: 6px 16px; }
+  .des-cel:has(.des-cel-palco) > * { grid-column: 2; }
+  .des-cel > .des-cel-palco { grid-area: 1 / 1 / span 9 / 1; width: 100%; align-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .des-tv *, .des-cel *, .des-tv *::before, .des-cel *::before { animation: none !important; transition: none !important; }
+  .des-tempo-linha svg { rotate: none; }
+}

@@ -123,6 +123,7 @@ const GAME_TITLES: Record<GameId, string> = {
   'onde-estou': 'ONDE ESTOU',
   'com-terra': 'COM TERRA',
   'na-sua-faixa': 'NA SUA FAIXA',
+  desembola: 'DESEMBOLA',
   adedanha: 'ADEDANHA'
 };
 
@@ -363,6 +364,14 @@ const GAMES: Array<{
     badge: 'INDIVIDUAL',
     color: '#E2AE4A',
     renderArt: () => null
+  },
+  {
+    id: 'desembola',
+    name: 'DESEMBOLA',
+    tagline: 'PUXE O FIO E ACHE PALAVRAS NAS LETRAS',
+    badge: 'INDIVIDUAL',
+    color: '#FFC93C',
+    renderArt: () => null
   }
 ];
 
@@ -588,7 +597,8 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
       'como-eu-pinto',
       'com-terra',
       'adedanha',
-      'na-sua-faixa'
+      'na-sua-faixa',
+      'desembola'
     ];
     const randomChoice = allGames[Math.floor(Math.random() * allGames.length)];
     // o jogo ja esta sorteado; a roleta mostra o caminho ate ele e so entao abre o jogo

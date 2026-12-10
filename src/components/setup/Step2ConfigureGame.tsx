@@ -37,6 +37,9 @@ import { AdedanhaCategoryEditor } from './AdedanhaCategoryEditor';
 import { GEO_CATEGORIAS, GEO_REGIOES, geoPool } from '../../data/geoguessBank';
 import { PONTINHOS_TEMAS, pontinhosPool } from '../../data/pontinhosBank';
 import { isIndividualGame } from '../../config/gameLimits';
+import { normalizeDesembolaConfig } from '../../types/desembola';
+import { DesembolaSetup } from '../desembola/DesembolaSetup';
+import { DES_MODES } from '../desembola/desembolaUi';
 
 type TagGroup = { label: string; tags: ReadonlyArray<{ id: string; label: string }> };
 const PON_TAG_GROUPS: TagGroup[] = [{ label: 'Temas', tags: PONTINHOS_TEMAS.map((t) => ({ id: t, label: t })) }];
@@ -266,7 +269,8 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   onBackToLobby,
   connectedPlayersCount,
   gameTitle,
-  onSwitchGame
+  onSwitchGame,
+  connectionMode
 }) => {
   const isQSE = activeGame === 'quem-sou-eu' || activeGame === 'onde-estou';
   const isGeo = activeGame === 'estadios';
@@ -275,6 +279,8 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   const isPV = activeGame === 'perguntas-e-verdades';
   const isCT = activeGame === 'com-terra';
   const isFaixa = activeGame === 'na-sua-faixa';
+  const isDesembola = activeGame === 'desembola';
+  const desembola = normalizeDesembolaConfig(customConfig.desembola);
   const ctMode: CTMode = customConfig.ctMode || 'arquiteto';
   const isIndividualMode = isIndividualGame(activeGame);
 
@@ -431,7 +437,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   );
 
   return (
-    <div data-testid="step2-configure-game" className={'rdb-setup' + (activeGame === 'adedanha' ? ' is-dense' : '')}>
+    <div data-testid="step2-configure-game" className={'rdb-setup' + (activeGame === 'adedanha' || isDesembola ? ' is-dense' : '')}>
       <div className="rdb-setup-body">
         {/* CARTAZ DO JOGO: vinheta, nome e o resumo das regras do modo escolhido */}
         <aside className="rdb-setup-poster" data-testid="setup-poster">
@@ -444,6 +450,12 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             {showPreset ? (
               <ul data-testid="ruleset-notes" className="rdb-setup-notes">
                 {showPreset.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            ) : isDesembola ? (
+              <ul data-testid="des-mode-notes" className="rdb-setup-notes">
+                {DES_MODES[desembola.mode].notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ul>
@@ -460,7 +472,14 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
         </aside>
 
         {/* ESCOLHAS: uma linha por decisao, rotulo a esquerda e opcoes a direita */}
-        <div className={'rdb-setup-rows' + (extraRows.length > 0 ? ' rdb-setup-rows--dense' : '')}>
+        <div className={'rdb-setup-rows' + (extraRows.length > 0 || isDesembola ? ' rdb-setup-rows--dense' : '')}>
+          {isDesembola && (
+            <DesembolaSetup
+              config={desembola}
+              needsPhones={connectionMode === 'local'}
+              onChange={(patch) => onChangeCustomConfig((prev) => ({ ...prev, desembola: { ...normalizeDesembolaConfig(prev.desembola), ...patch } }))}
+            />
+          )}
           {isCT && (
             <div className="rdb-opt" data-testid="ct-mode-selector">
               <span className="rdb-opt-label">Modo</span>
@@ -553,7 +572,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             />
           )}
 
-          {!isPV && !isCT && !isFaixa && !usesTags && activeGame !== 'adedanha' && (
+          {!isPV && !isCT && !isFaixa && !isDesembola && !usesTags && activeGame !== 'adedanha' && (
             <div className="rdb-opt" data-testid="setup-theme-row">
               <span className="rdb-opt-label">Tema</span>
               <div className="rdb-opt-choices">
@@ -575,7 +594,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {!isPV && !isCT && !isFaixa && !usesTags && activeGame !== 'adedanha' && (
+          {!isPV && !isCT && !isFaixa && !isDesembola && !usesTags && activeGame !== 'adedanha' && (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Dificuldade</span>
               <div className="rdb-opt-choices">
@@ -594,7 +613,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {!isCT && !isFaixa && (
+          {!isCT && !isFaixa && !isDesembola && (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Tempo por rodada</span>
               <div className="rdb-opt-choices">
@@ -607,7 +626,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
             </div>
           )}
 
-          {isFaixa || (isCT && ctMode === 'arquiteto') ? null : activeGame === 'adedanha' ? (
+          {isFaixa || isDesembola || (isCT && ctMode === 'arquiteto') ? null : activeGame === 'adedanha' ? (
             <div className="rdb-opt">
               <span className="rdb-opt-label">Rodadas</span>
               <div className="rdb-opt-choices rdb-adstep" data-testid="ad-rounds-stepper">

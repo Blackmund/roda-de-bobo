@@ -59,6 +59,10 @@ export const GAME_EXTRAS: Record<GameId, ExtraDef[]> = {
     { key: 'roubadas', label: 'Roubadas', agg: 'sum', owner: 'team' }
   ],
   'com-terra': [{ key: 'maiorJogada', label: 'Maior jogada', agg: 'max', owner: 'player' }],
+  desembola: [
+    { key: 'palavras', label: 'Palavras achadas', agg: 'sum', owner: 'player' },
+    { key: 'maiorPalavra', label: 'Letras na maior palavra', agg: 'max', owner: 'player' }
+  ],
   'na-sua-faixa': [{ key: 'barrasCurtas', label: 'Acertos com barra curta', agg: 'sum', owner: 'player' }],
   adedanha: [{ key: 'stops', label: 'Stops pedidos', agg: 'sum', owner: 'player' }]
 };
@@ -78,6 +82,12 @@ export function collectRoundExtras(room: GameRoom): Entry[] {
   };
 
   switch (room.activeGame) {
+    case 'desembola':
+      (room.desembola?.results || []).forEach((r) => {
+        add(r.playerId, 'palavras', r.words.length);
+        add(r.playerId, 'maiorPalavra', Math.max(0, ...r.words.map((w) => w.word.length)));
+      });
+      break;
     case 'limite': {
       const s = room.limite;
       if (!s) break;

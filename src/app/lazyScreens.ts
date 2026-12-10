@@ -56,9 +56,14 @@ export const ScreenNaSuaFaixa = lazy(() =>
   import('../components/host/ScreenNaSuaFaixa').then((m) => ({ default: m.ScreenNaSuaFaixa }))
 );
 
+export const ScreenDesembola = lazy(() =>
+  import('../components/host/ScreenDesembola').then((m) => ({ default: m.ScreenDesembola }))
+);
+
 /** Baixa de antemao o codigo da tela de um jogo (sem montar nada), para a partida abrir sem "carregando". */
 const GAME_SCREEN_LOADERS: Record<string, () => Promise<unknown>> = {
   'na-sua-faixa': () => import('../components/host/ScreenNaSuaFaixa'),
+  desembola: () => import('../components/host/ScreenDesembola'),
   limite: () => import('../components/host/ScreenLimite'),
   duvido: () => import('../components/host/ScreenDuvido'),
   proibido: () => import('../components/host/ScreenProibido'),

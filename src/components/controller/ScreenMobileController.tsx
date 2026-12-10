@@ -56,7 +56,8 @@ const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [
   { id: 'como-eu-pinto', name: 'COMO EU PINTO', badge: 'Em Equipe' },
   { id: 'com-terra', name: 'COM TERRA', badge: 'Individual' },
   { id: 'adedanha', name: 'ADEDANHA', badge: 'Individual' },
-  { id: 'na-sua-faixa', name: 'NA SUA FAIXA', badge: 'Individual' }
+  { id: 'na-sua-faixa', name: 'NA SUA FAIXA', badge: 'Individual' },
+  { id: 'desembola', name: 'DESEMBOLA', badge: 'Individual' }
 ];
 
 export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({

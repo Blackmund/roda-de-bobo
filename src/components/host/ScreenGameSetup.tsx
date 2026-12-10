@@ -273,6 +273,8 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
         return 'COM TERRA';
       case 'na-sua-faixa':
         return 'NA SUA FAIXA';
+      case 'desembola':
+        return 'DESEMBOLA';
       case 'adedanha':
         return 'ADEDANHA';
       default:

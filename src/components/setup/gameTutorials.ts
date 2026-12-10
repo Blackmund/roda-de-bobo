@@ -768,6 +768,42 @@ export const GAME_TUTORIALS: Record<GameId, GameTutorialDefinition> = {
       'No Arquiteto, linha ou coluna cheia vale +2. No Plano do Diabo, cada bloco vale 1 e quadrado da sua cor dá bônus: 2×2 +3, 3×3 +8, 4×4 +15.'
     ]
   },
+  desembola: {
+    gameId: 'desembola',
+    icon: '🧶',
+    name: 'DESEMBOLA',
+    welcomeTitle: 'Como Jogar Desembola',
+    welcomeSubtitle: 'As letras chegam emboladas. Puxe o fio pelas vizinhas e ache mais palavras do que os outros antes do tempo acabar.',
+    steps: [
+      {
+        stepNumber: 1,
+        icon: '👆',
+        headline: 'Puxe o fio',
+        description: 'No celular, arraste por letras vizinhas, também na diagonal. Ou toque uma a uma e aperte Enviar. Cada letra entra uma vez por palavra.',
+        accentTag: 'Vale diagonal'
+      },
+      {
+        stepNumber: 2,
+        icon: '🔤',
+        headline: 'Desembole palavras',
+        description: 'Palavra certa entra na sua conta na hora. Acento não importa, o Qu ocupa uma casa só e nome próprio não vale.',
+        accentTag: '3 letras ou mais'
+      },
+      {
+        stepNumber: 3,
+        icon: '⭐',
+        headline: 'Veja quem achou o quê',
+        description: 'No fim, a TV conta primeiro as palavras em comum e depois as que só uma pessoa achou. Quem vence a rodada ganha uma estrela.',
+        accentTag: 'Só sua vale o dobro'
+      }
+    ],
+    proibido: ['PULAR PARA UMA LETRA QUE NÃO É VIZINHA', 'USAR A MESMA CASA DUAS VEZES NA PALAVRA', 'NOME PRÓPRIO E SIGLA'],
+    permitido: ['ANDAR EM QUALQUER DIREÇÃO', 'VOLTAR UMA LETRA PARA DESFAZER', 'PLURAL E VERBO CONJUGADO'],
+    scoringSummary: [
+      'Na Festa, 3 letras valem 1 ponto e cada letra a mais soma 1. Palavra que só você achou vale o dobro.',
+      'Na Sobrevivência não há pontos: cada palavra devolve fio, e vence quem aguentar mais tempo.'
+    ]
+  },
   'na-sua-faixa': {
     gameId: 'na-sua-faixa', icon: '🎚️', name: 'NA SUA FAIXA',
     welcomeTitle: 'Na Sua Faixa',

@@ -680,7 +680,8 @@ export default function App() {
       'como-eu-pinto',
       'com-terra',
       'adedanha',
-      'na-sua-faixa'
+      'na-sua-faixa',
+      'desembola'
     ];
     const randomChoice = allGames[Math.floor(Math.random() * allGames.length)];
     selectGame(randomChoice);

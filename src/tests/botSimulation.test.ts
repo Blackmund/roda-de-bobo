@@ -70,6 +70,8 @@ async function match(game: GameId, index: number, level: string, random: boolean
   const from = <T,>(bank: readonly T[]) => bank[index % bank.length];
 
   switch (game) {
+    case 'desembola':
+      throw new Error('Desembola ainda sem motor: a simulação entra junto com as IAs dele');
     case 'na-sua-faixa': {
       room.roundNumber = 1;
       room.naSuaFaixa = buildFaixaState(from(FAIXA_CARDS), ids, 1);

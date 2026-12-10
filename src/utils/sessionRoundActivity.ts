@@ -18,6 +18,7 @@ const DEFAULT_GAME_NAMES: Record<GameId, string> = {
   'onde-estou': 'ONDE ESTOU',
   'com-terra': 'COM TERRA',
   'na-sua-faixa': 'NA SUA FAIXA',
+  desembola: 'DESEMBOLA',
   adedanha: 'ADEDANHA'
 };
 
