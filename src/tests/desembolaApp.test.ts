@@ -40,7 +40,7 @@ async function showGameOver(phone: Awaited<ReturnType<typeof open>>, room: GameR
 }
 const ask = (id: string) => ({ type: 'PLAYER_ACTION', clientId: 'ana', playerId: 'ana', actionType: 'DESEMBOLA_START', payload: { id } });
 
-test('o dicionário que não chega mostra o aviso, e "Tentar de novo" começa a partida', { timeout: 40000 }, async () => {
+test('o dicionário que não chega mostra o aviso, e "Tentar de novo" começa a partida', { timeout: 120000 }, async () => {
   const owner = await open('dono', '/', gameOver(), false);
   await until(() => owner.last()?.screen === 'game-over', 'retomar o fim de partida');
   owner.wire.send(ask('p1'));
@@ -53,7 +53,7 @@ test('o dicionário que não chega mostra o aviso, e "Tentar de novo" começa a 
   await until(() => !$('des-carga') && $('controller-desembola'), 'abrir o próprio tabuleiro de quem conduz', 20000);
 });
 
-test('só celulares: o pedido de quem lidera começa uma partida só, mesmo repetido', { timeout: 40000 }, async () => {
+test('só celulares: o pedido de quem lidera começa uma partida só, mesmo repetido', { timeout: 120000 }, async () => {
   const owner = await open('dono', '/', gameOver());
   await until(() => owner.last()?.screen === 'game-over', 'retomar o fim de partida');
   for (let i = 0; i < 3; i++) owner.wire.send(ask('p2'));
@@ -71,14 +71,14 @@ test('só celulares: o pedido de quem lidera começa uma partida só, mesmo repe
   assert.equal(owner.last()?.screen, 'lobby');
 });
 
-test('só celulares: o pedido também vale do lobby, depois de outro jogo', { timeout: 40000 }, async () => {
+test('só celulares: o pedido também vale do lobby, depois de outro jogo', { timeout: 120000 }, async () => {
   const owner = await open('dono', '/', gameOver({ activeGame: null, screen: 'lobby' }));
   await pause(300);
   owner.wire.send(ask('p4'));
   await until(() => owner.last()?.screen === 'playing' && owner.last()?.activeGame === 'desembola', 'começar', 20000);
 });
 
-test('só celulares: quem lidera sem conduzir repete o mesmo pedido até a partida começar, e não vai para a configuração', { timeout: 40000 }, async () => {
+test('só celulares: quem lidera sem conduzir repete o mesmo pedido até a partida começar, e não vai para a configuração', { timeout: 120000 }, async () => {
   const phone = await open('ana', `/?join=${CODE}`);
   const room = { ...gameOver(), lastUpdated: Date.now() };
   await showGameOver(phone, room);
@@ -95,7 +95,7 @@ test('só celulares: quem lidera sem conduzir repete o mesmo pedido até a parti
   assert.equal(asked().length, total);
 });
 
-test('com TV: "Jogar de novo" no celular continua abrindo a configuração na TV', { timeout: 40000 }, async () => {
+test('com TV: "Jogar de novo" no celular continua abrindo a configuração na TV', { timeout: 120000 }, async () => {
   const phone = await open('ana', `/?join=${CODE}`);
   await showGameOver(phone, { ...gameOver({ connectionMode: 'host' }), lastUpdated: Date.now() });
   await tap(button('Jogar de novo'));
@@ -103,7 +103,7 @@ test('com TV: "Jogar de novo" no celular continua abrindo a configuração na TV
   assert.ok(!phone.wire.log.some((message) => message.actionType === 'DESEMBOLA_START'));
 });
 
-test('só celulares: quem conduz recarrega, volta ao próprio aparelho e comanda a rodada mesmo esperando a próxima', { timeout: 40000 }, async () => {
+test('só celulares: quem conduz recarrega, volta ao próprio aparelho e comanda a rodada mesmo esperando a próxima', { timeout: 120000 }, async () => {
   const owner = await open('dono', '/', async () => {
     let room = roomWith({ activeGame: 'desembola', connectionMode: 'multi' });
     await startDesembolaMatch(room, room.customConfig, (updater) => { room = updater(room); });

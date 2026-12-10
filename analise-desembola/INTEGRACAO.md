@@ -2,6 +2,70 @@
 
 Tudo aqui foi visto com o **motor real** e o **build de produção** (`npm run build`, servido por `server.ts` com `NODE_ENV=production`), no Chromium, com um contexto separado para a TV e outro para cada celular. O arrasto usou toque nativo do navegador. Os celulares são emulados (360×640 e 390×844). Nenhuma captura em `capturas/` usa dados de exemplo.
 
+## Segunda revisão: entrada por código, avatares e só celulares pela nuvem
+
+### Entrada digitando o código (N1)
+
+**Antes.** Quem digitava o código na raiz do site podia derrubar a partida para a configuração. O celular dizia "Assento confirmado" mesmo quando a TV não tinha recebido a pessoa.
+
+**Causa.** O celular se considerava dono pela identificação da sala e pela sala própria que tinha guardada. Ao digitar o código de outra sala, ele publicava a sala dele por cima da verdadeira. A confirmação vinha da cópia do próprio celular.
+
+**O que mudou.**
+- Só é dono o aparelho que criou aquele código (`src/utils/ownRooms.ts`).
+- Quem digita um código de outro aparelho pede um lugar e não publica a sala. O pedido se repete a cada 1,5 s, e tocar em Entrar várias vezes não cria outro lugar.
+- "Assento confirmado" só aparece depois que quem conduz a sala recebeu a pessoa. Sem resposta em 10 s, o celular avisa e oferece tentar de novo ou cancelar.
+- Depois de entrar, o endereço vira o mesmo do link, e recarregar mantém o lugar.
+- O lugar recém-criado não some mais quando outro celular muda a sala no mesmo instante. Isso apareceu ao entrar por código no meio do Limite.
+
+### Avatares na TV
+
+Tamanho do avatar com 8 pessoas em 1280×720:
+
+| Lista | Antes | Agora |
+| --- | ---: | ---: |
+| Rodada | 34 px | 88 px |
+| Contagem e placar | 31 px | 74 px (63 px no placar, quando a maior palavra ocupa espaço) |
+| Sobrevivência | 33 px | 127 px |
+
+Com 5 pessoas ou mais, a lista usa duas colunas. Com 8 pessoas, nomes e pontos couberam. Com 5 pessoas, um nome muito longo ("Carlos Eduardo…") foi cortado na terceira linha do placar. Capturas: `capturas/tv-avatares-*-1280x720.png`.
+
+### Só celulares pela nuvem (P1 e P2)
+
+**Antes.** Adedanha e Limite não começavam pela configuração de quem abriu a sala (P1). Quem recarregava no meio da Adedanha voltava para a configuração e ficava lá (P2). Na Sua Faixa também não começava pelo painel do líder.
+
+**Causa comum.** Na nuvem, só quem está na tela da TV falava pela sala. Nesse modo não há TV: quando a partida começava, o aparelho que abriu a sala passava para a tela de jogador e se calava. O começo da partida não chegava aos outros, e a nuvem continuava guardando a configuração, que era o que recebia quem recarregava. Na Sua Faixa tinha outra causa: uma proteção que só aceitava o começo vindo da TV.
+
+**O que mudou, só neste modo e para todos os jogos.**
+- Quem abriu a sala continua falando por ela em qualquer tela e, ao recarregar, volta direto para a partida.
+- Uma mensagem atrasada não desfaz uma sala mais nova. Se quem abriu a sala ficar sem rede, os outros continuam e devolvem a sala atual quando ele voltar.
+- Na Sua Faixa aceita o começo pelo painel do líder.
+
+### O que foi jogado
+
+| Prova | Resultado |
+| --- | --- |
+| Código digitado no lobby, na configuração e com a partida em andamento, nos dois modos, com e sem sala própria guardada | Entrou, a partida seguiu e o lugar ficou depois de recarregar. Código errado não confirma |
+| QR Code lido da imagem na tela, na entrada e com a partida em andamento, nos dois modos | Entrou |
+| Código digitado no meio de outros jogos | Limite só com celulares, 10 de 10. Adedanha com TV, 6 de 6 |
+| Desembola, Festa com TV e só com celulares, com avatares escolhidos e recargas | Até a vitória, com os mesmos avatares |
+| Desembola pela nuvem pública, com recarga da TV | Até a vitória. Resposta mediana de 641 ms |
+| Os 18 jogos e o Onde Estou só com celulares, pela nuvem | Todos aceitam o modo. Começaram pela configuração de quem abriu a sala, e os 18 também pelo painel do líder. Recarregar um celular comum e o de quem abriu a sala manteve a partida |
+| Adedanha e Limite só com celulares e com TV | Até o fim, com recarga de um celular e de quem conduz na rodada 2. Pontos iguais em todos os aparelhos |
+| Pontos depois das recargas em outros tipos de jogo | Proibido manteve os pontos da equipe, e o Desembola, as palavras |
+| Os outros 17 jogos com TV | Abriram e começaram, sem erro no console |
+| "Uma tela só" | Limite, Adedanha e Mega Resenha começam e voltam depois de recarregar. O Desembola segue bloqueado, com a explicação |
+
+Os testes automáticos estão em `entradaPorCodigo.test.ts` e `soCelulares.test.ts`. Os 13 da entrada por código falham na versão `8451802`. Os 11 do modo só celulares e os 2 do lugar perdido falham na versão `cafd391`, anterior à correção deles.
+
+Duas falhas intermitentes da suíte eram dos testes, não do jogo: a espera contava o tempo de compilar as telas, e a mensagem podia sair antes de o aparelho simulado abrir o canal. As duas foram corrigidas em `domHarness.ts`. Com a máquina sobrecarregada de propósito, o teste do dicionário que não chega ainda pode passar do tempo limite na primeira execução.
+
+### Código compartilhado que agora muda os outros jogos
+
+- `roomManager.ts`, `App.tsx`, `ownRooms.ts`, `ControllerView.tsx`, `ScreenMobileController.tsx` e `JoinWaiting.tsx`: a entrada por código pede o lugar e espera a confirmação em todos os jogos. O lugar recém-criado é preservado por 5 s, com TV e só com celulares.
+- `cloudPartyTransport.ts`, `desembolaRole.ts`, `roomManager.ts` e `sessionRoomStorage.ts`: no modo só celulares, quem abriu a sala fala por ela em todos os jogos.
+
+No modo com TV, o começo de Na Sua Faixa pelo painel do líder mantém a proteção antiga. Isso foi lido no código, não testado.
+
 ## Correções da revisão do `5877ffd`
 
 Os oito itens se confirmaram. Os itens 1 a 7 foram reproduzidos no navegador antes da correção. O 8 foi confirmado lendo o código antigo, sem rodar a versão antiga.
@@ -91,7 +155,7 @@ As regras do motor e da entrega de respostas têm testes em `desembola.test.ts` 
 
 ## Arquivos compartilhados alterados
 
-Com mudança de comportamento só quando o jogo é o Desembola:
+Até a primeira revisão, com mudança de comportamento só quando o jogo é o Desembola (o que mudou depois para todos os jogos está na segunda revisão):
 - `src/App.tsx`, `src/utils/roomManager.ts`, `src/utils/cloudPartyTransport.ts`, `src/app/PlayingScreen.tsx`, `src/app/buildNextRoundUpdater.ts`
 - `src/app/victory/victoryModel.ts`, `src/app/GameOverScreen.tsx`, `src/components/controller/MobileGameOverView.tsx`
 - `src/components/controller/ControllerView.tsx`, `ScreenMobileController.tsx`, `src/components/PlayersManagerModal.tsx`
@@ -99,7 +163,7 @@ Com mudança de comportamento só quando o jogo é o Desembola:
 
 Só registro do jogo: `src/types/game.ts`, `src/app/gameNames.ts`, `src/app/lazyScreens.ts`, `src/components/WindowWrapper.tsx`, `src/components/art/{GameCardArt,PhaseStinger}.tsx`, `src/components/setup/{gameTutorials,tutorialExamples}.ts`, `src/config/{gameLimits,localGames}.ts`, `src/utils/{fixedPlayers,matchExtras,sessionMvp,sessionRoundActivity}.ts`, `src/ai/{registry,botReadyGames}.ts`, `package.json`, `package-lock.json`, `bun.lock` e os testes de catálogo e de IA. `server.ts` e `api/index.mjs` não mudaram.
 
-Nesta rodada de correções mudaram `App.tsx`, `roomManager.ts`, `cloudPartyTransport.ts`, `ControllerView.tsx`, `ScreenGameSetup.tsx`, `ScreenLobby.tsx` e `Step2ConfigureGame.tsx`. Entrou uma dependência só de desenvolvimento, `happy-dom`, que simula o navegador nos testes e não vai para o site.
+Na primeira revisão mudaram `App.tsx`, `roomManager.ts`, `cloudPartyTransport.ts`, `ControllerView.tsx`, `ScreenGameSetup.tsx`, `ScreenLobby.tsx` e `Step2ConfigureGame.tsx`. Entrou uma dependência só de desenvolvimento, `happy-dom`, que simula o navegador nos testes e não vai para o site.
 
 ## O que não deu para testar
 
@@ -110,4 +174,4 @@ Nesta rodada de correções mudaram `App.tsx`, `roomManager.ts`, `cloudPartyTran
 
 ## Verificação final
 
-`npm run lint`, `npx tsc --noEmit` e `npm run build` passam. `npm test`: 512 testes, 512 passam.
+`npm run lint`, `npx tsc --noEmit` e `npm run build` passam. `npm test`: 542 testes, 542 passam, em duas rodadas completas seguidas.

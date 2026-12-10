@@ -83,7 +83,7 @@ const published = (owner: ReturnType<typeof fakeOwner>) => owner.wire.states();
 
 for (const mode of ['host', 'multi'] as const) {
   for (const [place, make] of Object.entries(at)) {
-    test(`código digitado pela raiz, ${mode === 'host' ? 'com TV' : 'só celulares'}, ${place}: entra de primeira e não mexe na sala`, { timeout: 30000 }, async () => {
+    test(`código digitado pela raiz, ${mode === 'host' ? 'com TV' : 'só celulares'}, ${place}: entra de primeira e não mexe na sala`, { timeout: 120000 }, async () => {
       const owner = fakeOwner(await make(mode));
       await openRoot();
       await enter();
@@ -98,7 +98,7 @@ for (const mode of ['host', 'multi'] as const) {
   }
 }
 
-test('quem já entrou antes nesta sala, e em outra, acompanha a partida de agora e não a guardada', { timeout: 30000 }, async () => {
+test('quem já entrou antes nesta sala, e em outra, acompanha a partida de agora e não a guardada', { timeout: 120000 }, async () => {
   const old = roomWith({ hostId: 'zeca', activeGame: 'desembola', screen: 'game-setup', players: [player('zeca')], lastUpdated: Date.now() + 5000 });
   const owner = fakeOwner(await at.partida('host'));
   await openRoot({ [CODE]: old, OUTRA3: { ...old, roomId: 'OUTRA3' } });
@@ -108,7 +108,7 @@ test('quem já entrou antes nesta sala, e em outra, acompanha a partida de agora
   assert.ok(owner.room.players.some((p) => p.id === 'zeca' && p.waitingNextRound));
 });
 
-test('tocar várias vezes em Entrar deixa um lugar só e nunca publica a sala do celular', { timeout: 30000 }, async () => {
+test('tocar várias vezes em Entrar deixa um lugar só e nunca publica a sala do celular', { timeout: 120000 }, async () => {
   const owner = fakeOwner(await at.partida('host'));
   await openRoot();
   await enter(5);
@@ -117,7 +117,7 @@ test('tocar várias vezes em Entrar deixa um lugar só e nunca publica a sala do
   assert.equal(published(owner).length, 0);
 });
 
-test('sem resposta de quem abriu a sala, o celular não diz que o lugar está confirmado, e entra quando ela volta', { timeout: 40000 }, async () => {
+test('sem resposta de quem abriu a sala, o celular não diz que o lugar está confirmado, e entra quando ela volta', { timeout: 120000 }, async () => {
   const owner = fakeOwner(await at.lobby('host'));
   owner.answers = false;
   await openRoot();
@@ -131,7 +131,7 @@ test('sem resposta de quem abriu a sala, o celular não diz que o lugar está co
   await until(() => shows(/Assento Confirmado/), 'confirmar', 10000);
 });
 
-test('pelo link, o lugar também só aparece confirmado depois da resposta', { timeout: 30000 }, async () => {
+test('pelo link, o lugar também só aparece confirmado depois da resposta', { timeout: 120000 }, async () => {
   const owner = fakeOwner(await at.configuração('host'));
   owner.answers = false;
   resetDevice(`/?join=${CODE}`);

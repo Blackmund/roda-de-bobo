@@ -43,6 +43,16 @@ g.fetch = async (url: unknown) => {
 
 export const CODE = 'SALA22';
 
+/** Quantas vezes um canal de sala foi aberto, pelo teste (`openWire`) ou pelo aparelho. */
+let syncOpened = 0;
+const NativeChannel = globalThis.BroadcastChannel;
+g.BroadcastChannel = class extends NativeChannel {
+  constructor(name: string) {
+    super(name);
+    if (name.startsWith('roda_cloud_sync_')) syncOpened++;
+  }
+};
+
 export const player = (id: string, over: Partial<Player> = {}): Player => ({
   id, deviceClientId: id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0, connected: true, lastActive: Date.now(),
   connectionType: 'mobile', powerCards: { ligacao: false, troca: false, x2: false, menos1: false }, ...over,
@@ -70,11 +80,13 @@ export function openWire() {
 
 export const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
-/** Espera de verdade até a condição valer. */
+/**
+ * Espera até a condição valer. Conta só o tempo em que o aparelho roda: na primeira vez, compilar as telas para o
+ * processo inteiro por vários segundos, e isso não pode gastar a espera.
+ */
 export async function until(check: () => unknown, what: string, ms = 8000) {
-  const end = Date.now() + ms;
-  while (!check()) {
-    if (Date.now() > end) throw new Error(`não aconteceu: ${what}`);
+  for (let left = ms / 20; !check(); left--) {
+    if (left <= 0) throw new Error(`não aconteceu: ${what}`);
     await pause(20);
   }
 }
@@ -92,12 +104,15 @@ export function resetDevice(path = '/') {
   network.dictionary = true;
 }
 
+/** Liga o aparelho e espera ele abrir o canal da sala: o que fosse enviado antes disso se perderia. */
 export async function mount(element: ReactElement) {
   const { createRoot } = await import('react-dom/client');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  const before = syncOpened;
   await run(() => root.render(element));
+  await until(() => syncOpened > before, 'abrir o canal da sala');
   return { container, unmount: async () => { await run(() => root.unmount()); container.remove(); } };
 }
 

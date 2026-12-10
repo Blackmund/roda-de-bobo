@@ -152,7 +152,7 @@ test('"Ver Tela da TV" recarregado em outro aparelho só acompanha: não anuncia
   assert.equal(mirror.wire.states().length, 0);
 });
 
-test('quem conduz e joga no próprio celular não aparece offline; quem sumiu leva a hora em que sumiu', { timeout: 20000 }, async () => {
+test('quem conduz e joga no próprio celular não aparece offline; quem sumiu leva a hora em que sumiu', { timeout: 120000 }, async () => {
   const old = Date.now() - 60000;
   const saved = roomWith({
     activeGame: 'desembola', connectionMode: 'multi', players: [player('dono', { isVip: true, lastActive: old }), player('ana', { lastActive: old })],

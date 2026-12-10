@@ -50,7 +50,7 @@ async function openApp(room: GameRoom) {
 }
 
 for (const game of ['adedanha', 'limite'] as const) {
-  test(`${game}: começar pelo aparelho que abriu a sala inicia a partida para todos, e ela fica guardada na nuvem`, { timeout: 30000 }, async () => {
+  test(`${game}: começar pelo aparelho que abriu a sala inicia a partida para todos, e ela fica guardada na nuvem`, { timeout: 120000 }, async () => {
     const net = cloud();
     const rules = multi({ activeGame: game, screen: 'rules', lastUpdated: Date.now() - 1000 });
     net.retain(rules);
@@ -66,7 +66,7 @@ for (const game of ['adedanha', 'limite'] as const) {
   });
 }
 
-test('quem recarrega recebe a partida de agora, mesmo que outro celular tenha mexido nela por último', { timeout: 30000 }, async () => {
+test('quem recarrega recebe a partida de agora, mesmo que outro celular tenha mexido nela por último', { timeout: 120000 }, async () => {
   const net = cloud();
   const started = await playing('adedanha');
   net.retain(multi({ activeGame: 'adedanha', screen: 'rules', lastUpdated: started.lastUpdated - 5000 }));
@@ -80,7 +80,7 @@ test('quem recarrega recebe a partida de agora, mesmo que outro celular tenha me
   await until(() => net.cloud.log.some((message) => message.state?.roundNumber === 2 && message.state.screen === 'playing'), 'responder a quem chega');
 });
 
-test('a partida mexida por outro celular fica retida sem ninguém pedir', { timeout: 30000 }, async () => {
+test('a partida mexida por outro celular fica retida sem ninguém pedir', { timeout: 120000 }, async () => {
   const net = cloud();
   const started = await playing('adedanha');
   const host = await owner(started);
@@ -90,7 +90,7 @@ test('a partida mexida por outro celular fica retida sem ninguém pedir', { time
   await until(() => net.room()?.roundNumber === 2, 'reter', 5000);
 });
 
-test('celular recarregado com quem abriu a sala fora do ar: a mensagem retida velha não desfaz a partida guardada nele', { timeout: 30000 }, async () => {
+test('celular recarregado com quem abriu a sala fora do ar: a mensagem retida velha não desfaz a partida guardada nele', { timeout: 120000 }, async () => {
   const net = cloud();
   const started = await playing('adedanha');
   net.retain(multi({ activeGame: 'adedanha', screen: 'rules', lastUpdated: started.lastUpdated - 5000 }));
@@ -105,7 +105,7 @@ test('celular recarregado com quem abriu a sala fora do ar: a mensagem retida ve
   await until(() => hook.current.value.room.screen === 'lobby', 'acompanhar a sala');
 });
 
-test('quem abriu a sala recarrega no meio: volta para o próprio controle, com os pontos, sem passar pelo lobby', { timeout: 30000 }, async () => {
+test('quem abriu a sala recarrega no meio: volta para o próprio controle, com os pontos, sem passar pelo lobby', { timeout: 120000 }, async () => {
   const net = cloud();
   const started = await playing('limite', { players: people() });
   const scored = { ...started, roundNumber: 2, players: started.players.map((p) => ({ ...p, score: p.id === 'dono' ? 7 : 3 })), lastUpdated: Date.now() - 1000 };
@@ -118,7 +118,7 @@ test('quem abriu a sala recarrega no meio: volta para o próprio controle, com o
   assert.ok(net.cloud.log.every((message) => !message.state || message.state.screen === 'playing'), 'os outros nunca saem da partida');
 });
 
-test('os outros jogam enquanto quem abriu a sala está fora: ao voltar, é ele que se atualiza', { timeout: 30000 }, async () => {
+test('os outros jogam enquanto quem abriu a sala está fora: ao voltar, é ele que se atualiza', { timeout: 120000 }, async () => {
   const net = cloud();
   const before = { ...(await playing('limite')), lastUpdated: Date.now() - 4000 };
   const after = { ...before, roundNumber: 2, lastUpdated: Date.now() - 2000 };
@@ -136,7 +136,7 @@ test('os outros jogam enquanto quem abriu a sala está fora: ao voltar, é ele q
   assert.ok(!seen.includes(1), 'ninguém volta no tempo');
 });
 
-test('sem rede, o cronômetro que anda só no aparelho de quem abriu a sala não a torna mais nova', { timeout: 30000 }, async () => {
+test('sem rede, o cronômetro que anda só no aparelho de quem abriu a sala não a torna mais nova', { timeout: 120000 }, async () => {
   const net = cloud();
   const started = await playing('limite');
   const host = await owner({ ...started, limite: { ...started.limite!, timerActive: true, callTimerRemaining: 30 } });
@@ -149,7 +149,7 @@ test('sem rede, o cronômetro que anda só no aparelho de quem abriu a sala não
   assert.equal(host.value.room.lastUpdated, before);
 });
 
-test('trocar entre o controle e a tela da TV não derruba a conexão de quem abriu a sala', { timeout: 30000 }, async () => {
+test('trocar entre o controle e a tela da TV não derruba a conexão de quem abriu a sala', { timeout: 120000 }, async () => {
   const net = cloud();
   await openApp({ ...(await playing('limite')), lastUpdated: Date.now() - 1000 });
   await until(() => $('mobile-standalone-game-view'), 'voltar para o controle');
@@ -161,7 +161,7 @@ test('trocar entre o controle e a tela da TV não derruba a conexão de quem abr
   assert.equal(net.connections(), before);
 });
 
-test('na-sua-faixa: a partida começada pelo celular do líder vale para quem abriu a sala', { timeout: 30000 }, async () => {
+test('na-sua-faixa: a partida começada pelo celular do líder vale para quem abriu a sala', { timeout: 120000 }, async () => {
   const net = cloud();
   const lobby = multi({ lastUpdated: Date.now() - 1000 });
   const host = await owner(lobby, true);
