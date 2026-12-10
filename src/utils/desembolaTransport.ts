@@ -6,7 +6,6 @@ import {
   saveDesembolaOwnWord, saveDesembolaPending, wrapDesembolaAction, type DesembolaEnvelope, type DesembolaPending,
 } from './desembolaSession';
 
-export const DESEMBOLA_ACTION = 'DESEMBOLA_ACTION';
 const closed = { ok: false, reason: 'closed' } as const;
 const unavailable = { ok: false, reason: 'unavailable' } as const;
 

@@ -103,7 +103,7 @@ export type DesembolaAction =
   | { type: 'next-round' }
   | { type: 'finish' };
 
-export type DesembolaFailure = 'closed' | 'path' | 'short' | 'dictionary' | 'duplicate' | 'unavailable';
+export type DesembolaFailure = 'closed' | 'path' | 'short' | 'dictionary' | 'duplicate' | 'device' | 'unavailable';
 
 export type DesembolaReply =
   | { ok: true; word?: string; path?: number[] }

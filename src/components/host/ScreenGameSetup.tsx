@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { SetupPlayersStageView } from './setup/SetupPlayersStageView';
 import { SetupTeamsStageView } from './setup/SetupTeamsStageView';
+import { needsPhones } from '../../app/desembolaRole';
 
 import { getRulesetPreset } from '../../config/rulesets';
 
@@ -213,6 +214,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
   const [showMissingPlayersWarning, setShowMissingPlayersWarning] = useState(false);
   // UX-03: limites de jogadores por jogo (GAME_LIMITS)
   const playerCountCheck = validatePlayerCount(room.activeGame, room.players.length);
+  const phonesMissing = needsPhones(room.activeGame, connectionMode);
   const playerLimitBlocked = !playerCountCheck.ok && playerCountCheck.reason === 'too-many';
   const [dynamicThemes, setDynamicThemes] = useState<string[]>(PRESET_THEMES);
   const [isGeneratingThemes, setIsGeneratingThemes] = useState(false);
@@ -487,7 +489,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
       setShowMissingPlayersWarning(true);
       return;
     }
-    if (playerLimitBlocked) {
+    if (playerLimitBlocked || phonesMissing) {
       sounds.playBuzzer();
       return;
     }
@@ -519,6 +521,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
     difficulty,
     connectionMode,
     customConfig,
+    phonesMissing,
     onStartDirectly
   ]);
 
@@ -641,6 +644,11 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
         >
           {isIndividualMode ? <SetupTeamsStageView room={room} onSetStartingPlayer={onSetStartingPlayer} setIsQrModalOpen={setIsQrModalOpen} newCustomName={newCustomName} setNewCustomName={setNewCustomName} handleAddCustomPlayerDirect={handleAddCustomPlayerDirect} onRemovePlayer={onRemovePlayer} onAddPlayer={onAddPlayer} /> : <SetupPlayersStageView effectiveTeamCount={effectiveTeamCount} room={room} handleSetTeamCountBoth={handleSetTeamCountBoth} handleFallbackShuffleTeams={handleFallbackShuffleTeams} onSetStartingPlayer={onSetStartingPlayer} setIsQrModalOpen={setIsQrModalOpen} setDraggingItem={setDraggingItem} setDragOverTeam={setDragOverTeam} newCustomName={newCustomName} setNewCustomName={setNewCustomName} handleAddCustomPlayerDirect={handleAddCustomPlayerDirect} dragOverTeam={dragOverTeam} handleDropOnTeam={handleDropOnTeam} draggingItem={draggingItem} onRemovePlayer={onRemovePlayer} />}
 
+          {phonesMissing && (
+            <p className="m-0 text-sm text-amber-200" role="note" id="des-needs-phones" data-testid="des-needs-phones">
+              O Desembola precisa de celulares: cada pessoa joga no seu. Para começar, volte e escolha TV + celulares ou só celulares.
+            </p>
+          )}
           {/* Barra de Ações Inferior para a Etapa de Equipes */}
           <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <button
@@ -674,12 +682,14 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
               <button
                 type="button"
                 data-testid="teams-start-game-btn"
+                disabled={phonesMissing}
+                aria-describedby={phonesMissing ? 'des-needs-phones' : undefined}
                 onClick={() => {
                   sounds.playPowerup();
                   handleStartGameDirectly();
                 }}
                 style={{ backgroundColor: '#E6194B', color: '#FFFFFF' }}
-                className="px-6 py-2.5 bg-[#E6194B] hover:bg-rose-500 active:bg-rose-700 text-white font-anton font-black text-sm md:text-base uppercase tracking-wider shadow-[0_0_20px_rgba(230,25,75,0.55)] border border-rose-400/80 flex items-center gap-2 transition-all cursor-pointer hover:scale-[1.02] active:scale-95"
+                className="px-6 py-2.5 bg-[#E6194B] hover:bg-rose-500 active:bg-rose-700 disabled:opacity-50 disabled:pointer-events-none text-white font-anton font-black text-sm md:text-base uppercase tracking-wider shadow-[0_0_20px_rgba(230,25,75,0.55)] border border-rose-400/80 flex items-center gap-2 transition-all cursor-pointer hover:scale-[1.02] active:scale-95"
               >
                 <Play size={16} className="fill-white text-white" />
                 <span className="text-white font-black">INICIAR JOGO AGORA</span>

@@ -588,7 +588,11 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
           }
         }}
         onUpdateRoom={onUpdateRoom}
-        onStartMatchFromController={onStartMatchFromController}
+        onStartMatchFromController={onStartMatchFromController && ((gameId, theme) => {
+          // Desembola só com celulares: quem manda começar também joga, então vai para o tabuleiro e não para o painel.
+          if (gameId === 'desembola' && room.connectionMode === 'multi') setIsMasterRemoteMode(false);
+          onStartMatchFromController(gameId, theme);
+        })}
       />
     );
   }
@@ -619,6 +623,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         onReturnToLobby={() => {
           onUpdateRoom((prev) => ({
             ...prev,
+            ...(prev.desembola ? { desembola: undefined } : {}),
             screen: 'lobby',
             activeGame: null
           }));

@@ -45,6 +45,7 @@ export function replyText(reply: DesembolaReply, minLength: number): string {
     case 'duplicate': return 'Você já achou essa';
     case 'dictionary': return 'Não está na lista';
     case 'closed': return 'O tempo acabou';
+    case 'device': return 'Este lugar está com outro celular. Peça para tirar você da sala e entre de novo';
     case 'path': return 'As letras precisam ser vizinhas';
     default: return 'Não chegou. Tente de novo';
   }

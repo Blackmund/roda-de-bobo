@@ -14,6 +14,7 @@ import {
   openDesembolaAction, openDesembolaReceipt, readDesembolaPending, readDesembolaPrivate, saveDesembolaPending,
   saveDesembolaPrivate, wrapDesembolaAction,
 } from '../utils/desembolaSession';
+import { newDeviceKeys } from '../utils/desembolaDevice';
 import { createDesembolaEndpoint } from '../utils/desembolaTransport';
 import { createDefaultRoom } from '../utils/roomManager';
 import { desembolaTestDictionary, simulateDesembola } from './desembolaSimulation';
@@ -103,7 +104,7 @@ test('rodadas infinitas aceitam ajustes entre rodadas e terminam por ação da T
   }, configurable: true });
   globalThis.fetch = async (url) => new Response(await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8'));
   const base = createDefaultRoom('RUN', 'host');
-  let room: GameRoom = { ...base, activeGame: 'desembola', screen: 'lobby' };
+  let room: GameRoom = { ...base, connectionMode: 'host', activeGame: 'desembola', screen: 'lobby' };
   room.players = ['a', 'b'].map((id) => ({
     id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0,
     connected: true, lastActive: 0, powerCards: { ligacao: false, troca: false, x2: false, menos1: false },
@@ -139,7 +140,7 @@ test('MQTT e WebSocket recebem o mesmo envelope, com reenvio após recarregar TV
   Object.defineProperty(globalThis, 'localStorage', { value: storage(hostStorage), configurable: true });
   Object.defineProperty(globalThis, 'sessionStorage', { value: storage(controllerStorage), configurable: true });
   globalThis.fetch = async (url) => new Response(await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8'));
-  let room: GameRoom = { ...createDefaultRoom('WIRE', 'host'), screen: 'lobby', activeGame: 'desembola' };
+  let room: GameRoom = { ...createDefaultRoom('WIRE', 'host'), connectionMode: 'host', screen: 'lobby', activeGame: 'desembola' };
   room.players = ['a', 'b'].map((id) => ({
     id, deviceClientId: id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0,
     connected: true, lastActive: 0, powerCards: { ligacao: false, troca: false, x2: false, menos1: false },
@@ -157,13 +158,13 @@ test('MQTT e WebSocket recebem o mesmo envelope, com reenvio após recarregar TV
     const restartingPhone = readDesembolaPending(room.roomId, 'a')[0];
     const sameRound = room;
     const packets = [...messages, restartingPhone, ...messages].map((message) => JSON.parse(JSON.stringify(message.envelope)));
-    assert.equal(openDesembolaAction(packets[0], messages[1].secretKey), undefined);
+    assert.equal(openDesembolaAction(packets[0], newDeviceKeys().secretKey), undefined);
     await Promise.all(packets.map((payload) => dispatchDesembolaHost(sameRound, update, { payload })));
     assert.equal(room.desembola?.participants.a.count, 1);
     assert.equal(room.desembola?.participants.b.count, 1);
     assert.equal(room.desembola?.results, undefined);
     assert.deepEqual(openDesembolaReceipt(room.desembola!, restartingPhone), { ok: true, word: found });
-    assert.equal(openDesembolaReceipt(room.desembola!, { ...messages[0], secretKey: messages[1].secretKey }), undefined);
+    assert.equal(openDesembolaReceipt(room.desembola!, messages[0], newDeviceKeys()), undefined);
     const restarted = JSON.parse(JSON.stringify(room)) as GameRoom;
     const refreshed = new Map(hostStorage);
     Object.defineProperty(globalThis, 'localStorage', { value: storage(refreshed), configurable: true });
@@ -202,7 +203,7 @@ test('celular recebe a resposta quando a sala muda, sem esperar o reenvio, e a T
   Object.defineProperty(globalThis, 'localStorage', { value: memory(), configurable: true });
   Object.defineProperty(globalThis, 'sessionStorage', { value: memory(), configurable: true });
   globalThis.fetch = async (url) => new Response(await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8'));
-  let room: GameRoom = { ...createDefaultRoom('SYNC', 'host'), screen: 'lobby', activeGame: 'desembola' };
+  let room: GameRoom = { ...createDefaultRoom('SYNC', 'host'), connectionMode: 'host', screen: 'lobby', activeGame: 'desembola' };
   room.players = ['a', 'b'].map((id) => ({
     id, deviceClientId: id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0, waitingNextRound: true,
     connected: true, lastActive: 0, powerCards: { ligacao: false, troca: false, x2: false, menos1: false },

@@ -4,15 +4,18 @@ import { buildNextRoundUpdater } from '../app/buildNextRoundUpdater';
 import { validatePlayerCount } from '../config/gameLimits';
 import { normalizeDesembolaConfig, type DesembolaAction, type DesembolaReply } from '../types/desembola';
 import type { GameRoom } from '../types/game';
+import { syncTeamsRecordFromPlayers } from './teamUtils';
 import { applyDesembolaAction, tickDesembola } from './desembolaEngine';
 import { loadDesembolaDictionary } from './desembolaDictionary';
 import {
   openDesembolaAction, prepareDesembola, readDesembolaPrivate, saveDesembolaPrivate, sealDesembolaReceipt,
 } from './desembolaSession';
+import { bindDesembolaDevice, desembolaHostKey, purgeDesembola, removeStored } from './desembolaStore';
 
 type Update = (updater: (current: GameRoom) => GameRoom) => void;
 const closed = { ok: false, reason: 'closed' } as const;
 const unavailable = { ok: false, reason: 'unavailable' } as const;
+const otherDevice = { ok: false, reason: 'device' } as const;
 
 export async function startDesembolaMatch(room: GameRoom, config: GameRoom['customConfig'], update: Update) {
   const validation = validatePlayerCount('desembola', room.players.length);
@@ -20,10 +23,14 @@ export async function startDesembolaMatch(room: GameRoom, config: GameRoom['cust
   const round = await prepareDesembola(room, config?.desembola);
   update((current) => {
     if (current.roomId !== room.roomId || current.activeGame !== room.activeGame || current.screen !== room.screen) return current;
+    // Uma tela só não tem onde cada pessoa traçar as palavras.
+    if (current.connectionMode === 'local') return current;
+    purgeDesembola(current.roomId);
     saveDesembolaPrivate(current, round);
     const rules = normalizeDesembolaConfig(config?.desembola);
     return {
       ...current, desembola: round.state, screen: 'playing', roundNumber: 1, roundLog: [], timerConfig: 0,
+      matchExtras: {}, tiebreak: null, teams: syncTeamsRecordFromPlayers(current.teams, current.players, true),
       customConfig: config && { ...config, desembola: rules }, maxRounds: rules.rounds,
       players: current.players.map((player) => ({
         ...player, score: 0, roundsPlayed: 0, roundsWon: 0, accuracy: 0,
@@ -43,22 +50,24 @@ export async function dispatchDesembolaHost(
   // A troca de rodada precisa da grade nova. O id antigo impede dois avanços simultâneos.
   const local = 'action' in request ? request : undefined;
   const nextRound = async (current: GameRoom, finish: boolean) => {
-    const state = current.desembola!;
+    // Placar e fase saem da rodada guardada. Sem ela, este aparelho só acompanha: avançar daqui tiraria a partida da TV.
+    const state = readDesembolaPrivate(current)?.state;
+    if (!state) return unavailable;
     if (state.phase !== 'reveal') return closed;
-    // Sem a rodada guardada, este aparelho só acompanha: avançar daqui tiraria a partida da TV.
-    if (!readDesembolaPrivate(current)) return unavailable;
     const config = state.nextConfig ?? state.config;
     const last = finish || (config.rounds !== 0 && state.round >= config.rounds);
     const customConfig = current.customConfig && { ...current.customConfig, desembola: config };
-    const next = last ? undefined : await prepareDesembola(current, config, false);
+    const next = last ? undefined : await prepareDesembola({ ...current, desembola: state }, config, false);
     return new Promise<DesembolaReply>((resolve) => {
       update((latest) => {
-        if (latest.desembola?.id !== roundId || latest.screen !== 'playing' || latest.desembola.phase !== 'reveal') {
+        const kept = readDesembolaPrivate(latest)?.state;
+        if (kept?.id !== roundId || latest.screen !== 'playing' || kept.phase !== 'reveal') {
           resolve(closed);
           return latest;
         }
-        const scored = buildNextRoundUpdater({ setSuddenDeathBanner: () => {}, duvidoEndsEarly: last })(latest);
+        const scored = buildNextRoundUpdater({ setSuddenDeathBanner: () => {}, duvidoEndsEarly: last })({ ...latest, desembola: kept });
         if (next) saveDesembolaPrivate(latest, next);
+        else removeStored('localStorage', desembolaHostKey(latest.roomId));
         resolve({ ok: true });
         return next ? {
           ...scored, desembola: next.state, customConfig, maxRounds: config.rounds,
@@ -80,7 +89,8 @@ export async function dispatchDesembolaHost(
       const state = saved.state;
       const wire = 'payload' in request ? openDesembolaAction(request.payload, saved.secretKey) : undefined;
       const clientId = local?.clientId ?? wire?.clientId;
-      const player = current.players.find((item) => item.id === clientId || item.deviceClientId === clientId);
+      // Pela rede só fala o celular que ocupa o lugar. O id do jogador é público e não serve de prova.
+      const player = current.players.find((item) => item.deviceClientId === clientId || (!!local && item.id === clientId));
       if ((!local && (!wire || wire.roundId !== roundId || wire.playerId !== player?.id)) || !clientId) {
         resolve(closed);
         return current;
@@ -92,6 +102,16 @@ export async function dispatchDesembolaHost(
         if (current.desembola.receipts?.[wire.id] === previous) return current;
         const next = { ...state, revision: state.revision + 1, sentAt: Date.now(), receipts: {
           ...Object.fromEntries(Object.entries(state.receipts ?? {}).slice(-47)), [wire.id]: previous,
+        } };
+        saveDesembolaPrivate(current, { ...saved, state: next });
+        return { ...current, desembola: next };
+      }
+      if (wire && bindDesembolaDevice(current.roomId, wire.clientId, wire.publicKey) !== wire.publicKey) {
+        resolve(otherDevice);
+        if (state.receipts?.[wire.id]) return current;
+        const next = { ...state, revision: state.revision + 1, sentAt: Date.now(), receipts: {
+          ...Object.fromEntries(Object.entries(state.receipts ?? {}).slice(-47)),
+          [wire.id]: sealDesembolaReceipt(otherDevice, wire.publicKey, saved.secretKey),
         } };
         saveDesembolaPrivate(current, { ...saved, state: next });
         return { ...current, desembola: next };
@@ -117,7 +137,6 @@ export async function dispatchDesembolaHost(
   });
 }
 
-const botSchedules = new Map<string, number>();
 const definitionRequests = new Set<string>();
 
 async function lookupDefinition(word: string) {
@@ -147,9 +166,23 @@ async function lookupDefinition(word: string) {
   }
 }
 
+/** Um estado inventado circulou com revisão maior: a rodada guardada passa à frente dele, e os celulares voltam a ela. */
+export function outrunDesembola(update: Update, revision: number) {
+  update((current) => {
+    const saved = readDesembolaPrivate(current);
+    if (!saved) {
+      return { ...current, desembola: current.desembola && { ...current.desembola, revision: Math.max(current.desembola.revision, revision) + 1 } };
+    }
+    const state = { ...saved.state, revision: Math.max(saved.state.revision, revision) + 1, sentAt: Date.now() };
+    saveDesembolaPrivate(current, { ...saved, state });
+    return { ...current, desembola: state };
+  });
+}
+
 export async function updateDesembolaHost(room: GameRoom, update: Update) {
   if (room.screen !== 'playing' || !room.desembola) return;
-  if (!readDesembolaPrivate(room)) return;
+  const held = readDesembolaPrivate(room);
+  if (!held) return;
   const stateId = room.desembola.id;
   const now = Date.now();
   if (room.desembola.phase === 'judging' && room.desembola.config.showDefinition) {
@@ -175,20 +208,21 @@ export async function updateDesembolaHost(room: GameRoom, update: Update) {
   }
   const playing = room.desembola.phase === 'playing' && now >= room.desembola.startsAt;
   const bots = playing ? room.players.filter((player) => isBot(player) && room.desembola!.playerIds.includes(player.id)) : [];
-  const due = bots.filter((bot) => {
-    const key = stateId + bot.id;
-    if (!botSchedules.has(key)) botSchedules.set(key, now + desembolaBotDelay(bot));
-    return now >= botSchedules.get(key)!;
-  });
-  const dictionary = due.length || room.desembola.config.challenges ? await loadDesembolaDictionary() : undefined;
+  // A agenda das IAs mora na rodada guardada: a outra aba da TV vê a jogada marcada e não joga de novo.
+  const due = bots.some((bot) => now >= (held.bots?.[bot.id] ?? Infinity));
+  const dictionary = due || room.desembola.config.challenges ? await loadDesembolaDictionary() : undefined;
   update((current) => {
     const saved = readDesembolaPrivate(current);
     if (current.screen !== 'playing' || current.desembola?.id !== stateId || !saved) return current;
     const state = saved.state;
     let next = tickDesembola(state, saved.ledger, now, dictionary);
     let ledger = saved.ledger;
-    if (next.phase === 'playing' && dictionary) for (const bot of due) {
-      botSchedules.set(stateId + bot.id, now + desembolaBotDelay(bot));
+    let agenda = saved.bots;
+    if (next.phase === 'playing') for (const bot of bots) {
+      const at = agenda?.[bot.id];
+      if (at !== undefined && (now < at || !dictionary)) continue;
+      agenda = { ...agenda, [bot.id]: now + desembolaBotDelay(bot) };
+      if (at === undefined || !dictionary) continue;
       if ((next.participants[bot.id]?.survival?.expiresAt ?? next.endsAt) <= now) continue;
       const action = desembolaBotAction(next, bot, dictionary, ledger.words[bot.id] ?? {});
       if (!action) continue;
@@ -196,10 +230,12 @@ export async function updateDesembolaHost(room: GameRoom, update: Update) {
       next = result.state;
       ledger = result.ledger;
     }
-    if (next === state) return state.revision > current.desembola.revision ? { ...current, desembola: state } : current;
+    if (next === state) {
+      if (agenda !== saved.bots) saveDesembolaPrivate(current, { ...saved, bots: agenda });
+      return state.revision !== current.desembola.revision ? { ...current, desembola: state } : current;
+    }
     next = { ...next, revision: state.revision + 1, sentAt: Date.now() };
-    saveDesembolaPrivate(current, { ...saved, state: next, ledger });
-    if (next.phase === 'reveal') for (const bot of bots) botSchedules.delete(stateId + bot.id);
+    saveDesembolaPrivate(current, { ...saved, state: next, ledger, bots: agenda });
     return { ...current, desembola: next };
   });
 }

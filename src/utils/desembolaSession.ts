@@ -1,8 +1,10 @@
 import nacl from 'tweetnacl';
 import type { DesembolaAction, DesembolaConfig, DesembolaReply, DesembolaState } from '../types/desembola';
-import type { GameRoom } from '../types/game';
+import type { GameRoom, Player } from '../types/game';
 import { loadDesembolaDictionary } from './desembolaDictionary';
-import { newDesembolaLedger, startDesembolaRound, type DesembolaLedger } from './desembolaEngine';
+import { deviceKeys } from './desembolaDevice';
+import { DESEMBOLA_MAX_PLAYERS, newDesembolaLedger, startDesembolaRound, type DesembolaLedger } from './desembolaEngine';
+import { desembolaHostKey, readStored, removeStored, writeStored } from './desembolaStore';
 
 interface WireAction {
   id: string;
@@ -21,20 +23,20 @@ export interface DesembolaPending {
   id: string;
   roundId: string;
   envelope: DesembolaEnvelope;
-  secretKey: string;
 }
 
 interface PrivateRound {
   state: DesembolaState;
   ledger: DesembolaLedger;
   secretKey: string;
+  /** Hora da próxima jogada de cada IA. Fica guardada para que duas abas da TV sigam a mesma agenda. */
+  bots?: Record<string, number>;
 }
 
 const encode = (data: Uint8Array) => btoa(String.fromCharCode(...data));
 const decode = (data: string) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const keyOf = (room: GameRoom) => `rdb:desembola:host:${room.roomId}`;
 const pendingKey = (room: string, user: string) => `rdb:desembola:pending:${room}:${user}`;
 const wordsKey = (room: string, user: string) => `rdb:desembola:mine:${room}:${user}`;
 
@@ -58,6 +60,17 @@ function open<T>(value: string, publicKey: string, secretKey: string): T | undef
   }
 }
 
+const AWAY_MS = 3 * 60 * 1000;
+
+/** Quem joga a rodada: os conectados e quem só ficou com a tela apagada por pouco tempo. */
+export function desembolaRoundPlayers(room: GameRoom, now = Date.now()): string[] {
+  const online = (player: Player) => player.connected !== false || !player.deviceClientId;
+  const able = room.players.filter((player) => online(player) || now - (player.lastActive || 0) < AWAY_MS);
+  if (able.length <= DESEMBOLA_MAX_PLAYERS) return able.map(({ id }) => id);
+  const chosen = new Set([...able.filter(online), ...able.filter((player) => !online(player))].slice(0, DESEMBOLA_MAX_PLAYERS));
+  return able.filter((player) => chosen.has(player)).map(({ id }) => id);
+}
+
 export async function prepareDesembola(room: GameRoom, config: Partial<DesembolaConfig> | undefined, initial = true) {
   const dictionary = await loadDesembolaDictionary();
   const keys = nacl.box.keyPair();
@@ -65,7 +78,7 @@ export async function prepareDesembola(room: GameRoom, config: Partial<Desembola
   const derived = startDesembolaRound({
     id,
     config,
-    playerIds: room.players.filter((player) => player.connected !== false || !player.deviceClientId).map(({ id }) => id),
+    playerIds: desembolaRoundPlayers(room),
     now: Date.now(),
     seed: new DataView(nacl.randomBytes(4).buffer).getUint32(0),
     dictionary,
@@ -79,28 +92,25 @@ export async function prepareDesembola(room: GameRoom, config: Partial<Desembola
 }
 
 export function readDesembolaPrivate(room: GameRoom): PrivateRound | undefined {
-  try {
-    const current = JSON.parse(localStorage.getItem(keyOf(room)) || 'null') as PrivateRound | null;
-    return current && current.state.id === room.desembola?.id ? current : undefined;
-  } catch {
-    return undefined;
-  }
+  const current = readStored<PrivateRound>('localStorage', desembolaHostKey(room.roomId));
+  return current?.state && current.state.id === room.desembola?.id ? current : undefined;
 }
 
 export function saveDesembolaPrivate(room: GameRoom, privateRound: PrivateRound): void {
-  localStorage.setItem(keyOf(room), JSON.stringify(privateRound));
+  writeStored('localStorage', desembolaHostKey(room.roomId), privateRound);
 }
 
-export function wrapDesembolaAction(state: DesembolaState, action: DesembolaAction, clientId: string, playerId: string): DesembolaPending | undefined {
+/** O envelope é fechado com o segredo do próprio celular: só ele consegue falar em nome de quem joga ali. */
+export function wrapDesembolaAction(
+  state: DesembolaState, action: DesembolaAction, clientId: string, playerId: string, keys = deviceKeys(),
+): DesembolaPending | undefined {
   if (!state.transportKey) return;
-  const keys = nacl.box.keyPair();
-  const secretKey = encode(keys.secretKey);
   const id = encode(nacl.randomBytes(12));
   return {
-    id, roundId: state.id, secretKey,
+    id, roundId: state.id,
     envelope: {
-      publicKey: encode(keys.publicKey),
-      box: seal({ id, roundId: state.id, action, clientId, playerId }, state.transportKey, secretKey),
+      publicKey: keys.publicKey,
+      box: seal({ id, roundId: state.id, action, clientId, playerId }, state.transportKey, keys.secretKey),
     },
   };
 }
@@ -120,34 +130,29 @@ export function sealDesembolaReceipt(reply: DesembolaReply, publicKey: string, s
   return seal(reply, publicKey, secretKey);
 }
 
-export function openDesembolaReceipt(state: DesembolaState, pending: DesembolaPending): DesembolaReply | undefined {
+export function openDesembolaReceipt(
+  state: DesembolaState, pending: DesembolaPending, keys = deviceKeys(),
+): DesembolaReply | undefined {
   const receipt = state.receipts?.[pending.id];
-  return receipt && state.transportKey ? open<DesembolaReply>(receipt, state.transportKey, pending.secretKey) : undefined;
+  return receipt && state.transportKey ? open<DesembolaReply>(receipt, state.transportKey, keys.secretKey) : undefined;
 }
 
 export function readDesembolaPending(room: string, clientId: string): DesembolaPending[] {
-  try {
-    return JSON.parse(sessionStorage.getItem(pendingKey(room, clientId)) || '[]');
-  } catch {
-    return [];
-  }
+  const saved = readStored<DesembolaPending[]>('sessionStorage', pendingKey(room, clientId));
+  return Array.isArray(saved) ? saved : [];
 }
 
 export function saveDesembolaPending(room: string, clientId: string, pending: DesembolaPending[]): void {
-  if (pending.length) sessionStorage.setItem(pendingKey(room, clientId), JSON.stringify(pending));
-  else sessionStorage.removeItem(pendingKey(room, clientId));
+  if (pending.length) writeStored('sessionStorage', pendingKey(room, clientId), pending);
+  else removeStored('sessionStorage', pendingKey(room, clientId));
 }
 
 export function readDesembolaOwnWords(room: string, clientId: string, roundId: string): string[] {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(wordsKey(room, clientId)) || 'null');
-    return saved?.roundId === roundId && Array.isArray(saved.words) ? saved.words : [];
-  } catch {
-    return [];
-  }
+  const saved = readStored<{ roundId: string; words: string[] }>('sessionStorage', wordsKey(room, clientId));
+  return saved?.roundId === roundId && Array.isArray(saved.words) ? saved.words : [];
 }
 
 export function saveDesembolaOwnWord(room: string, clientId: string, roundId: string, word: string) {
   const words = readDesembolaOwnWords(room, clientId, roundId);
-  if (!words.includes(word)) sessionStorage.setItem(wordsKey(room, clientId), JSON.stringify({ roundId, words: [...words, word] }));
+  if (!words.includes(word)) writeStored('sessionStorage', wordsKey(room, clientId), { roundId, words: [...words, word] });
 }

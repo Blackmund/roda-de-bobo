@@ -44,8 +44,8 @@ export const DesembolaSetup: React.FC<{
 }> = ({ config, needsPhones, betweenRounds, onChange }) => (
   <>
     {needsPhones && (
-      <p className="rdb-opt des-aviso" role="note" data-testid="des-needs-phones">
-        Cada pessoa joga no próprio celular. Volte e escolha TV + celulares ou só celulares.
+      <p className="rdb-opt des-aviso" role="note" id="des-needs-phones" data-testid="des-needs-phones">
+        O Desembola precisa de celulares: cada pessoa joga no seu. Para começar, volte e escolha TV + celulares ou só celulares.
       </p>
     )}
     {ROWS.filter((r) => (!r.when || r.when(config)) && !(betweenRounds && r.id === 'mode')).map((row) => (

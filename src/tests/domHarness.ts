@@ -1,0 +1,107 @@
+import { registerHooks } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { Window } from 'happy-dom';
+import { createElement, type ReactElement } from 'react';
+import type { GameRoom, Player } from '../types/game';
+import { createDefaultRoom } from '../utils/roomManager';
+import { CloudPartyTransport } from '../utils/cloudPartyTransport';
+
+/** Um navegador de mentira para testar o aparelho inteiro: DOM, armazenamento e o canal por onde a sala circula. */
+registerHooks({
+  load: (url, context, next) =>
+    /\.(css|webp|png|svg)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, context),
+});
+
+const dom = new Window({ url: 'http://localhost/' });
+const g = globalThis as unknown as Record<string, unknown>;
+const own = new Set(['undefined', 'NaN', 'Infinity', 'globalThis', 'window', 'self', 'top', 'parent', 'fetch', 'setTimeout', 'clearTimeout',
+  'setInterval', 'clearInterval', 'queueMicrotask', 'performance', 'console', 'process', 'Buffer', 'WebSocket', 'BroadcastChannel', 'crypto',
+  'URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'Response', 'Request', 'Headers', 'AbortSignal', 'AbortController', 'Blob']);
+for (const key of new Set([...Object.getOwnPropertyNames(dom), ...Object.getOwnPropertyNames(Object.getPrototypeOf(dom))])) {
+  if (own.has(key) || key === 'constructor' || /^(Array|Object|Function|String|Number|Boolean|Symbol|Map|Set|WeakMap|WeakSet|Promise|Proxy|Reflect|JSON|Math|Date|RegExp|.*Error|.*Array|BigInt|Intl|Atomics|DataView|ArrayBuffer|SharedArrayBuffer|WebAssembly|eval|parse.*|is.*|encode.*|decode.*|escape|unescape)$/.test(key)) continue;
+  const value = (dom as unknown as Record<string, unknown>)[key];
+  Object.defineProperty(globalThis, key, { value: typeof value === 'function' && !/^[A-Z]/.test(key) ? value.bind(dom) : value, configurable: true, writable: true });
+}
+Object.defineProperty(globalThis, 'window', { value: globalThis, configurable: true });
+g.scrollTo = () => {};
+// A animação nativa do happy-dom rejeita ao ser cancelada; sem ela, a biblioteca anima por conta própria.
+Reflect.deleteProperty(Element.prototype, 'animate');
+
+// Sem servidor de mensagens: a sala circula pelo BroadcastChannel do próprio transporte.
+Object.defineProperty(CloudPartyTransport.prototype, 'connectMqtt', { value: async () => {}, configurable: true });
+
+export const network = { dictionary: true };
+g.fetch = async (url: unknown) => {
+  if (!String(url).startsWith('/assets/desembola/') || !network.dictionary) throw new Error('sem rede');
+  return new Response(await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8'));
+};
+
+export const CODE = 'SALA22';
+
+export const player = (id: string, over: Partial<Player> = {}): Player => ({
+  id, deviceClientId: id, name: id, avatar: '🔤', color: '#111111', isVip: false, team: 'A', score: 0, connected: true, lastActive: Date.now(),
+  connectionType: 'mobile', powerCards: { ligacao: false, troca: false, x2: false, menos1: false }, ...over,
+});
+
+export const roomWith = (over: Partial<GameRoom> = {}): GameRoom => ({
+  ...createDefaultRoom(CODE, 'dono'), connectionMode: 'host', screen: 'lobby', players: [player('ana', { isVip: true }), player('beto')], ...over,
+});
+
+export interface Wire { type: string; state?: GameRoom; actionType?: string; payload?: Record<string, unknown>; clientId?: string }
+
+/** Os outros aparelhos da sala, vistos pelo canal. */
+export function openWire() {
+  const channel = new BroadcastChannel(`roda_cloud_sync_${CODE}`);
+  const log: Wire[] = [];
+  channel.onmessage = (event) => log.push((event as MessageEvent).data as Wire);
+  return {
+    log,
+    states: () => log.filter((message) => message.type === 'ROOM_STATE_UPDATE').map((message) => message.state!),
+    sendState: (state: GameRoom) => channel.postMessage({ type: 'ROOM_STATE_UPDATE', roomCode: CODE, state: JSON.parse(JSON.stringify(state)), timestamp: Date.now() }),
+    send: (message: object) => channel.postMessage({ roomCode: CODE, timestamp: Date.now(), ...message }),
+    close: () => channel.close(),
+  };
+}
+
+export const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+
+/** Espera de verdade até a condição valer. */
+export async function until(check: () => unknown, what: string, ms = 8000) {
+  const end = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > end) throw new Error(`não aconteceu: ${what}`);
+    await pause(20);
+  }
+}
+/** Faz algo no aparelho e deixa a tela assentar. */
+export const run = async (action: () => unknown) => {
+  await action();
+  await pause(30);
+};
+
+export function resetDevice(path = '/') {
+  localStorage.clear();
+  sessionStorage.clear();
+  dom.happyDOM.setURL(`http://localhost${path}`);
+  network.dictionary = true;
+}
+
+export async function mount(element: ReactElement) {
+  const { createRoot } = await import('react-dom/client');
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await run(() => root.render(element));
+  return { container, unmount: async () => { await run(() => root.unmount()); container.remove(); } };
+}
+
+/** Monta só o hook e devolve o valor mais novo dele. */
+export async function mountHook<T>(hook: () => T) {
+  const current = {} as { value: T };
+  const Probe = () => {
+    current.value = hook();
+    return null;
+  };
+  const mounted = await mount(createElement(Probe));
+  return { current, ...mounted };
+}

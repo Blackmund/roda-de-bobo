@@ -97,7 +97,12 @@ export interface CloudPartyTransportOptions {
     payload?: Record<string, unknown>;
   }) => void;
   onClientPing?: (ping: { clientId: string; playerName?: string; avatar?: string }) => void;
+  /** Devolve false quando a sala recebida não pode virar a que este aparelho reenvia (Desembola). */
+  acceptsState?: (state: GameRoom) => boolean;
 }
+
+/** Ações do Desembola que o aparelho que abriu a sala recebe mesmo quando outro celular conduz o lobby. */
+const DESEMBOLA_OWNER_ACTIONS: ReadonlySet<string> = new Set(['DESEMBOLA_HELLO', 'DESEMBOLA_START']);
 
 export class CloudPartyTransport {
   private client: MqttClient | null = null;
@@ -124,6 +129,7 @@ export class CloudPartyTransport {
   private onJoinRequest?: CloudPartyTransportOptions['onJoinRequest'];
   private onPlayerAction?: CloudPartyTransportOptions['onPlayerAction'];
   private onClientPing?: CloudPartyTransportOptions['onClientPing'];
+  private acceptsState?: CloudPartyTransportOptions['acceptsState'];
 
   constructor(options: CloudPartyTransportOptions) {
     this.roomCode = (options.roomCode || 'RODA').toUpperCase().trim();
@@ -139,6 +145,7 @@ export class CloudPartyTransport {
     this.onJoinRequest = options.onJoinRequest;
     this.onPlayerAction = options.onPlayerAction;
     this.onClientPing = options.onClientPing;
+    this.acceptsState = options.acceptsState;
 
     this.initLocalBroadcast();
     this.initServerWebSocket();
@@ -157,6 +164,22 @@ export class CloudPartyTransport {
         // ignore callback errors
       }
     }
+  }
+
+  /**
+   * Troca de papel sem reconectar (Desembola só com celulares). A sala entregue aqui é publicada por quem conduz,
+   * então a mensagem retida no servidor de mensagens é sempre a mais nova.
+   */
+  public setHost(isHost: boolean, state?: GameRoom) {
+    if (this.isHost === isHost) return;
+    if (!isHost && state) this.publishStateUpdate(state);
+    this.isHost = isHost;
+    if (isHost && state) this.publishStateUpdate(state);
+  }
+
+  /** A sala que este aparelho reenvia a quem pedir. */
+  public keepState(state: GameRoom) {
+    this.lastKnownState = state;
   }
 
   public getStatus(): TransportStatus {
@@ -458,7 +481,8 @@ export class CloudPartyTransport {
       case 'HOST_PONG':
       case 'ROOM_STATE_UPDATE': {
         if (msg.state && typeof msg.state === 'object') {
-          if (!this.lastKnownState || (msg.state.lastUpdated || 0) >= (this.lastKnownState.lastUpdated || 0)) {
+          if (this.acceptsState?.(msg.state as GameRoom) !== false &&
+            (!this.lastKnownState || (msg.state.lastUpdated || 0) >= (this.lastKnownState.lastUpdated || 0))) {
             this.lastKnownState = msg.state as GameRoom;
           }
           if (this.onStateUpdate) {
@@ -497,7 +521,7 @@ export class CloudPartyTransport {
       }
 
       case 'PLAYER_ACTION': {
-        if (this.isHost && this.onPlayerAction) {
+        if ((this.isHost || DESEMBOLA_OWNER_ACTIONS.has(msg.actionType)) && this.onPlayerAction) {
           this.onPlayerAction({
             clientId: msg.clientId,
             playerId: msg.playerId,

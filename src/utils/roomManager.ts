@@ -53,8 +53,13 @@ import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { timerOnlyPatch, sameRoomContent } from './timerTick';
 import { limitRoomGrowth } from './limitRoomGrowth';
 import { roomWriteKey } from './roomWriteKey';
-import type { SendDesembolaAction } from '../types/desembola';
+import type { DesembolaConfig, SendDesembolaAction } from '../types/desembola';
 import type { createDesembolaEndpoint } from './desembolaTransport';
+import { actsAsRoomHost, ownsDesembola, type DesembolaDevice } from '../app/desembolaRole';
+import {
+  acceptFromOutside, inDesembolaMatch, isFarFuture, isImpossibleForPhone, resumeOwnMatch, revisionToBeat, takesOccupiedSeat
+} from './desembolaGuard';
+import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, ownsDesembolaRoom, removeStored } from './desembolaStore';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -132,17 +137,35 @@ export function createDefaultRoom(roomId: string, hostId: string): GameRoom {
   };
 }
 
-export function useGameRoom(roomId: string, currentUserId: string, isHost: boolean = false, isPad = false) {
+export interface DesembolaStartRequest {
+  id: string;
+  config?: Partial<DesembolaConfig>;
+}
+
+export function useGameRoom(
+  roomId: string,
+  currentUserId: string,
+  isHost: boolean = false,
+  isPad = false,
+  desembola: { phoneRoute?: boolean; onStart?: (request: DesembolaStartRequest) => void } = {}
+) {
+  const device: DesembolaDevice = { clientId: currentUserId, hostView: isHost, phoneRoute: desembola.phoneRoute ?? !isHost };
+  const deviceRef = useRef(device);
+  deviceRef.current = device;
+  const onDesembolaStartRef = useRef(desembola.onStart);
+  onDesembolaStartRef.current = desembola.onStart;
+  // "Ver Tela da TV" em outro aparelho: a partida de Desembola salva aqui é só um espelho, e não uma partida a retomar.
+  const isMirror = (saved: GameRoom | null) => !!saved && inDesembolaMatch(saved) && !ownsDesembola(saved, device);
   const [resumableRoom, setResumableRoom] = useState<GameRoom | null>(() => {
     if (!isHost) return null;
     const saved = loadRoomStateFromStorage(roomId);
-    return isResumableGame(saved) ? saved : null;
+    return isResumableGame(saved) && !isMirror(saved) ? saved : null;
   });
 
   const [room, setRoom] = useState<GameRoom>(() => {
     const base = createDefaultRoom(roomId, currentUserId);
     const saved = loadRoomStateFromStorage(roomId);
-    if (saved && isHost) {
+    if (saved && isHost && !isMirror(saved)) {
       const hasPlayers = (saved.players || []).length >= 2;
       return {
         ...base,
@@ -160,7 +183,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         sessionStats: saved.sessionStats || base.sessionStats
       };
     }
-    return saved && !isHost
+    return saved
       ? { ...saved, lastUpdated: 0 }
       : { ...base, lastUpdated: isHost ? Date.now() : 0 };
   });
@@ -187,6 +210,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const lastLocalUpdateRef = useRef<number>(0);
   const roomRef = useRef<GameRoom>(room);
   roomRef.current = room;
+  // No Desembola quem fala pela sala é quem a abriu, com a tela da TV ou como celular; nos outros jogos nada muda.
+  const acting = actsAsRoomHost(room, device);
+  const acts = useCallback(() => actsAsRoomHost(roomRef.current, deviceRef.current), []);
+  const healRef = useRef<{ at: number; revision: number } | null>(null);
+  const lastDesembolaRef = useRef<string | undefined>(undefined);
+  if (room.desembola) lastDesembolaRef.current = room.desembola.id;
 
   const pendingJoinRequestRef = useRef<{
     roomCode: string;
@@ -202,12 +231,64 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const desembolaEndpoint = useRef<ReturnType<typeof createDesembolaEndpoint> | null>(null);
   const [desembolaOwnWords, setDesembolaOwnWords] = useState<string[]>([]);
 
+  /** Esta aba só acompanha a partida que outra aba do mesmo navegador conduz: a sala salva é a da outra. */
+  const saveRoom = useCallback((state: GameRoom) => {
+    if (state.activeGame === 'desembola' && ownsDesembolaRoom(state, currentUserId) && !ownsDesembola(state, deviceRef.current)) return;
+    saveRoomStateToStorage(state);
+  }, [currentUserId]);
+
+  /** Um estado recusado também chegou aos celulares: a sala verdadeira é publicada por cima dele. */
+  const healDesembola = useCallback((own: GameRoom, refused: GameRoom) => {
+    const pending = healRef.current;
+    healRef.current = {
+      at: Math.max(pending?.at ?? 0, refused.lastUpdated || 0),
+      revision: Math.max(pending?.revision ?? 0, revisionToBeat(own, refused))
+    };
+    if (pending) return;
+    window.setTimeout(() => {
+      void import('./desembolaRoom').then(({ outrunDesembola }) => {
+        const heal = healRef.current;
+        healRef.current = null;
+        if (!heal || unmountedRef.current || !inDesembolaMatch(roomRef.current)) return;
+        lastLocalUpdateRef.current = Math.max(lastLocalUpdateRef.current, heal.at);
+        outrunDesembola((updater) => rebroadcastRef.current?.(updater), heal.revision);
+      }).catch(() => { healRef.current = null; });
+    }, 150);
+  }, []);
+
   const applyRemoteState = useCallback((raw: GameRoom) => {
     // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
-    const incoming = normalizeRoomState(raw);
-    if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
-        incoming.naSuaFaixa?.rulesVersion !== 2)) return;
+    const received = normalizeRoomState(raw);
+    if (!received || (received.activeGame === 'na-sua-faixa' && received.screen === 'playing' &&
+        received.naSuaFaixa?.rulesVersion !== 2)) return;
     setRoom((prev) => {
+      const isHost = actsAsRoomHost(prev, deviceRef.current);
+      const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
+      const older = (received.lastUpdated || 0) < currentTs;
+      const inMatch = inDesembolaMatch(prev);
+      let incoming = received;
+      if (prev.activeGame === 'desembola' || received.activeGame === 'desembola') {
+        if (ownsDesembola(prev, deviceRef.current)) {
+          if (isFarFuture(received) || (inMatch && (received.lastUpdated || 0) <= currentTs)) return prev;
+          const accepted = inMatch && !received.players.length ? undefined : acceptFromOutside(prev, received);
+          if (!accepted) {
+            // Outra aba desta mesma TV já gravou a sala nova: vale a gravada, nunca a que veio pela rede.
+            const saved = loadRoomStateFromStorage(prev.roomId);
+            if (saved && (saved.lastUpdated || 0) > currentTs) {
+              lastLocalUpdateRef.current = saved.lastUpdated;
+              return saved;
+            }
+            if (inMatch) healDesembola(prev, received);
+            return prev;
+          }
+          incoming = accepted;
+          // A saída do jogo passa a valer para todos, inclusive para quem entrar depois.
+          if (inMatch) window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
+        } else if (isImpossibleForPhone(prev, received) || (older && received.activeGame === 'desembola' &&
+          (prev.activeGame === 'desembola' || received.desembola?.id === lastDesembolaRef.current))) {
+          return prev;
+        }
+      }
       const newState = incoming.desembola && prev.desembola?.id === incoming.desembola.id &&
         prev.desembola.revision > incoming.desembola.revision
         ? { ...incoming, desembola: prev.desembola } : incoming;
@@ -216,9 +297,6 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         return prev;
       }
 
-      const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
-      if (!isHost && prev.activeGame === 'desembola' && newState.activeGame === 'desembola' &&
-        (newState.lastUpdated || 0) < currentTs) return prev;
       const remoteFaixa = newState.activeGame === 'na-sua-faixa' && newState.screen === 'playing'
         ? newState.naSuaFaixa : undefined;
       if (isHost && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
@@ -242,7 +320,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
         // Host: um celular que entregou junto com outro (ou com uma IA) nao apaga a entrega alheia.
         const accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
-        saveRoomStateToStorage(accepted);
+        saveRoom(accepted);
         if (isHost && accepted !== newState) {
           // devolve a sala completa para os celulares e para o servidor
           window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
@@ -256,7 +334,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
       return prev;
     });
-  }, [isHost]);
+  }, [isHost, healDesembola, saveRoom]);
 
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
   const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom, opts?: { force?: boolean }) => {
@@ -277,12 +355,13 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       // So um cronometro andou: patch pequeno para os celulares, sem republicar a sala inteira
       // (antes eram ~50 KB por segundo em MQTT, WS, POST e localStorage durante cada timer).
+      const isHost = actsAsRoomHost(updated, deviceRef.current);
       const tick = isHost ? timerOnlyPatch(prev, updated) : null;
       if (tick && cloudTransportRef.current) {
         cloudTransportRef.current.publishTimerTick(prev.lastUpdated, updated, tick);
         if (Date.now() - lastTickStoreRef.current > 5000) {
           lastTickStoreRef.current = Date.now();
-          saveRoomStateToStorage(updated);
+          saveRoom(updated);
         }
         if (broadcastRef.current) {
           try {
@@ -295,7 +374,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
 
       // Persist in localStorage
-      saveRoomStateToStorage(updated);
+      saveRoom(updated);
 
       // Nuvem: MQTT, BroadcastChannel do transporte, WebSocket do servidor e POST (publishStateUpdate)
       if (cloudTransportRef.current) {
@@ -320,7 +399,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       return updated;
     });
-  }, [isHost]);
+  }, [isHost, saveRoom]);
 
   rebroadcastRef.current = (updater) => broadcastState(updater, { force: true });
 
@@ -431,11 +510,12 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
     // Check localStorage on mount before server hydration
     const localSaved = loadRoomStateFromStorage(activeRoomCode);
-    if (isHost && isResumableGame(localSaved)) {
+    const speaks = acts();
+    if (isHost && speaks && isResumableGame(localSaved)) {
       setResumableRoom(localSaved);
     }
     // TV recarregada no meio do Desembola: anuncia a partida salva, e não uma sala vazia que tiraria o celular do traço.
-    const firstState = isHost && localSaved?.activeGame === 'desembola' && lastLocalUpdateRef.current === 0 && shouldAutoResume(localSaved)
+    const firstState = isHost && speaks && localSaved?.activeGame === 'desembola' && lastLocalUpdateRef.current === 0 && shouldAutoResume(localSaved)
       ? localSaved : roomRef.current;
 
     // 1. Setup BroadcastChannel
@@ -460,7 +540,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           const supaSub = subscribeSupabaseRoomChannel({
             roomId: activeRoomCode,
             userId: currentUserId,
-            isHost,
+            isHost: speaks,
             onStatusChange: (status) => {
               if (status === 'Connected') {
                 setConnectionStatus('Connected');
@@ -488,8 +568,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     const cloudTransport = new CloudPartyTransport({
       roomCode: activeRoomCode,
       clientId: currentUserId,
-      isHost,
-      initialState: isHost ? firstState : undefined,
+      isHost: speaks,
+      initialState: speaks ? firstState : undefined,
       isPad,
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
@@ -502,12 +582,18 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           setConnectionStatus('Offline');
         }
       },
+      acceptsState: (state) => {
+        const own = roomRef.current;
+        if ((own.activeGame !== 'desembola' && state.activeGame !== 'desembola') || !ownsDesembola(own, deviceRef.current)) return true;
+        return !isFarFuture(state) && !!state.players?.length && !!acceptFromOutside(own, state);
+      },
       onStateUpdate: (newState) => {
         if (unmountedRef.current) return;
         applyRemoteState(newState);
       },
       onJoinRequest: (req) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current || !acts()) return;
+        if (roomRef.current.activeGame === 'desembola' && takesOccupiedSeat(roomRef.current, req.clientId)) return;
         sounds.playSuccess();
         broadcastState((prev) => {
           const { nextRoom } = claimOrRegisterPlayerInRoom(prev, {
@@ -523,7 +609,18 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         });
       },
       onPlayerAction: (action) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current) return;
+        if (action.actionType === 'DESEMBOLA_HELLO') {
+          if (typeof action.clientId === 'string' && ownsDesembola(roomRef.current, deviceRef.current)) {
+            bindDesembolaDevice(activeRoomCode, action.clientId, action.payload?.publicKey);
+          }
+          return;
+        }
+        if (action.actionType === 'DESEMBOLA_START') {
+          if (typeof action.payload?.id === 'string') onDesembolaStartRef.current?.(action.payload as unknown as DesembolaStartRequest);
+          return;
+        }
+        if (!acts()) return;
         if (action.actionType === 'BUZZ_READY') {
           sounds.playSuccess();
           broadcastState((prev) => triggerBuzzReadyInRoom(prev, action.playerId));
@@ -533,7 +630,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
       },
       onClientPing: (ping) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current || !acts()) return;
         // presenca: guarda o ultimo sinal do celular; se ele estava offline, volta a aparecer conectado
         const now = Date.now();
         lastSeenRef.current.set(ping.clientId, now);
@@ -562,13 +659,13 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     cloudTransportRef.current = cloudTransport;
 
     // If Host is initializing or switching room codes, immediately publish state to local REST server
-    if (isHost && firstState) {
+    if (speaks && firstState) {
       postToApi(`/api/rooms/${activeRoomCode}/state`, { ...firstState, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
     }
 
     // If Mobile Controller switched room codes while joining, immediately dispatch the pending join request
     if (
-      !isHost &&
+      !speaks &&
       pendingJoinRequestRef.current &&
       pendingJoinRequestRef.current.roomCode.toUpperCase() === activeRoomCode
     ) {
@@ -644,7 +741,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         });
       } else if (msg.type === 'REQUEST_FULL_STATE') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (isHost) {
+        if (acts()) {
           setRoom((current) => {
             emitPartyProtocolMessage({
               type: 'FULL_STATE_RESPONSE',
@@ -672,7 +769,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         setRoom((prev) => triggerBuzzReadyInRoom(prev, msg.payload.playerId));
       } else if (msg.type === 'HEARTBEAT_PING') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (!isHost) {
+        if (!acts()) {
           emitPartyProtocolMessage({
             type: 'HEARTBEAT_PONG',
             payload: {
@@ -684,7 +781,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
       } else if (msg.type === 'HEARTBEAT_PONG') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (isHost) {
+        if (acts()) {
           setRoom((prev) => ({
             ...prev,
             players: prev.players.map((p) =>
@@ -700,7 +797,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     // 4-second Heartbeat Ping/Pong loop
     const heartbeatInterval = window.setInterval(() => {
       if (unmountedRef.current) return;
-      if (isHost) {
+      if (acts()) {
         // celular sem sinal ha mais de 15 s aparece offline na TV e em todos os aparelhos: a mudanca e publicada
         // (antes ficava so no estado local da TV, e o servidor e os celulares continuavam vendo "conectado")
         const lastSeen = (p: Player) =>
@@ -708,9 +805,16 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         const current = roomRef.current;
         // Desembola só com celulares: quem conduz também joga neste aparelho, que não manda sinal para si mesmo.
         if (current?.activeGame === 'desembola') lastSeenRef.current.set(currentUserId, Date.now());
-        if (current && markStalePlayersOffline(current, Date.now(), undefined, lastSeen) !== current) {
-          rebroadcastRef.current?.((prev) => markStalePlayersOffline(prev, Date.now(), undefined, lastSeen));
-        }
+        const markOffline = (prev: GameRoom) => {
+          const next = markStalePlayersOffline(prev, Date.now(), undefined, lastSeen);
+          if (next === prev || prev.activeGame !== 'desembola') return next;
+          // Desembola: guarda quando o sinal sumiu. Quem só apagou a tela por pouco tempo ainda entra na rodada seguinte.
+          return {
+            ...next,
+            players: next.players.map((p, i) => (p === prev.players[i] ? p : { ...p, lastActive: lastSeen(p) || Date.now() }))
+          };
+        };
+        if (current && markOffline(current) !== current) rebroadcastRef.current?.(markOffline);
         emitPartyProtocolMessage({
           type: 'HEARTBEAT_PING',
           payload: {
@@ -739,10 +843,14 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         setConnectionStatus('Connected');
         const serverState = normalizeRoomState(json?.state);
 
-        if (isHost) {
+        if (isHost && speaks) {
           // Determine the best saved state between localStorage and server memory
+          const ownMatch = localSaved && serverState && (localSaved.activeGame === 'desembola' || serverState.activeGame === 'desembola') &&
+            ownsDesembola(localSaved, deviceRef.current);
           const candidateSaved =
-            localSaved && (!serverState || localSaved.lastUpdated >= serverState.lastUpdated)
+            ownMatch && serverState.lastUpdated > localSaved.lastUpdated
+              ? resumeOwnMatch(localSaved, serverState)
+              : localSaved && (!serverState || localSaved.lastUpdated >= serverState.lastUpdated)
               ? localSaved
               : serverState;
 
@@ -780,7 +888,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         if (unmountedRef.current) return;
         if (!navigator.onLine) setConnectionStatus('Offline');
         // sem servidor: a sala salva neste aparelho ainda volta sozinha para a partida
-        if (isHost && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
+        if (isHost && speaks && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
           setResumableRoom(null);
           broadcastState(() => ({ ...localSaved }));
         }
@@ -807,7 +915,34 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         esRef.current = null;
       }
     };
-  }, [activeRoomCode, roomId, currentUserId, isHost, isPad, applyRemoteState, connectRealtime, broadcastState]);
+  }, [activeRoomCode, roomId, currentUserId, isHost, isPad, applyRemoteState, connectRealtime, broadcastState, acts]);
+
+  // Desembola: o papel deste aparelho na sala muda sem derrubar a conexão, para nenhuma mensagem se perder na troca.
+  useEffect(() => {
+    cloudTransportRef.current?.setHost(acting, ownsDesembola(roomRef.current, deviceRef.current) ? roomRef.current : undefined);
+  }, [acting]);
+  useEffect(() => {
+    if (acting && room.activeGame === 'desembola') cloudTransportRef.current?.keepState(room);
+  }, [acting, room]);
+
+  // Celular: apresenta a própria chave pública a quem abriu a sala, antes de qualquer partida. O segredo não sai daqui.
+  const deviceKeyRef = useRef<string | null>(null);
+  const sayHello = useCallback(() => {
+    if (deviceKeyRef.current) {
+      cloudTransportRef.current?.sendPlayerAction(currentUserId, 'DESEMBOLA_HELLO', { publicKey: deviceKeyRef.current });
+    }
+  }, [currentUserId]);
+  const choseDesembola = room.activeGame === 'desembola';
+  useEffect(() => {
+    if (isHost) return;
+    let cancelled = false;
+    void import('./desembolaDevice').then(({ deviceKeys }) => {
+      if (cancelled) return;
+      deviceKeyRef.current = deviceKeys().publicKey;
+      sayHello();
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [isHost, activeRoomCode, choseDesembola, sayHello]);
 
   const reconnectRoom = useCallback(() => {
     reconnectAttemptRef.current = 0;
@@ -872,7 +1007,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   ) => {
     const effectiveClientId = targetPlayerId || currentUserId;
 
-    if (!isHost) {
+    if (!acting) {
       const currentRoom = roomRef.current;
       const effectiveRoomCode = (targetRoomCodeOverride || currentRoom.roomId || roomId || 'RODA').toUpperCase();
       const baseRoomForClaim: GameRoom =
@@ -943,6 +1078,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           timestamp: Date.now()
         });
 
+        sayHello();
         if (cloudTransportRef.current) {
           cloudTransportRef.current.sendJoinRequest({
             name: claimedPlayer.name,
@@ -1155,6 +1291,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const removePlayer = (playerId: string) => {
     broadcastState((prev) => {
       const updatedPlayers = prev.players.filter((p) => p.id !== playerId);
+      const removedDevice = prev.players.find((p) => p.id === playerId)?.deviceClientId;
+      if (removedDevice) forgetDesembolaDevice(prev.roomId, removedDevice);
       if (updatedPlayers.length > 0 && !updatedPlayers.some((p) => p.isVip)) {
         updatedPlayers[0] = { ...updatedPlayers[0], isVip: true };
       }
@@ -1225,7 +1363,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   };
 
   const buzzReadyOnTv = (playerId: string) => {
-    if (!isHost) {
+    if (!acting) {
       cloudTransportRef.current?.sendPlayerAction(playerId, 'BUZZ_READY');
       fetch(`/api/rooms/${activeRoomCode}/action`, {
         method: 'POST',
@@ -1277,17 +1415,29 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const sendDesembolaAction: SendDesembolaAction = useCallback(async (action) =>
     desembolaEndpoint.current?.send(action) ?? { ok: false, reason: 'unavailable' }, []);
 
-  const desembolaActive = room.activeGame === 'desembola' && room.screen === 'playing';
+  /** Pede a partida ao aparelho que abriu a sala. Quem pede repete até ela começar; o id evita começar duas vezes. */
+  const requestDesembolaStart = useCallback((request: DesembolaStartRequest) => {
+    cloudTransportRef.current?.sendPlayerAction(currentUserId, 'DESEMBOLA_START', { ...request });
+  }, [currentUserId]);
+
+  const desembolaHost = choseDesembola && acting;
+  const desembolaActive = choseDesembola && room.screen === 'playing';
+  // Saiu da partida: a rodada guardada não serve mais. Na recarga isto não roda, e ela continua guardada.
+  const conducted = useRef(false);
+  useEffect(() => {
+    if (conducted.current && !desembolaActive) removeStored('localStorage', desembolaHostKey(activeRoomCode));
+    conducted.current = desembolaActive && desembolaHost;
+  }, [activeRoomCode, desembolaActive, desembolaHost]);
   useEffect(() => {
     if (!desembolaActive) return;
     let cancelled = false;
-    void import('./desembolaTransport').then(({ createDesembolaEndpoint, DESEMBOLA_ACTION }) => {
+    void import('./desembolaTransport').then(({ createDesembolaEndpoint }) => {
       if (cancelled) return;
       desembolaEndpoint.current = createDesembolaEndpoint({
-        roomCode: activeRoomCode, clientId: currentUserId, host: isHost,
+        roomCode: activeRoomCode, clientId: currentUserId, host: desembolaHost,
         getRoom: () => roomRef.current,
         update: broadcastState,
-        publish: (playerId, envelope) => cloudTransportRef.current?.sendPlayerAction(playerId, DESEMBOLA_ACTION, { ...envelope }),
+        publish: (playerId, envelope) => cloudTransportRef.current?.sendPlayerAction(playerId, 'DESEMBOLA_ACTION', { ...envelope }),
         onOwnWords: (words) => {
           setDesembolaOwnWords((previous) => previous.join('|') === words.join('|') ? previous : words);
         },
@@ -1298,7 +1448,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       desembolaEndpoint.current?.stop();
       desembolaEndpoint.current = null;
     };
-  }, [activeRoomCode, broadcastState, currentUserId, desembolaActive, isHost]);
+  }, [activeRoomCode, broadcastState, currentUserId, desembolaActive, desembolaHost]);
   useEffect(() => { desembolaEndpoint.current?.sync(); }, [room.desembola?.id, room.desembola?.revision]);
 
   return {
@@ -1313,6 +1463,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     broadcastState,
     sendDesembolaAction,
     desembolaOwnWords,
+    desembolaHost,
+    requestDesembolaStart,
     updateScreen,
     selectGame,
     registerPlayer,

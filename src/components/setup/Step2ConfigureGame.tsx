@@ -39,6 +39,7 @@ import { PONTINHOS_TEMAS, pontinhosPool } from '../../data/pontinhosBank';
 import { isIndividualGame } from '../../config/gameLimits';
 import { normalizeDesembolaConfig } from '../../types/desembola';
 import { DesembolaSetup } from '../desembola/DesembolaSetup';
+import { needsPhones } from '../../app/desembolaRole';
 import { DES_MODES } from '../desembola/desembolaUi';
 
 type TagGroup = { label: string; tags: ReadonlyArray<{ id: string; label: string }> };
@@ -272,6 +273,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
   onSwitchGame,
   connectionMode
 }) => {
+  const startBlocked = needsPhones(activeGame, connectionMode as GameCustomConfig['connectionMode']);
   const isQSE = activeGame === 'quem-sou-eu' || activeGame === 'onde-estou';
   const isGeo = activeGame === 'estadios';
   const isPon = activeGame === 'pontinhos';
@@ -477,7 +479,7 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
           {isDesembola && (
             <DesembolaSetup
               config={desembola}
-              needsPhones={connectionMode === 'local'}
+              needsPhones={startBlocked}
               onChange={(patch) => onChangeCustomConfig((prev) => ({ ...prev, desembola: { ...normalizeDesembolaConfig(prev.desembola), ...patch } }))}
             />
           )}
@@ -757,6 +759,8 @@ export const Step2ConfigureGame: React.FC<Step2ConfigureGameProps> = React.memo(
               type="button"
               data-testid="setup-start-direct-btn"
               className="rdb-btn rdb-setup-start"
+              disabled={startBlocked}
+              aria-describedby={startBlocked ? 'des-needs-phones' : undefined}
               onClick={() => {
                 sounds.playPowerup();
                 onStartDirectly();
