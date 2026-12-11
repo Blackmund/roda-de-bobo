@@ -154,9 +154,12 @@ export interface DuvidoGameState {
   timerSeconds: number;
   timerActive: boolean;
   validCount: number;
+  acceptedItems?: (string | null)[];
   challengedTeam: TeamId | null;
+  doubtingTeam?: TeamId;
   challengedPlayerId: string | null;
   resultWinnerTeam: TeamId | null;
+  creditedTeam?: TeamId | null;
   resultReason: string;
 }
 

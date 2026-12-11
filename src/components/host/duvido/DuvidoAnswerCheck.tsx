@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, X, Search } from 'lucide-react';
 import { sounds } from '../../../utils/soundEffects';
+import { normalizeDuvidoAnswer } from '../../../utils/duvidoScoring';
 
 export interface DuvidoCheckVerdict {
   answer: string;
-  verdict: 'valid' | 'invalid' | 'uncertain';
+  verdict: 'valid' | 'invalid' | 'uncertain' | 'duplicate';
   explanation: string;
 }
 
@@ -16,17 +17,9 @@ interface DuvidoAnswerCheckProps {
   onChangeQuery: (val: string) => void;
   result: DuvidoCheckVerdict | null;
   onResult: (res: DuvidoCheckVerdict | null) => void;
+  acceptedItems?: (string | null)[];
   compact?: boolean;
 }
-
-const normalizeText = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
   category,
@@ -36,19 +29,23 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
   onChangeQuery,
   result,
   onResult,
+  acceptedItems,
   compact = false
 }) => {
   const [checking, setChecking] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
 
   const handleCheck = async () => {
     const clean = query.trim();
-    if (!clean || checking) return;
-
-    const normAnswer = normalizeText(clean);
-    const localMatch = examples.find((ex) => {
-      const normEx = normalizeText(ex);
-      return normEx === normAnswer || (normAnswer.length >= 4 && normEx.includes(normAnswer));
-    });
+    const normAnswer = normalizeDuvidoAnswer(clean);
+    if (!normAnswer || pending.current) return;
+    if (acceptedItems?.includes(normAnswer)) {
+      sounds.playTick();
+      onResult({ answer: clean, verdict: 'duplicate', explanation: 'Este item já foi contado na rodada.' });
+      return;
+    }
+    const localMatch = examples.find((ex) => normalizeDuvidoAnswer(ex) === normAnswer);
 
     if (localMatch) {
       sounds.playSuccess();
@@ -60,15 +57,19 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
       return;
     }
 
+    const request = new AbortController();
+    pending.current = request;
     setChecking(true);
     try {
       const res = await fetch('/api/duvido-check', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category, ruleTip, examples, answer: clean })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
+      if (request.signal.aborted) return;
       const verdict: DuvidoCheckVerdict['verdict'] =
         data?.verdict === 'valid' || data?.verdict === 'invalid' ? data.verdict : 'uncertain';
       if (verdict === 'valid') sounds.playSuccess();
@@ -81,6 +82,7 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
         explanation: String(data?.explanation || 'O árbitro decide.')
       });
     } catch {
+      if (request.signal.aborted) return;
       sounds.playTick();
       onResult({
         answer: clean,
@@ -88,7 +90,8 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
         explanation: 'Não consta no gabarito da rodada — o árbitro decide.'
       });
     } finally {
-      setChecking(false);
+      pending.current = null;
+      if (!request.signal.aborted) setChecking(false);
     }
   };
 
@@ -102,9 +105,10 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
           type="text"
           data-testid="duvido-check-input"
           value={query}
+          disabled={checking}
           onChange={(e) => {
             onChangeQuery(e.target.value);
-            if (!e.target.value.trim()) onResult(null);
+            onResult(null);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -121,7 +125,7 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
           data-testid="duvido-check-btn"
           className="rdb-btn rdb-duv-check-btn"
           onClick={handleCheck}
-          disabled={!query.trim() || checking}
+          disabled={!normalizeDuvidoAnswer(query) || checking}
         >
           <Search size={14} />
           <span>{checking ? 'Checando...' : 'Checar'}</span>
@@ -130,7 +134,8 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
       {result && (
         <div
           data-testid="duvido-check-result"
-          className={`rdb-duv-check-res is-${result.verdict}`}
+          className={`rdb-duv-check-res is-${result.verdict === 'duplicate' ? 'uncertain' : result.verdict}`}
+          role="status"
         >
           <span className="rdb-duv-check-badge">
             {result.verdict === 'valid' ? (
@@ -142,7 +147,7 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
               ? 'Válido'
               : result.verdict === 'invalid'
               ? 'Inválido'
-              : 'Dúvida'}
+              : result.verdict === 'duplicate' ? 'Repetido' : 'Dúvida'}
           </span>
           <span className="rdb-duv-check-msg">
             <strong>{result.answer}:</strong> {result.explanation}

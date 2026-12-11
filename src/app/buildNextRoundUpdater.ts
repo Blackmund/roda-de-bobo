@@ -20,6 +20,7 @@ import {
 } from './tiebreak';
 import { applyRoundResults, mergeRoundExtras } from '../utils/matchExtras';
 import { accumulateRoundPlayerScores, buildMatchMVPSnapshot, buildTeamCollectiveMVPSnapshot, buildRoundActivityEvent } from '../utils/sessionPersistence';
+import { isDuvidoShowWon } from '../config/rulesets';
 
 interface buildNextRoundUpdaterDeps {
   setSuddenDeathBanner: React.Dispatch<React.SetStateAction<string | null>>;
@@ -35,16 +36,20 @@ export const buildNextRoundUpdater = ({
       if (desembola && (prev.screen !== 'playing' || desembola.phase !== 'reveal')) return prev;
       if (prev.activeGame === 'na-sua-faixa' && (prev.screen !== 'playing' ||
           prev.naSuaFaixa?.phase !== 'REVEAL' || prev.naSuaFaixa.usedCards.length !== prev.roundNumber)) return prev;
+      const isDuvido = prev.activeGame === 'duvido';
+      if (isDuvido && (prev.screen !== 'playing' || prev.duvido?.phase !== 'RESULT')) return prev;
       // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts); no desempate so os empatados pontuam
       const filtered = filterTiebreakRound(prev, computeRoundTeamPoints(prev), accumulateRoundPlayerScores(prev));
       const roundPts = filtered.roundPts;
 
       const roundPointsA = roundPts.A;
       const roundPointsB = roundPts.B;
-      const newScoreA = prev.teams.A.score + roundPts.A;
-      const newScoreB = prev.teams.B.score + roundPts.B;
-      const newScoreC = (prev.teams.C?.score || 0) + roundPts.C;
-      const newScoreD = (prev.teams.D?.score || 0) + roundPts.D;
+      const credited = isDuvido ? prev.duvido?.creditedTeam : null;
+      const teamScore = (team: TeamId) => (prev.teams[team]?.score || 0) + roundPts[team] - Number(credited === team);
+      const newScoreA = teamScore('A');
+      const newScoreB = teamScore('B');
+      const newScoreC = teamScore('C');
+      const newScoreD = teamScore('D');
       const updatedPlayers = filtered.players;
 
       const updatedTeams = {
@@ -103,6 +108,7 @@ export const buildNextRoundUpdater = ({
       const activeTeamIds = getActiveTeamIds(prev);
       const teamScores = Object.fromEntries(activeTeamIds.map((t) => [t, updatedTeams[t]?.score || 0])) as Record<TeamId, number>;
       const maxTeamScore = Math.max(...activeTeamIds.map((t) => teamScores[t]), 0);
+      const duvidoShowWon = isDuvido && isDuvidoShowWon(prev.customConfig, maxTeamScore);
 
       // Quem esta no topo: no desempate, so entre os empatados.
       const leaders = desembola
@@ -114,10 +120,10 @@ export const buildNextRoundUpdater = ({
       const reachedEnd = desembola
         ? duvidoEndsEarly || (desembolaRounds !== 0 && desembola.round >= desembolaRounds)
         : prev.tiebreak
-        ? nextRoundNum > prev.maxRounds || duvidoEndsEarly
+        ? nextRoundNum > prev.maxRounds || duvidoEndsEarly || duvidoShowWon
         : isFaixa
         ? topScore >= FAIXA_TARGET
-        : nextRoundNum > prev.maxRounds || duvidoEndsEarly;
+        : nextRoundNum > prev.maxRounds || duvidoEndsEarly || duvidoShowWon;
 
       // Empate no topo (inclusive 0 a 0): rodada extra so entre os empatados, no maximo 3 vezes.
       if (reachedEnd && leaders.length > 1 && canTiebreak(prev) && (prev.tiebreak?.round || 0) < MAX_TIEBREAK_ROUNDS) {
@@ -136,6 +142,7 @@ export const buildNextRoundUpdater = ({
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,
+          duvido: isDuvido ? undefined : prev.duvido,
           temOuNaoTem: prev.temOuNaoTem ? { ...prev.temOuNaoTem, roundScore: { A: 0, B: 0, C: 0, D: 0 } } : undefined,
           proibido: prev.proibido ? { ...prev.proibido, roundScore: 0 } : undefined,
           teams: updatedTeams
@@ -167,7 +174,7 @@ export const buildNextRoundUpdater = ({
             : mode === 'team'
             ? (leaders[0] as TeamId)
             : updatedPlayers.find((p) => p.id === leaders[0])?.team || 'EMPATE';
-        const roundsPlayed = duvidoEndsEarly || isFaixa || prev.tiebreak || desembola ? prev.roundNumber : prev.maxRounds;
+        const roundsPlayed = duvidoEndsEarly || duvidoShowWon || isFaixa || prev.tiebreak || desembola ? prev.roundNumber : prev.maxRounds;
 
         const historyItem: GameHistoryEntry = {
           id: 'match_' + Date.now(),
@@ -255,7 +262,8 @@ export const buildNextRoundUpdater = ({
         roundNumber: nextRoundNum,
         players: updatedPlayers,
         roundLog: updatedRoundLog,
-          matchExtras,
+        matchExtras,
+        duvido: isDuvido ? undefined : prev.duvido,
         temOuNaoTem: clearedTemOuNaoTem,
         proibido: clearedProibido,
         teams: updatedTeams

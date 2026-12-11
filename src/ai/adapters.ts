@@ -15,6 +15,7 @@ import { pickPosition, judgeGuess } from '../utils/respostasEngine';
 import { applyProibidoCardOutcome, getProibidoPlayerRole } from '../utils/proibidoRound';
 import { submitAnswers, requestStop, castVote, startsWithLetter, voteKey, answerOf, playerCanStop } from '../utils/adedanhaEngine';
 import { notaSecretOf } from '../utils/notaSecret';
+import { addDuvidoItem, failDuvidoChallenge, normalizeDuvidoAnswer } from '../utils/duvidoScoring';
 
 export interface BotMove {
   key: string;
@@ -321,7 +322,7 @@ const duvido: Adapter = (room, bot) => {
         if (pd.currentBidTeam && pd.currentBidTeam !== bot.team && !canRaise) {
           return say({
             ...prev,
-            duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, challengedPlayerId: pd.blindfoldedPlayers?.[pd.currentBidTeam] || null, timerActive: prev.timerConfig > 0 }
+            duvido: { ...pd, phase: 'EXECUTION', challengedTeam: pd.currentBidTeam, doubtingTeam: pd.activeTurnTeam, challengedPlayerId: pd.blindfoldedPlayers?.[pd.currentBidTeam] || null, timerActive: prev.timerConfig > 0 }
           }, bot, 'DUVIDO!');
         }
         const step = pd.currentBid < belief - 2 && chance(pr.risk) ? 2 : 1;
@@ -341,19 +342,18 @@ const duvido: Adapter = (room, bot) => {
         const pd = prev.duvido;
         if (!pd || pd.phase !== 'EXECUTION' || pd.validCount !== i) return prev;
         const pool = [...known.values()];
-        const item = pool[i];
+        const item = pool.slice(i).find((answer) => !pd.acceptedItems?.includes(normalizeDuvidoAnswer(answer)));
         // esgotou o que sabe (ou errou): desiste; o time que duvidou ganha
         if (!item || i >= capacity || chance(skill.duvidoSlip)) {
-          const winningTeam = getNextTeamId(bot.team, getActiveTeamIds(prev));
           const blefe = temPlausibleWrong(pd.roundData.categoria_secreta, pool);
-          return say({ ...prev, duvido: { ...pd, phase: 'RESULT', timerActive: false, resultWinnerTeam: winningTeam, resultReason: `"${blefe}" não vale! Ponto para quem duvidou.` } }, bot, blefe);
+          return say({ ...prev, duvido: failDuvidoChallenge(pd, prev, `"${blefe}" não vale! Ponto para quem duvidou.`) }, bot, blefe);
         }
-        const next = pd.validCount + 1;
-        const reached = next >= pd.currentBid;
+        const next = addDuvidoItem(pd, item);
+        if (next === pd) return prev;
         return say(
           {
             ...prev,
-            duvido: { ...pd, validCount: next, phase: reached ? 'RESULT' : pd.phase, timerActive: reached ? false : pd.timerActive, resultWinnerTeam: reached ? pd.challengedTeam : null, resultReason: reached ? `META DE ${pd.currentBid} ITENS ALCANÇADA COM SUCESSO!` : '' }
+            duvido: next
           },
           bot,
           item

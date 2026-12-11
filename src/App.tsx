@@ -12,7 +12,7 @@ import {
   VisualTheme,
   ConnectionMode
 } from './types/game';
-import { getActiveTeamIds, getTeamCount, syncTeamsRecordFromPlayers } from './utils/teamUtils';
+import { getTeamCount, syncTeamsRecordFromPlayers } from './utils/teamUtils';
 
 import { usesLocalContent } from './config/localGames';
 
@@ -28,7 +28,9 @@ import { preloadGameScreen, DevControlsDrawer } from './app/lazyScreens';
 import { GAME_NAMES } from './app/gameNames';
 
 import { normalizeDesembolaConfig } from './types/desembola';
-import { limiteExactBonusFor, isDuvidoShowWon } from './config/rulesets';
+import { limiteExactBonusFor } from './config/rulesets';
+import { reconcileDuvidoScore } from './utils/duvidoScoring';
+import { timerOnlyPatch } from './utils/timerTick';
 import { getOrCreateDeviceClientId } from './utils/partyNetworkEngine';
 
 import {
@@ -299,7 +301,9 @@ export default function App() {
   // Wrap broadcastState to automatically capture 1-level VAR snapshot during active gameplay
   const broadcastState = (updater: GameRoom | ((prev: GameRoom) => GameRoom)) => {
     rawBroadcastState((prev) => {
-      if (prev.screen === 'playing') {
+      const updated = reconcileDuvidoScore(prev, typeof updater === 'function' ? updater(prev) : updater);
+      if (prev.screen === 'playing' && updated !== prev &&
+          !(prev.activeGame === 'duvido' && timerOnlyPatch(prev, updated))) {
         try {
           varSnapshotRef.current = JSON.parse(JSON.stringify(prev)) as GameRoom;
           setHasVarSnapshot(true);
@@ -307,7 +311,7 @@ export default function App() {
           // Ignore snapshot clone errors
         }
       }
-      return typeof updater === 'function' ? updater(prev) : updater;
+      return updated;
     });
   };
 
@@ -547,25 +551,20 @@ export default function App() {
       return;
     }
     if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa?.phase !== 'REVEAL') return;
+    if (room.activeGame === 'duvido' && room.duvido?.phase !== 'RESULT') return;
     sounds.playPowerup();
-    // REG-01: no Duvido do programa a partida acaba quando uma equipe chega a 5 temas (decidido aqui, fora do
-    // updater, para também impedir o disparo da próxima rodada logo abaixo).
-    const duvidoEndsEarly =
-      room.activeGame === 'duvido' &&
-      isDuvidoShowWon(
-        room.customConfig,
-        Math.max(
-          0,
-          ...getActiveTeamIds(room).map(
-            (t) => (room.teams[t]?.score || 0) + (room.duvido?.resultWinnerTeam === t ? 1 : 0)
-          )
-        )
-      );
-
     // Com Terra: a partida inteira e uma rodada do hub (as rodadas do jogo correm dentro do proprio estado).
-    const endsNow = duvidoEndsEarly || room.activeGame === 'com-terra';
     pendingRoundAdvance.current = { roomId: room.roomId, roundNumber: room.roundNumber };
-    broadcastState(buildNextRoundUpdater({ setSuddenDeathBanner, duvidoEndsEarly: endsNow }));
+    const advance = buildNextRoundUpdater({ setSuddenDeathBanner, duvidoEndsEarly: room.activeGame === 'com-terra' });
+    broadcastState((prev) => {
+      if (room.activeGame === 'duvido' &&
+          (room.roomId !== prev.roomId || room.activeGame !== prev.activeGame || room.roundNumber !== prev.roundNumber ||
+           prev.duvido?.phase !== 'RESULT')) {
+        pendingRoundAdvance.current = null;
+        return prev;
+      }
+      return advance(prev);
+    });
   };
 
   /** Zera o placar e o estado dos jogos para uma partida nova (mantem jogadores, equipes e sessao). */

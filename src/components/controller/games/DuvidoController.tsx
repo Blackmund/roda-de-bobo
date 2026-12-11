@@ -3,7 +3,9 @@ import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { EyeOff, Minus, CheckCircle2, Gavel } from 'lucide-react';
 import { safeVibrate } from '../../../utils/hapticFeedback';
-import { getActiveTeamIds, getNextTeamId } from '../../../utils/teamUtils';
+import { getActiveTeamIds, getNextTeamId, TEAM_META } from '../../../utils/teamUtils';
+import { addDuvidoItem, failDuvidoChallenge, normalizeDuvidoAnswer, undoDuvidoItem } from '../../../utils/duvidoScoring';
+import { updateActiveRound } from '../../../app/updateActiveRound';
 
 interface DuvidoControllerProps {
   room: GameRoom;
@@ -36,101 +38,72 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
     const isNegotiator = !isBlindfolded;
     const isMyTurn = duvido.activeTurnTeam === player.team;
     const isChallengedTeam = Boolean(duvido.challengedTeam && player.team === duvido.challengedTeam);
-    const isDoubtingTeam = !isChallengedTeam;
+    const updateDuvido = (update: (state: typeof duvido) => typeof duvido) =>
+      onUpdateRoom((prev) => updateActiveRound(prev, room, 'duvido', update));
 
     const handleRaiseBid = () => {
       const nextBid = duvido.currentBid + customBid;
       sounds.playSuccess();
       safeVibrate(50);
-      onUpdateRoom((prev) => ({
-        ...prev,
-        duvido: prev.duvido
+      updateDuvido((state) =>
+        state.phase === 'AUCTION' && state.activeTurnTeam === player.team && nextBid > state.currentBid
           ? {
-              ...prev.duvido,
+              ...state,
               currentBid: nextBid,
               currentBidTeam: player.team,
-              activeTurnTeam: getNextTeamId(player.team, getActiveTeamIds(prev))
+              activeTurnTeam: getNextTeamId(player.team, getActiveTeamIds(room))
             }
-          : undefined
-      }));
+          : state);
     };
 
     const handleCallDuvido = () => {
       sounds.playAlarm();
       safeVibrate([100, 80, 120]);
-      onUpdateRoom((prev) => ({
-        ...prev,
-        duvido: prev.duvido
+      updateDuvido((state) =>
+        state.phase === 'AUCTION' && state.activeTurnTeam === player.team && state.currentBidTeam
           ? {
-              ...prev.duvido,
+              ...state,
               phase: 'EXECUTION',
-              challengedTeam: prev.duvido.currentBidTeam || getNextTeamId(player.team, getActiveTeamIds(prev)),
-              timerActive: prev.timerConfig > 0
+              challengedTeam: state.currentBidTeam,
+              doubtingTeam: player.team,
+              challengedPlayerId: state.blindfoldedPlayers[state.currentBidTeam] || null,
+              timerActive: room.timerConfig > 0
             }
-          : undefined
-      }));
+          : state);
     };
 
-    const handleAddValid = () => {
+    const handleAddValid = (answer?: string) => {
       sounds.playSuccess();
       safeVibrate([60, 40, 80]);
-      onUpdateRoom((prev) => {
-        if (!prev.duvido) return prev;
-        const next = prev.duvido.validCount + 1;
-        const reached = next >= prev.duvido.currentBid;
-        return {
-          ...prev,
-          duvido: {
-            ...prev.duvido,
-            validCount: next,
-            phase: reached ? 'RESULT' : prev.duvido.phase,
-            timerActive: reached ? false : prev.duvido.timerActive,
-            resultWinnerTeam: reached ? prev.duvido.challengedTeam : null,
-            resultReason: reached ? `META DE ${prev.duvido.currentBid} ITENS ALCANÇADA COM SUCESSO!` : ''
-          }
-        };
-      });
+      updateDuvido((state) => addDuvidoItem(state, answer));
     };
 
     const handleDecrementValid = () => {
       sounds.playTick();
       safeVibrate(60);
-      onUpdateRoom((prev) => {
-        if (!prev.duvido) return prev;
-        return {
-          ...prev,
-          duvido: {
-            ...prev.duvido,
-            validCount: Math.max(0, prev.duvido.validCount - 1)
-          }
-        };
-      });
+      updateDuvido(undoDuvidoItem);
     };
 
     const handleCallInvalid = () => {
       sounds.playBuzzer();
       safeVibrate([150, 100, 150]);
-      onUpdateRoom((prev) => {
-        if (!prev.duvido) return prev;
-        const winningTeam = prev.duvido.challengedTeam === 'A' ? 'B' : 'A';
-        return {
-          ...prev,
-          duvido: {
-            ...prev.duvido,
-            phase: 'RESULT',
-            timerActive: false,
-            resultWinnerTeam: winningTeam,
-            resultReason: 'ITEM INVÁLIDO OU DESISTÊNCIA! Ponto para a equipe que duvidou.'
-          }
-        };
-      });
+      updateDuvido((state) => failDuvidoChallenge(state, room, 'ITEM INVÁLIDO OU DESISTÊNCIA! Ponto para a equipe que duvidou.'));
     };
 
-    if (isBlindfolded && duvido.phase !== 'EXECUTION') {
+    const scoreboard = (
+      <div aria-label="Placar da partida" data-testid="duvido-mobile-score" className="flex flex-wrap justify-center gap-x-4 gap-y-1 border border-cyan-400/50 bg-black px-3 py-2 font-mono-code text-xs text-cyan-200">
+        {getActiveTeamIds(room).map((team) => (
+          <span key={team}>{room.teams[team]?.name || TEAM_META[team].defaultName}: <strong>{room.teams[team]?.score || 0}</strong></span>
+        ))}
+      </div>
+    );
+
+    if (isBlindfolded && duvido.phase !== 'EXECUTION' && duvido.phase !== 'RESULT') {
       const activeTeamName = room.teams[duvido.activeTurnTeam]?.name || `Equipe ${duvido.activeTurnTeam}`;
       const bidTeamName = duvido.currentBidTeam ? (room.teams[duvido.currentBidTeam]?.name || `Equipe ${duvido.currentBidTeam}`) : null;
       return wrapIfMultiMode(
         <div className="min-h-[60vh] bg-black p-6 flex flex-col items-center justify-center text-center space-y-5">
+          {scoreboard}
           <EyeOff size={72} className="text-amber-400 animate-pulse" />
           <h1 className="font-anton text-4xl text-white uppercase">
             VOCÊ ESTÁ VENDADO!
@@ -157,6 +130,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
         <div className="space-y-4">
           {renderMobileTurnSpotlightBanner()}
           {renderMobileTimerBanner()}
+          {scoreboard}
 
           {/* Secret Category only for Negotiators */}
           <div className="border-2 border-rose-500 bg-rose-950/40 p-4 space-y-1">
@@ -267,7 +241,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
                     <button
                       type="button"
                       data-testid="duvido-mobile-add-btn"
-                      onClick={handleAddValid}
+                      onClick={() => handleAddValid()}
                       className="py-3.5 px-2 border-2 border-emerald-400 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-anton text-base sm:text-lg uppercase flex items-center justify-center gap-1.5 shadow-md transition-transform cursor-pointer"
                     >
                       <CheckCircle2 size={20} />
@@ -319,8 +293,9 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
                       <button
                         key={idx}
                         type="button"
-                        onClick={handleAddValid}
-                        className="px-2.5 py-1 text-xs font-medium border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-500 hover:text-black text-cyan-200 transition-colors text-left cursor-pointer active:scale-95"
+                        onClick={() => handleAddValid(item)}
+                        disabled={duvido.acceptedItems?.includes(normalizeDuvidoAnswer(item))}
+                        className="px-2.5 py-1 text-xs font-medium border border-cyan-500/30 bg-cyan-950/20 enabled:hover:bg-cyan-500 enabled:hover:text-black disabled:opacity-50 text-cyan-200 transition-colors text-left enabled:cursor-pointer enabled:active:scale-95"
                       >
                         {item}
                       </button>

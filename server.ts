@@ -1284,8 +1284,7 @@ app.post('/api/duvido-check', async (req, res) => {
   if (Array.isArray(examples) && normAnswer.length >= 2) {
     const matched = examples.find((ex: unknown) => {
       if (typeof ex !== 'string') return false;
-      const normEx = normalize(ex);
-      return normEx === normAnswer || (normAnswer.length >= 4 && normEx.includes(normAnswer));
+      return normalize(ex) === normAnswer;
     });
     if (matched) {
       return res.status(200).json({
