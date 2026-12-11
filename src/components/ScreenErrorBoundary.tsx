@@ -1,4 +1,5 @@
 import React from 'react';
+import { isStaleBuildError, reloadForNewVersion } from '../utils/staleBuild';
 
 interface Props {
   /** muda quando a tela muda (tela + jogo): a protecao zera sozinha ao trocar de tela */
@@ -34,6 +35,8 @@ export class ScreenErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // Página de antes da publicação pedindo um arquivo que já não existe: recarrega uma vez em vez de mostrar o erro.
+    if (isStaleBuildError(error) && reloadForNewVersion()) return;
     console.error(`[roda-de-bobo] erro na tela (${this.props.where}, ${this.props.resetKey}):`, error, info.componentStack);
   }
 
