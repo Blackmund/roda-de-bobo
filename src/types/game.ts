@@ -159,7 +159,9 @@ export interface DuvidoGameState {
   doubtingTeam?: TeamId;
   challengedPlayerId: string | null;
   resultWinnerTeam: TeamId | null;
+  /** Crédito de uma versão que contabilizava o tema inteiro como um ponto. */
   creditedTeam?: TeamId | null;
+  creditedPoints?: Record<TeamId, number>;
   resultReason: string;
 }
 
@@ -996,6 +998,7 @@ export interface GameRoom {
   tiebreak?: TiebreakState | null;
   limite?: LimiteGameState;
   duvido?: DuvidoGameState;
+  duvidoThemesWon?: Record<TeamId, number>;
   proibido?: ProibidoGameState;
   mimica?: MimicaGameState;
   quemSouEu?: QuemSouEuGameState;

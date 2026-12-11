@@ -1,6 +1,7 @@
 import type { GameRoom, Player, TeamId, PlayerScoreSnapshot } from '../types/game';
 import { MVPStats } from './sessionTypes';
 import { computeRoundTeamPoints } from './roundPoints';
+import { duvidoThemeWinner } from './duvidoScoring';
 
 /**
  * Accumulates individual player scores and individual performance metrics
@@ -67,15 +68,6 @@ export function accumulateRoundPlayerScores(room: GameRoom): Player[] {
         });
       }
     }
-  } else if (room.activeGame === 'duvido' && room.duvido) {
-    const winTeam = room.duvido.resultWinnerTeam;
-    if (winTeam === 'A' || winTeam === 'B' || winTeam === 'C' || winTeam === 'D') {
-      room.players.forEach((p) => {
-        if (p.team === winTeam) {
-          deltas[p.id] = (deltas[p.id] || 0) + 1;
-        }
-      });
-    }
   } else if (room.activeGame === 'tem-ou-nao-tem' && room.temOuNaoTem) {
     const roundScores = room.temOuNaoTem.roundScore;
 
@@ -86,6 +78,7 @@ export function accumulateRoundPlayerScores(room: GameRoom): Player[] {
       }
     });
   } else if (
+    room.activeGame === 'duvido' ||
     room.activeGame === 'mimica' ||
     room.activeGame === 'mega-resenha' ||
     room.activeGame === 'repetente' ||
@@ -104,12 +97,13 @@ export function accumulateRoundPlayerScores(room: GameRoom): Player[] {
     }
   }
 
+  const themeWinner = room.activeGame === 'duvido' ? duvidoThemeWinner(room) : undefined;
   return room.players.map((p) => {
     const gained = deltas[p.id] || 0;
     const prevRoundsPlayed = p.roundsPlayed || 0;
     const prevRoundsWon = p.roundsWon || 0;
     const roundsPlayed = prevRoundsPlayed + 1;
-    const roundsWon = prevRoundsWon + (gained > 0 ? 1 : 0);
+    const roundsWon = prevRoundsWon + Number(themeWinner === undefined ? gained > 0 : p.team === themeWinner);
     const accuracy = Math.min(100, Math.max(0, Math.round((roundsWon / roundsPlayed) * 100)));
 
     return {

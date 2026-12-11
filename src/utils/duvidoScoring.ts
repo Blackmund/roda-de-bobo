@@ -1,5 +1,5 @@
 import type { DuvidoGameState, GameRoom, TeamId } from '../types/game';
-import { getActiveTeamIds, getNextTeamId } from './teamUtils';
+import { ALL_TEAM_IDS, getActiveTeamIds, getNextTeamId } from './teamUtils';
 
 export const normalizeDuvidoAnswer = (answer: string) =>
   answer.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -49,12 +49,42 @@ export function failDuvidoChallenge(state: DuvidoGameState, room: GameRoom, reas
   };
 }
 
-export function duvidoResultCredit(room: GameRoom): TeamId | null {
+export function invalidateLastDuvidoItem(state: DuvidoGameState, room: GameRoom, reason: string): DuvidoGameState {
+  const corrected = undoDuvidoItem(state);
+  return failDuvidoChallenge(corrected, room, reason);
+}
+
+function canScore(room: GameRoom, team: TeamId) {
+  return Boolean(room.teams[team]) &&
+    (room.tiebreak?.mode !== 'team' || room.tiebreak.contenders.includes(team));
+}
+
+export function duvidoThemeWinner(room: GameRoom): TeamId | null {
   const state = room.duvido;
   const winner = state?.resultWinnerTeam;
-  if (state?.phase !== 'RESULT' || !winner || !room.teams[winner]) return null;
-  if (room.tiebreak?.mode === 'team' && !room.tiebreak.contenders.includes(winner)) return null;
-  return winner;
+  return state?.phase === 'RESULT' && winner && canScore(room, winner) ? winner : null;
+}
+
+export function duvidoRoundPoints(room: GameRoom): Record<TeamId, number> {
+  const points = { A: 0, B: 0, C: 0, D: 0 };
+  const state = room.duvido;
+  if (state?.challengedTeam && canScore(room, state.challengedTeam)) {
+    points[state.challengedTeam] = state.validCount || 0;
+  }
+  const winner = duvidoThemeWinner(room);
+  // Quem gritou Duvido continua recebendo um ponto quando ganha o tema.
+  if (winner && !points[winner]) points[winner] = 1;
+  return points;
+}
+
+export function duvidoPublishedPoints(room: GameRoom, team: TeamId): number {
+  return room.duvido?.creditedPoints?.[team] ?? Number(room.duvido?.creditedTeam === team);
+}
+
+export function duvidoThemesWon(room: GameRoom): Record<TeamId, number> {
+  const count = (team: TeamId) => Math.max(0, (room.teams[team]?.score ?? 0) - duvidoPublishedPoints(room, team));
+  // Em partidas antigas, cada ponto já encerrado equivalia a um tema.
+  return room.duvidoThemesWon ?? { A: count('A'), B: count('B'), C: count('C'), D: count('D') };
 }
 
 /** Atualiza resultado e placar na mesma publicação da sala. */
@@ -64,13 +94,19 @@ export function reconcileDuvidoScore(previous: GameRoom, next: GameRoom): GameRo
       previous.activeGame !== 'duvido' || next.activeGame !== 'duvido' ||
       previous.roomId !== next.roomId || previous.roundNumber !== next.roundNumber) return next;
 
-  const before = previous.duvido?.creditedTeam ?? null;
-  const after = duvidoResultCredit(next);
-  if (before === after) return next;
+  const points = duvidoRoundPoints(next);
+  if (ALL_TEAM_IDS.every((team) => points[team] === duvidoPublishedPoints(previous, team))) return next;
 
   const teams = { ...next.teams };
-  if (before && teams[before]) teams[before] = { ...teams[before], score: teams[before].score - 1 };
-  const winner = after && teams[after];
-  if (after && winner) teams[after] = { ...winner, score: winner.score + 1 };
-  return { ...next, teams, duvido: { ...next.duvido, creditedTeam: after } };
+  for (const team of ALL_TEAM_IDS) {
+    const entry = teams[team];
+    const delta = points[team] - duvidoPublishedPoints(previous, team);
+    if (entry && delta) teams[team] = { ...entry, score: entry.score + delta };
+  }
+  return {
+    ...next,
+    teams,
+    duvidoThemesWon: duvidoThemesWon(previous),
+    duvido: { ...next.duvido, creditedPoints: points, creditedTeam: undefined }
+  };
 }

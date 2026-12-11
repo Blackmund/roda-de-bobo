@@ -31,7 +31,8 @@ export function buildRoundActivityEvent(
   roundPointsB: number,
   cumulativeScoreA: number,
   cumulativeScoreB: number,
-  customGameName?: string
+  customGameName?: string,
+  themeWinner?: TeamId | 'EMPATE'
 ): RoundActivityEvent {
   const roundNumber = Math.max(1, room.roundNumber || 1);
   const gameId: GameId = room.activeGame || 'limite';
@@ -39,18 +40,22 @@ export function buildRoundActivityEvent(
   const teamAName = room.teams?.A?.name || 'Equipe Alfa';
   const teamBName = room.teams?.B?.name || 'Equipe Bravo';
 
-  const winnerTeam: TeamId | 'EMPATE' =
-    roundPointsA > roundPointsB ? 'A' : roundPointsB > roundPointsA ? 'B' : 'EMPATE';
+  const winnerTeam: TeamId | 'EMPATE' = themeWinner ??
+    (roundPointsA > roundPointsB ? 'A' : roundPointsB > roundPointsA ? 'B' : 'EMPATE');
 
   const headline =
-    winnerTeam === 'A'
+    themeWinner && themeWinner !== 'EMPATE'
+      ? `${room.teams[themeWinner]?.name ?? themeWinner} venceu o tema ${roundNumber}`
+      : winnerTeam === 'A'
       ? `Team A won Round ${roundNumber}`
       : winnerTeam === 'B'
       ? `Team B won Round ${roundNumber}`
       : `Round ${roundNumber} tied — Team A vs Team B`;
 
   const subheadline =
-    winnerTeam === 'A'
+    themeWinner
+      ? `${teamAName} (+${roundPointsA} PTS) × ${teamBName} (+${roundPointsB} PTS)`
+      : winnerTeam === 'A'
       ? `${teamAName} (+${roundPointsA} PTS) superou ${teamBName} (+${roundPointsB} PTS)`
       : winnerTeam === 'B'
       ? `${teamBName} (+${roundPointsB} PTS) superou ${teamAName} (+${roundPointsA} PTS)`

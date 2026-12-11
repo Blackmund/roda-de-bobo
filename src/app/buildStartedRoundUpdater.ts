@@ -654,6 +654,7 @@ export const buildStartedRoundUpdater = ({
           tiebreak,
           limite: limiteState,
           duvido: duvidoState,
+          duvidoThemesWon: gameId === 'duvido' && prev.roundNumber > 1 ? prev.duvidoThemesWon : undefined,
           proibido: proibidoState,
           mimica: mimicaState,
           quemSouEu: quemSouEuState,

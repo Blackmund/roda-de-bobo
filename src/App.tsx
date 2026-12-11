@@ -585,6 +585,7 @@ export default function App() {
     temOuNaoTem: undefined,
     limite: undefined,
     duvido: undefined,
+    duvidoThemesWon: undefined,
     proibido: undefined,
     nota: undefined,
     perguntasEVerdades: undefined,

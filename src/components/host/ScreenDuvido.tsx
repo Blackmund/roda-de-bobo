@@ -7,7 +7,7 @@ import { TEAM_META, getActiveTeamIds, getNextTeamId } from '../../utils/teamUtil
 import confetti from 'canvas-confetti';
 import { Check, Clock, XCircle, ArrowRight, RotateCcw, Infinity, Minus, Eye, EyeOff, Info, ListChecks, Scale, Siren, X as XIcon } from 'lucide-react';
 import { DuvidoAnswerCheck, type DuvidoCheckVerdict } from './duvido/DuvidoAnswerCheck';
-import { addDuvidoItem, failDuvidoChallenge, undoDuvidoItem } from '../../utils/duvidoScoring';
+import { addDuvidoItem, duvidoRoundPoints, duvidoThemesWon, duvidoThemeWinner, failDuvidoChallenge, invalidateLastDuvidoItem, undoDuvidoItem } from '../../utils/duvidoScoring';
 
 interface ScreenDuvidoProps {
   room: GameRoom;
@@ -198,9 +198,10 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
     setCheckResult(null);
   };
 
-  const handleManualInvalidOrGiveUp = (reasonText: string) => {
+  const handleManualInvalidOrGiveUp = (reasonText: string, invalidate = false) => {
     sounds.playBuzzer();
-    onUpdateDuvidoState((prev) => failDuvidoChallenge(prev, room, reasonText));
+    const finish = invalidate ? invalidateLastDuvidoItem : failDuvidoChallenge;
+    onUpdateDuvidoState((prev) => finish(prev, room, reasonText));
   };
 
   const handleContestResult = () => {
@@ -269,6 +270,9 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
       : `${String(Math.floor(duvido.timerSeconds / 60)).padStart(2, '0')}:${String(duvido.timerSeconds % 60).padStart(2, '0')}`;
   const clockHot = room.timerConfig !== 0 && duvido.timerSeconds <= 10 && duvido.timerActive;
   const teamLabel = (tId: TeamId) => room.teams[tId]?.name || TEAM_META[tId].defaultName;
+  const themeWins = duvidoThemesWon(room);
+  const themeWinner = duvidoThemeWinner(room);
+  const roundPoints = duvidoRoundPoints(room);
 
   const teamBids: Partial<Record<TeamId, number>> = {
     ...(duvido.teamBids || {}),
@@ -306,7 +310,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
           tabIndex={0}
           data-tip={
             show
-              ? `Regras do programa: ${DUVIDO_SHOW_THEMES} temas, vence quem chegar a ${DUVIDO_SHOW_WIN_TARGET}. Quem aposta mais itens sobre o tema é desafiado a citá-los; se falhar, o rival ganha o ponto.`
+              ? `Regras do programa: ${DUVIDO_SHOW_THEMES} temas, vence quem ganhar ${DUVIDO_SHOW_WIN_TARGET} temas. Cada item válido vale um ponto. Quem vencer o desafio ganha o tema.`
               : 'Quem aposta mais itens sobre o tema é desafiado a citá-los; se falhar, o rival ganha o ponto.'
           }
         >
@@ -321,6 +325,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
               <span className="rdb-duv-score-item" style={{ ['--team' as string]: TEAM_META[tId].hex }}>
                 <i className="rdb-duv-score-dot" />
                 {teamLabel(tId)}: <strong>{room.teams[tId]?.score || 0}</strong>
+                <small>· {themeWins[tId] + Number(themeWinner === tId)} temas</small>
               </span>
             </React.Fragment>
           ))}
@@ -362,7 +367,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
         <div className="rdb-duv-result">
           <span className="rdb-lim-round">Resultado</span>
           <h2>
-            {teamLabel(duvido.resultWinnerTeam as TeamId)} <small>leva o ponto</small>
+            {duvido.resultWinnerTeam ? <>{teamLabel(duvido.resultWinnerTeam)} <small>vence o tema</small></> : 'Tema encerrado'}
           </h2>
           <p>{duvido.resultReason}</p>
 
@@ -399,17 +404,27 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                       {isSelected ? <Check size={18} strokeWidth={4} /> : <XIcon size={18} strokeWidth={4} />}
                     </span>
                   </span>
-                  <span className="rdb-pro-sum-words">{isSelected ? '+1 ponto' : 'sem ponto'}</span>
+                  <span className="rdb-pro-sum-words">{roundPoints[teamKey]} {roundPoints[teamKey] === 1 ? 'ponto' : 'pontos'} no tema</span>
                 </button>
               );
             })}
           </div>
 
           <div className="rdb-duv-result-foot">
-            {duvido.resultWinnerTeam === duvido.challengedTeam && duvido.validCount >= duvido.currentBid && (
-              <button type="button" data-testid="duvido-undo-winning-item-btn" className="rdb-btn" onClick={handleManualDecrementValid}>
-                <Minus /> Desfazer item
-              </button>
+            {duvido.resultWinnerTeam && duvido.resultWinnerTeam === duvido.challengedTeam && duvido.validCount >= duvido.currentBid && (
+              <>
+                <button type="button" data-testid="duvido-undo-winning-item-btn" className="rdb-btn" onClick={handleManualDecrementValid}>
+                  <Minus /> Desfazer item
+                </button>
+                <button
+                  type="button"
+                  data-testid="duvido-invalidate-winning-item-btn"
+                  className="rdb-btn rdb-tem-strike"
+                  onClick={() => handleManualInvalidOrGiveUp('ITEM INVÁLIDO! Ponto para a equipe que gritou Duvido.', true)}
+                >
+                  <XCircle /> Invalidar último item
+                </button>
+              </>
             )}
             {duvido.challengedTeam && duvido.resultWinnerTeam !== duvido.challengedTeam && (
               <button
@@ -685,20 +700,18 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                   }}>
                     <Check size={20} strokeWidth={3} /> +1 item válido
                   </button>
-                  {room.timerConfig > 0 && (
-                    <button
-                      type="button"
-                      data-testid="duvido-undo-valid-btn"
-                      className="rdb-btn"
-                      onClick={handleManualDecrementValid}
-                      disabled={duvido.validCount <= 0}
-                      data-tip="Desfazer um clique sem querer"
-                    >
-                      <Minus /> 1
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    data-testid="duvido-undo-valid-btn"
+                    className="rdb-btn"
+                    onClick={handleManualDecrementValid}
+                    disabled={duvido.validCount <= 0}
+                    data-tip="Desfazer o último item contado"
+                  >
+                    <Minus /> 1
+                  </button>
                   <div className="rdb-pro-foot-end">
-                    {room.timerConfig > 0 ? (
+                    {room.timerConfig > 0 && (
                       <button
                         type="button"
                         data-testid="duvido-give-up-btn"
@@ -710,19 +723,18 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                       >
                         <XCircle /> Desistiu
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid="duvido-invalid-item-btn"
-                        className="rdb-btn rdb-tem-strike"
-                        data-tip="Item inválido ou repetido: fim da rodada, ponto para quem gritou Duvido"
-                        onClick={() =>
-                          handleManualInvalidOrGiveUp('ITEM INVÁLIDO OU REPETIDO! Ponto para a equipe que gritou Duvido.')
-                        }
-                      >
-                        <XCircle /> Item inválido
-                      </button>
                     )}
+                    <button
+                      type="button"
+                      data-testid="duvido-invalid-item-btn"
+                      className="rdb-btn rdb-tem-strike"
+                      data-tip="Retira o último item contado e encerra o tema. O ponto vai para quem gritou Duvido."
+                      onClick={() =>
+                        handleManualInvalidOrGiveUp('ITEM INVÁLIDO! Ponto para a equipe que gritou Duvido.', true)
+                      }
+                    >
+                      <XCircle /> {duvido.validCount > 0 ? 'Invalidar último item' : 'Item inválido'}
+                    </button>
                   </div>
                 </div>
               </div>

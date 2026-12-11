@@ -1,5 +1,6 @@
 import type { GameRoom, TeamId } from '../types/game';
 import { pintoRoundPoints } from './comoEuPintoEngine';
+import { duvidoRoundPoints } from './duvidoScoring';
 
 /**
  * Pontos que cada equipe ganhou na rodada que acabou de terminar (um unico lugar para a regra de cada jogo).
@@ -85,10 +86,7 @@ export function computeRoundTeamPoints(room: GameRoom): Record<TeamId, number> {
       roundPts[room.mimica.mimeTeam] = (roundPts[room.mimica.mimeTeam] || 0) + (room.mimica.roundScore || 0);
     }
   } else if (room.activeGame === 'duvido' && room.duvido) {
-    const winTeam = room.duvido.resultWinnerTeam;
-    if (winTeam) {
-      roundPts[winTeam] = (roundPts[winTeam] || 0) + 1;
-    }
+    return duvidoRoundPoints(room);
   } else if (room.activeGame === 'tem-ou-nao-tem' && room.temOuNaoTem) {
     roundPts.A += room.temOuNaoTem.roundScore.A || 0;
     roundPts.B += room.temOuNaoTem.roundScore.B || 0;

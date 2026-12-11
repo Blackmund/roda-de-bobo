@@ -4,7 +4,7 @@ import { sounds } from '../../../utils/soundEffects';
 import { EyeOff, Minus, CheckCircle2, Gavel } from 'lucide-react';
 import { safeVibrate } from '../../../utils/hapticFeedback';
 import { getActiveTeamIds, getNextTeamId, TEAM_META } from '../../../utils/teamUtils';
-import { addDuvidoItem, failDuvidoChallenge, normalizeDuvidoAnswer, undoDuvidoItem } from '../../../utils/duvidoScoring';
+import { addDuvidoItem, duvidoThemesWon, duvidoThemeWinner, failDuvidoChallenge, invalidateLastDuvidoItem, normalizeDuvidoAnswer, undoDuvidoItem } from '../../../utils/duvidoScoring';
 import { updateActiveRound } from '../../../app/updateActiveRound';
 
 interface DuvidoControllerProps {
@@ -84,16 +84,20 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
       updateDuvido(undoDuvidoItem);
     };
 
-    const handleCallInvalid = () => {
+    const handleCallInvalid = (invalidate: boolean) => {
       sounds.playBuzzer();
       safeVibrate([150, 100, 150]);
-      updateDuvido((state) => failDuvidoChallenge(state, room, 'ITEM INVÁLIDO OU DESISTÊNCIA! Ponto para a equipe que duvidou.'));
+      const finish = invalidate ? invalidateLastDuvidoItem : failDuvidoChallenge;
+      const reason = invalidate ? 'ITEM INVÁLIDO!' : 'DESISTÊNCIA!';
+      updateDuvido((state) => finish(state, room, `${reason} Ponto para a equipe que duvidou.`));
     };
 
+    const themes = duvidoThemesWon(room);
+    const themeWinner = duvidoThemeWinner(room);
     const scoreboard = (
       <div aria-label="Placar da partida" data-testid="duvido-mobile-score" className="flex flex-wrap justify-center gap-x-4 gap-y-1 border border-cyan-400/50 bg-black px-3 py-2 font-mono-code text-xs text-cyan-200">
         {getActiveTeamIds(room).map((team) => (
-          <span key={team}>{room.teams[team]?.name || TEAM_META[team].defaultName}: <strong>{room.teams[team]?.score || 0}</strong></span>
+          <span key={team}>{room.teams[team]?.name || TEAM_META[team].defaultName}: <strong>{room.teams[team]?.score || 0}</strong> <small>· {themes[team] + Number(themeWinner === team)} temas</small></span>
         ))}
       </div>
     );
@@ -130,7 +134,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
         <div className="space-y-4">
           {duvido.phase === 'RESULT' && duvido.resultWinnerTeam ? (
             <div className="border border-cyan-400/50 bg-black p-3 font-anton text-cyan-200 uppercase">
-              {room.teams[duvido.resultWinnerTeam]?.name || TEAM_META[duvido.resultWinnerTeam].defaultName} leva o ponto
+              {room.teams[duvido.resultWinnerTeam]?.name || TEAM_META[duvido.resultWinnerTeam].defaultName} vence o tema
             </div>
           ) : renderMobileTurnSpotlightBanner()}
           {duvido.phase === 'EXECUTION' && renderMobileTimerBanner()}
@@ -268,10 +272,17 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
                   <button
                     type="button"
                     data-testid="duvido-mobile-invalid-btn"
-                    onClick={handleCallInvalid}
+                    onClick={() => handleCallInvalid(true)}
                     className="w-full py-2 border border-rose-500/50 bg-rose-950/30 hover:bg-rose-900/60 text-rose-300 font-mono-code text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
-                    🚨 Item Inválido / Desistência (Fim da Rodada)
+                    {duvido.validCount > 0 ? 'Invalidar último item e encerrar' : 'Item inválido'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCallInvalid(false)}
+                    className="w-full py-2 border border-rose-500/50 bg-rose-950/30 hover:bg-rose-900/60 text-rose-300 font-mono-code text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    Desistiu
                   </button>
                 </div>
 
