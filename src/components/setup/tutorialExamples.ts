@@ -83,6 +83,10 @@ export const TUTORIAL_EXAMPLES: Record<GameId, TutorialExample> = {
     texto: 'O cabelo "Cascão" de Ronaldo na Copa (2002)',
     detalhe: 'Cada um recebe um grande momento colado na testa (todos veem menos você) e descobre qual é com perguntas de sim ou não.'
   },
+  desembola: {
+    texto: 'L, A, T, A em casas vizinhas: LATA tem 4 letras e vale 2 pontos, ou 4 se só você achou.',
+    detalhe: 'Se o S também encosta no último A, puxe de novo: LATAS é outra palavra e vale mais.'
+  },
   'na-sua-faixa': {
     texto: 'Como você reage a uma visita sem aviso? As cinco respostas vão de sugerir outro dia a pensar no jantar.',
     detalhe: 'Uma barra curta que cruzar a linha rende 3 pontos. A barra longa cobre mais da régua e vale 1 ponto.'

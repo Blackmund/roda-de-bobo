@@ -2,7 +2,8 @@ import { isVisualTheme } from './utils/themeUtils';
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
-import { useGameRoom } from './utils/roomManager';
+import { useGameRoom, type DesembolaStartRequest } from './utils/roomManager';
+import { isOwnRoom, rememberOwnRoom } from './utils/ownRooms';
 import {
   GameId,
   GameRoom,
@@ -26,6 +27,7 @@ import {
 import { preloadGameScreen, DevControlsDrawer } from './app/lazyScreens';
 import { GAME_NAMES } from './app/gameNames';
 
+import { normalizeDesembolaConfig } from './types/desembola';
 import { limiteExactBonusFor, isDuvidoShowWon } from './config/rulesets';
 import { getOrCreateDeviceClientId } from './utils/partyNetworkEngine';
 
@@ -36,12 +38,15 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { buildNextRoundUpdater } from './app/buildNextRoundUpdater';
+import { acceptsDesembolaStart, desembolaStartRoute, needsPhones, returnsToOwnBoard, surpriseGames } from './app/desembolaRole';
 import { useDevMode } from './app/devMode';
 
 // Telas so da TV: carregam sob demanda (o celular que so controla nao baixa nenhuma delas)
 const WindowWrapper = lazy(() => import('./components/WindowWrapper').then((m) => ({ default: m.WindowWrapper })));
 const ScreenModeSelect = lazy(() => import('./components/host/ScreenModeSelect').then((m) => ({ default: m.ScreenModeSelect })));
 const ScreenLobby = lazy(() => import('./components/host/ScreenLobby').then((m) => ({ default: m.ScreenLobby })));
+const loadDesembolaCarga = () => import('./components/desembola/DesembolaCarga').then((m) => ({ default: m.DesembolaCarga }));
+const DesembolaCarga = lazy(loadDesembolaCarga);
 const ScreenGameSetup = lazy(() => import('./components/host/ScreenGameSetup').then((m) => ({ default: m.ScreenGameSetup })));
 const ScreenRules = lazy(() => import('./components/host/ScreenRules').then((m) => ({ default: m.ScreenRules })));
 const ScreenJoinRoom = lazy(() => import('./components/ScreenJoinRoom').then((m) => ({ default: m.ScreenJoinRoom })));
@@ -67,7 +72,7 @@ export default function App() {
         return savedHostCode.trim().toUpperCase();
       }
       const generated = generateUnique6CharRoomCode();
-      localStorage.setItem('rb_active_host_room_code', generated);
+      rememberOwnRoom(generated);
       return generated;
     } catch {
       return 'RODA';
@@ -203,6 +208,14 @@ export default function App() {
   const devMode = useDevMode();
   const [suddenDeathBanner, setSuddenDeathBanner] = useState<string | null>(null);
 
+  // Desembola: o motor roda em quem criou a sala, mesmo quando esse aparelho vira controle (modo só celulares).
+  const [desembolaRetry, setDesembolaRetry] = useState<(() => void) | null>(null);
+  const desembolaDevice = { clientId: currentUserId, hostView: viewMode === 'host', phoneRoute: isPlayRoute };
+  // Pedido deste aparelho a quem abriu a sala, e pedido recebido por quem a abriu.
+  const [desembolaAsk, setDesembolaAsk] = useState<DesembolaStartRequest | null>(null);
+  const [desembolaStart, setDesembolaStart] = useState<DesembolaStartRequest | null>(null);
+  const desembolaStarted = useRef(new Set<string>());
+
   // Synchronized Room Hook with Real-time Presence, Connection Status & localStorage Resume
   const {
     room,
@@ -225,8 +238,54 @@ export default function App() {
     buzzReadyOnTv,
     regenerateRoomCode,
     cloudStatus,
-    forceSync
-  } = useGameRoom(roomIdParam, currentUserId, viewMode === 'host', isPadRoute);
+    forceSync,
+    sendDesembolaAction,
+    desembolaOwnWords,
+    desembolaHost,
+    requestDesembolaStart,
+    seat,
+    retrySeat,
+    cancelSeat
+  } = useGameRoom(roomIdParam, currentUserId, viewMode === 'host', isPadRoute, {
+    phoneRoute: isPlayRoute,
+    onStart: (request) => {
+      if (desembolaStarted.current.has(request.id) || !acceptsDesembolaStart(room, desembolaDevice)) return;
+      desembolaStarted.current.add(request.id);
+      setDesembolaStart(request);
+    }
+  });
+
+  useEffect(() => {
+    if (room.activeGame !== 'desembola') {
+      setDesembolaRetry(null);
+    } else if (desembolaHost) {
+      // O aviso de espera e o dicionário já vêm baixando enquanto a partida é configurada.
+      loadDesembolaCarga()
+        .then(() => import('./utils/desembolaDictionary'))
+        .then((m) => m.loadDesembolaDictionary())
+        .catch(() => undefined);
+    }
+  }, [room.activeGame, desembolaHost]);
+
+  // Só celulares: quem abriu a sala e recarrega o aparelho volta para o próprio controle, e não para a tela da TV.
+  const desembolaReload = useRef(true);
+  useEffect(() => {
+    if (viewMode !== 'host') {
+      desembolaReload.current = false;
+    } else if (desembolaReload.current && returnsToOwnBoard(room, desembolaDevice)) {
+      setViewMode('controller');
+    }
+  }, [viewMode, room]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quem entrou digitando o código passa a ter a sala no endereço, como quem veio pelo QR Code: recarregar volta para ela.
+  useEffect(() => {
+    if (viewMode !== 'controller' || seat || isPadRoute) return;
+    const inUrl = parseRoomQueryParams(window.location.search).roomCode;
+    const here = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
+    const own = isOwnRoom(room.roomId);
+    if (!here || inUrl === room.roomId || (own && !inUrl)) return;
+    window.history.replaceState(null, '', own ? '/' : `/?join=${room.roomId}&role=client`);
+  }, [viewMode, seat, room.roomId, room.players, currentUserId, isPadRoute]);
 
   // UX-02: rede de segurança. Uma tela de jogo sem jogo ativo (estado salvo/sincronizado incompleto)
   // renderizaria em branco; nesse caso volta ao lobby, onde "Retomar partida" fica disponível.
@@ -346,8 +405,22 @@ export default function App() {
       return;
     }
 
+    if (gameId === 'desembola') {
+      if (needsPhones(gameId, room.connectionMode)) {
+        // A configuração explica que o jogo precisa de celulares.
+        sounds.playBuzzer();
+        updateScreen('game-setup');
+        return;
+      }
+      if (desembolaStartRoute(room, desembolaDevice) === 'ask') {
+        askDesembolaStart(customConfigOverride?.desembola);
+        return;
+      }
+    }
+
     const requestId = ++roundLoadRequestIdRef.current;
     setIsLoadingRound(true);
+    setDesembolaRetry(null);
     sounds.playPowerup();
 
     try {
@@ -365,6 +438,12 @@ export default function App() {
         ...(customConfigOverride || {}),
         contentSource
       };
+
+      if (gameId === 'desembola') {
+        const { startDesembolaMatch } = await import('./utils/desembolaRoom');
+        if (requestId === roundLoadRequestIdRef.current) await startDesembolaMatch(room, effectiveConfig, broadcastState);
+        return;
+      }
 
       const { generateRoundContent, buildStartedRoundUpdater, prefetchRoundsForTheme } = await loadRoundModule();
       const generated = await generateRoundContent(
@@ -388,12 +467,56 @@ export default function App() {
       }
     } catch (err) {
       console.error('Error starting round:', err);
+      if (gameId === 'desembola' && requestId === roundLoadRequestIdRef.current) {
+        setDesembolaRetry(() => () => {
+          void prepareAndStartRound(gameId, customTheme, customTimer, customMaxRounds, customConfigOverride, excludeSignaturesOverride);
+        });
+      }
     } finally {
       if (requestId === roundLoadRequestIdRef.current) {
         setIsLoadingRound(false);
       }
     }
   };
+
+  // Só quem abriu a sala roda o Desembola. Os outros aparelhos pedem a partida e repetem o pedido até ela começar.
+  const askDesembolaStart = (config?: DesembolaStartRequest['config']) => {
+    sounds.playPowerup();
+    setDesembolaRetry(null);
+    setDesembolaAsk({ id: `${currentUserId}:${Date.now()}:${Math.random().toString(36).slice(2)}`, config: config ?? room.customConfig?.desembola });
+  };
+  const desembolaPlaying = room.activeGame === 'desembola' && room.screen === 'playing';
+  useEffect(() => {
+    if (!desembolaAsk) return;
+    if (desembolaPlaying) {
+      setDesembolaAsk(null);
+      setDesembolaRetry(null);
+      return;
+    }
+    if (desembolaRetry) return;
+    requestDesembolaStart(desembolaAsk);
+    const resend = window.setInterval(() => requestDesembolaStart(desembolaAsk), 1000);
+    const giveUp = window.setTimeout(() => setDesembolaRetry(() => () => askDesembolaStart(desembolaAsk.config)), 20000);
+    return () => {
+      window.clearInterval(resend);
+      window.clearTimeout(giveUp);
+    };
+  }, [desembolaAsk, desembolaRetry, desembolaPlaying, requestDesembolaStart]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quem abriu a sala: escolhe o Desembola, se a sala estiver em outro lugar, e só então começa.
+  useEffect(() => {
+    if (!desembolaStart) return;
+    if (!acceptsDesembolaStart(room, desembolaDevice)) {
+      setDesembolaStart(null);
+    } else if (room.activeGame !== 'desembola') {
+      selectGame('desembola');
+    } else {
+      setDesembolaStart(null);
+      void prepareAndStartRound('desembola', room.theme, room.timerConfig, room.maxRounds, {
+        ...DEFAULT_GAME_CUSTOM_CONFIG, ...room.customConfig, ...(desembolaStart.config ? { desembola: normalizeDesembolaConfig(desembolaStart.config) } : {})
+      });
+    }
+  }, [desembolaStart, room]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // O codigo da tela do jogo escolhido ja vem baixando enquanto o host configura a partida.
   useEffect(() => {
@@ -417,6 +540,12 @@ export default function App() {
 
   const handleNextRound = () => {
     if (pendingRoundAdvance.current || isLoadingRound) return;
+    if (room.activeGame === 'desembola') {
+      void import('./utils/desembolaRoom').then(({ dispatchDesembolaHost }) =>
+        dispatchDesembolaHost(room, broadcastState, { action: { type: 'next-round' }, clientId: currentUserId }),
+      ).catch(console.error);
+      return;
+    }
     if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa?.phase !== 'REVEAL') return;
     sounds.playPowerup();
     // REG-01: no Duvido do programa a partida acaba quando uma equipe chega a 5 temas (decidido aqui, fora do
@@ -442,6 +571,7 @@ export default function App() {
   /** Zera o placar e o estado dos jogos para uma partida nova (mantem jogadores, equipes e sessao). */
   const resetMatchFields = (prev: GameRoom): GameRoom => ({
     ...prev,
+    desembola: undefined,
     roundNumber: 1,
     tiebreak: null,
     roundLog: [],
@@ -597,6 +727,30 @@ export default function App() {
     </Suspense>
   );
 
+  const desembolaCarga = desembolaAsk || (room.activeGame === 'desembola' && (showLoadingRound || desembolaRetry))
+    ? (
+      <Suspense fallback={null}>
+        <DesembolaCarga
+          asking={!!desembolaAsk}
+          onRetry={desembolaRetry}
+          onCancel={() => {
+            setDesembolaRetry(null);
+            setDesembolaAsk(null);
+          }}
+        />
+      </Suspense>
+    )
+    : null;
+
+  // Digitou um código que ninguém respondeu: não há TV para ver, então volta para a própria sala.
+  const showTvScreen = () => {
+    if (!room.lastUpdated && !isOwnRoom(room.roomId) && parseRoomQueryParams(window.location.search).roomCode !== room.roomId) {
+      window.location.assign('/');
+      return;
+    }
+    setViewMode('host');
+  };
+
   // If in pure mobile controller mode
   if (viewMode === 'controller') {
     return (
@@ -613,7 +767,7 @@ export default function App() {
           {!isPadRoute && (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
-                onClick={() => setViewMode('host')}
+                onClick={showTvScreen}
                 className="min-h-[44px] px-3 py-2 border border-cyan-400 bg-cyan-950 text-cyan-200 font-mono-code flex items-center gap-1.5 cursor-pointer"
               >
                 <Tv size={14} />
@@ -639,16 +793,31 @@ export default function App() {
             backLabel="Tentar de novo"
             onBackToLobby={() => forceSync()}
           >
+          {desembolaCarga}
           <ControllerView
             room={room}
             currentPlayerId={currentUserId}
             connectionStatus={connectionStatus}
             isPadMode={isPadRoute}
             onRegisterPlayer={registerPlayer}
+            seat={seat}
+            onRetrySeat={retrySeat}
+            onCancelSeat={cancelSeat}
             onUpdateRoom={broadcastState}
-            onSwitchToHostMode={() => setViewMode('host')}
+            onSwitchToHostMode={showTvScreen}
             onBuzzReady={buzzReadyOnTv}
+            sendDesembolaAction={sendDesembolaAction}
+            desembolaOwnWords={desembolaOwnWords}
+            desembolaHost={desembolaHost}
             onStartMatchFromController={(gId, th) => {
+              // O motor do Desembola não pode nascer num celular qualquer: o pedido abre a configuração na TV.
+              if (gId === 'desembola') {
+                const route = desembolaStartRoute(room, desembolaDevice);
+                if (route === 'setup') broadcastState((prev) => ({ ...prev, activeGame: gId, screen: 'game-setup' }));
+                else if (route === 'ask') askDesembolaStart();
+                else setDesembolaStart({ id: 'aqui' });
+                return;
+              }
               prepareAndStartRound(gId, th, room.timerConfig, room.maxRounds, room.customConfig);
             }}
             onNextRound={handleNextRound}
@@ -663,25 +832,7 @@ export default function App() {
   }
 
   const handleSurpriseGame = () => {
-    const allGames: GameId[] = [
-      'limite',
-      'duvido',
-      'proibido',
-      'nota',
-      'tem-ou-nao-tem',
-      'perguntas-e-verdades',
-      'mimica',
-      'quem-sou-eu',
-      'mega-resenha',
-      'repetente',
-      'respostas-sem-perguntas',
-      'estadios',
-      'pontinhos',
-      'como-eu-pinto',
-      'com-terra',
-      'adedanha',
-      'na-sua-faixa'
-    ];
+    const allGames = surpriseGames(room.connectionMode);
     const randomChoice = allGames[Math.floor(Math.random() * allGames.length)];
     selectGame(randomChoice);
   };
@@ -728,7 +879,7 @@ export default function App() {
         onResumeGame={resumeSavedGame}
         onDismissResume={dismissSavedGame}
         canUndoVar={room.screen === 'playing' && hasVarSnapshot}
-        onUndoVar={room.screen === 'playing' ? handleUndoVar : undefined}
+        onUndoVar={room.screen === 'playing' && room.activeGame !== 'desembola' ? handleUndoVar : undefined}
         varActiveFlash={varActiveFlash}
         room={room}
         onResetStats={handleResetSessionStats}
@@ -755,7 +906,7 @@ export default function App() {
           onBackToLobby={handleReturnToLobby}
         >
         <AnimatePresence initial={false} mode="wait">
-          {showLoadingRound ? (
+          {desembolaCarga ? <React.Fragment key="desembola-carga">{desembolaCarga}</React.Fragment> : showLoadingRound ? (
             <motion.div
               key="loading-round"
               initial={{ opacity: 0, scale: 0.97 }}
@@ -1002,7 +1153,7 @@ export default function App() {
                 }}
               />
             </motion.div>
-          ) : room.screen === 'playing' ? <PlayingScreen room={room} isTvMode={isTvMode} broadcastState={broadcastState} handleNextRound={handleNextRound} /> : room.screen === 'game-over' ? (
+          ) : room.screen === 'playing' ? <PlayingScreen room={room} isTvMode={isTvMode} broadcastState={broadcastState} handleNextRound={handleNextRound} sendDesembolaAction={sendDesembolaAction} /> : room.screen === 'game-over' ? (
             /* Clean Victory Screen focused on Winning Team/Player & MVP, with clickable icon buttons for Achievements, Hall of Fame, Activity Log & Session History */
             <GameOverScreen room={room} setShareFeedback={setShareFeedback} setActiveGameOverPanel={setActiveGameOverPanel} setIsCompareModalOpen={setIsCompareModalOpen} shareFeedback={shareFeedback} isCompareModalOpen={isCompareModalOpen} activeGameOverPanel={activeGameOverPanel} handleReturnToLobby={handleReturnToLobby} handleRematch={handleRematch} handleRematchSetup={handleRematchSetup} handleResetSessionStats={handleResetSessionStats} />
           ) : null}

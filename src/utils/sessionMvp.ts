@@ -9,6 +9,16 @@ import { computeRoundTeamPoints } from './roundPoints';
 export function accumulateRoundPlayerScores(room: GameRoom): Player[] {
   if (!room.players || room.players.length === 0) return [];
 
+  if (room.activeGame === 'desembola' && room.desembola?.phase === 'reveal') {
+    const state = room.desembola;
+    return room.players.map((player) => {
+      if (!state.playerIds.includes(player.id)) return player;
+      const totals = state.totals[player.id];
+      const roundsPlayed = (player.roundsPlayed ?? 0) + 1;
+      return { ...player, score: totals.points, roundsPlayed, roundsWon: totals.stars, accuracy: Math.round(totals.stars * 100 / roundsPlayed) };
+    });
+  }
+
   const deltas: Record<string, number> = {};
 
   if (room.activeGame === 'limite' && room.limite) {

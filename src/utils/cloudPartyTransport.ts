@@ -50,6 +50,10 @@ export type CloudPartyMessage =
       roomCode: string;
       state: GameRoom;
       senderId?: string;
+      /** Só celulares: reenvio de uma sala que já circulou. Nunca desfaz a mais nova que alguém tenha. */
+      echo?: boolean;
+      /** Só celulares: resposta a quem pediu a sala. Para os outros, vale como reenvio. */
+      to?: string;
       timestamp: number;
     }
   | {
@@ -80,6 +84,8 @@ export interface CloudPartyTransportOptions {
   isHost: boolean;
   isPad?: boolean;
   initialState?: GameRoom;
+  /** Só celulares: data da cópia guardada neste aparelho. A mensagem retida mais velha que ela não vale. */
+  savedAt?: number;
   onStatusChange?: (status: TransportStatus, details?: string) => void;
   onStateUpdate?: (state: GameRoom) => void;
   onJoinRequest?: (req: {
@@ -97,7 +103,21 @@ export interface CloudPartyTransportOptions {
     payload?: Record<string, unknown>;
   }) => void;
   onClientPing?: (ping: { clientId: string; playerName?: string; avatar?: string }) => void;
+  /** Devolve false quando a sala recebida não pode virar a que este aparelho reenvia (Desembola). */
+  acceptsState?: (state: GameRoom) => boolean;
 }
+
+/**
+ * Ações entregues mesmo a quem não conduz: as do Desembola, que são para o aparelho que abriu a sala, e a confirmação
+ * do lugar, que é para o celular que pediu para entrar.
+ */
+const ACTIONS_FOR_ANYONE: ReadonlySet<string> = new Set(['DESEMBOLA_HELLO', 'DESEMBOLA_START', 'SEAT_OK']);
+
+/** Sala em que qualquer celular muda o estado (só celulares; no Desembola só quem conduz muda). */
+const sharedByPhones = (state: GameRoom) => state.connectionMode === 'multi' && state.activeGame !== 'desembola';
+
+/** Espera antes de reter a sala mexida por outro celular: um cronômetro correndo não vira uma cópia por segundo. */
+const RETAIN_DELAY_MS = 2000;
 
 export class CloudPartyTransport {
   private client: MqttClient | null = null;
@@ -118,12 +138,18 @@ export class CloudPartyTransport {
   private lastKnownState: GameRoom | null = null;
   private lastTickSyncAt = 0;
   private pendingMessages: CloudPartyMessage[] = [];
+  private savedAt: number;
+  /** Data do último estado que este aparelho deixou retido no servidor de mensagens. */
+  private retainedAt = 0;
+  private retainTimer: ReturnType<typeof setTimeout> | null = null;
+  private offerTimer: ReturnType<typeof setTimeout> | null = null;
 
   private onStatusChange?: (status: TransportStatus, details?: string) => void;
   private onStateUpdate?: (state: GameRoom) => void;
   private onJoinRequest?: CloudPartyTransportOptions['onJoinRequest'];
   private onPlayerAction?: CloudPartyTransportOptions['onPlayerAction'];
   private onClientPing?: CloudPartyTransportOptions['onClientPing'];
+  private acceptsState?: CloudPartyTransportOptions['acceptsState'];
 
   constructor(options: CloudPartyTransportOptions) {
     this.roomCode = (options.roomCode || 'RODA').toUpperCase().trim();
@@ -131,6 +157,7 @@ export class CloudPartyTransport {
     this.isHost = options.isHost;
     this.isPad = options.isPad === true;
     this.lastKnownState = options.initialState || null;
+    this.savedAt = options.savedAt || 0;
     this.brokerList = getAllBrokerEndpoints();
     this.topic = getRoomMqttTopic(this.roomCode);
 
@@ -139,6 +166,7 @@ export class CloudPartyTransport {
     this.onJoinRequest = options.onJoinRequest;
     this.onPlayerAction = options.onPlayerAction;
     this.onClientPing = options.onClientPing;
+    this.acceptsState = options.acceptsState;
 
     this.initLocalBroadcast();
     this.initServerWebSocket();
@@ -157,6 +185,52 @@ export class CloudPartyTransport {
         // ignore callback errors
       }
     }
+  }
+
+  /**
+   * Troca de papel sem reconectar (modo só celulares e Desembola). A sala entregue aqui é publicada por quem conduz,
+   * então a mensagem retida no servidor de mensagens é sempre a mais nova.
+   */
+  public setHost(isHost: boolean, state?: GameRoom) {
+    if (this.isHost === isHost) return;
+    if (!isHost && state) this.publishStateUpdate(state);
+    this.isHost = isHost;
+    if (isHost && state) this.publishStateUpdate(state);
+  }
+
+  /**
+   * A sala que este aparelho reenvia a quem pedir. Quando ela veio de outro celular, também passa a ser a mensagem
+   * retida: quem recarregar recebe a partida de agora mesmo se este aparelho estiver com a tela apagada.
+   */
+  public keepState(state: GameRoom) {
+    this.lastKnownState = state;
+    if (!this.isHost || this.retainTimer || (state.lastUpdated || 0) <= this.retainedAt) return;
+    this.retainTimer = setTimeout(() => {
+      this.retainTimer = null;
+      const latest = this.lastKnownState;
+      if (this.isHost && latest && (latest.lastUpdated || 0) > this.retainedAt && this.client?.connected) this.sendEcho(latest);
+    }, RETAIN_DELAY_MS);
+  }
+
+  private sendEcho(state: GameRoom) {
+    this.sendDirectMessage({
+      type: 'ROOM_STATE_UPDATE', roomCode: this.roomCode, state, senderId: this.clientId, echo: true, timestamp: Date.now()
+    });
+  }
+
+  /** Quem conduz (re)conectou. Só celulares: os outros podem ter jogado enquanto a tela dele estava apagada. */
+  private announce(state: GameRoom) {
+    if (sharedByPhones(state)) this.sendEcho(state);
+    else this.publishStateUpdate(state);
+  }
+
+  /** Quem conduz voltou com uma sala velha: um dos celulares devolve a mais nova. */
+  private offerNewer() {
+    if (this.isHost || this.offerTimer) return;
+    this.offerTimer = setTimeout(() => {
+      this.offerTimer = null;
+      if (this.lastKnownState) this.publishStateUpdate(this.lastKnownState);
+    }, 100 + Math.random() * 500);
   }
 
   public getStatus(): TransportStatus {
@@ -354,16 +428,18 @@ export class CloudPartyTransport {
               this.requestSync();
             } else if (this.lastKnownState) {
               // Host broadcasts latest snapshot with retain: true
-              this.publishStateUpdate(this.lastKnownState);
+              this.announce(this.lastKnownState);
             }
           }
         });
       });
 
-      client.on('message', (_receivedTopic, payload) => {
+      client.on('message', (_receivedTopic, payload, packet) => {
         try {
           const str = payload.toString();
           const data = JSON.parse(str);
+          if (packet?.retain && data?.state && sharedByPhones(data.state) &&
+            (data.state.lastUpdated || 0) < Math.max(this.savedAt, this.lastKnownState?.lastUpdated || 0)) return;
           this.handleIncomingMessage(data);
         } catch {
           // ignore corrupted messages
@@ -449,6 +525,7 @@ export class CloudPartyTransport {
             roomCode: this.roomCode,
             state: this.lastKnownState,
             senderId: this.clientId,
+            ...(sharedByPhones(this.lastKnownState) ? { to: msg.clientId } : {}),
             timestamp: Date.now()
           });
         }
@@ -458,7 +535,19 @@ export class CloudPartyTransport {
       case 'HOST_PONG':
       case 'ROOM_STATE_UPDATE': {
         if (msg.state && typeof msg.state === 'object') {
-          if (!this.lastKnownState || (msg.state.lastUpdated || 0) >= (this.lastKnownState.lastUpdated || 0)) {
+          const at = msg.state.lastUpdated || 0;
+          const known = this.lastKnownState?.lastUpdated || 0;
+          if ((msg.echo || (msg.to && msg.to !== this.clientId)) && at <= known) {
+            if (at < known && msg.echo) this.offerNewer();
+            return;
+          }
+          if (at >= known && this.offerTimer) {
+            clearTimeout(this.offerTimer);
+            this.offerTimer = null;
+          }
+          if (msg.to) this.lastKnownState = msg.state as GameRoom;
+          else if (this.acceptsState?.(msg.state as GameRoom) !== false &&
+            (!this.lastKnownState || (msg.state.lastUpdated || 0) >= (this.lastKnownState.lastUpdated || 0))) {
             this.lastKnownState = msg.state as GameRoom;
           }
           if (this.onStateUpdate) {
@@ -497,7 +586,7 @@ export class CloudPartyTransport {
       }
 
       case 'PLAYER_ACTION': {
-        if (this.isHost && this.onPlayerAction) {
+        if ((this.isHost || ACTIONS_FOR_ANYONE.has(msg.actionType)) && this.onPlayerAction) {
           this.onPlayerAction({
             clientId: msg.clientId,
             playerId: msg.playerId,
@@ -523,6 +612,7 @@ export class CloudPartyTransport {
       try {
         const isRetained = Boolean(this.isHost && msg.type === 'ROOM_STATE_UPDATE');
         this.client.publish(this.topic, raw, { qos: 0, retain: isRetained });
+        if (isRetained && msg.type === 'ROOM_STATE_UPDATE') this.retainedAt = msg.state.lastUpdated || 0;
       } catch {
         // ignore
       }
@@ -585,6 +675,7 @@ export class CloudPartyTransport {
       return;
     }
     this.lastKnownState = state;
+    this.retainedAt = state.lastUpdated || 0; // só o cronômetro andou: não vale uma mensagem inteira
     this.sendDirectMessage({
       type: 'TIMER_TICK',
       roomCode: this.roomCode,
@@ -682,7 +773,7 @@ export class CloudPartyTransport {
    */
   public forceSync() {
     if (this.isHost && this.lastKnownState) {
-      this.publishStateUpdate(this.lastKnownState);
+      this.announce(this.lastKnownState);
     } else {
       this.requestSync();
     }
@@ -693,6 +784,8 @@ export class CloudPartyTransport {
    */
   public destroy() {
     this.isDestroyed = true;
+    if (this.retainTimer) clearTimeout(this.retainTimer);
+    if (this.offerTimer) clearTimeout(this.offerTimer);
     if (this.pingInterval) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;

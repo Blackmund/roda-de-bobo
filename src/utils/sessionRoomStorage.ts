@@ -85,7 +85,8 @@ export function shouldAutoResume(room: GameRoom | null | undefined, now = Date.n
   if (!room || !isResumableGame(room) || !room.activeGame) return false;
   if (!['playing', 'rules', 'game-over', 'round-summary'].includes(room.screen)) return false;
   const age = now - (room.lastUpdated || 0);
-  return age >= 0 && age <= AUTO_RESUME_MAX_AGE_MS;
+  // Só celulares: a data vem do relógio de quem mexeu por último, que pode estar um pouco adiantado.
+  return age >= (room.connectionMode === 'multi' ? -AUTO_RESUME_MAX_AGE_MS : 0) && age <= AUTO_RESUME_MAX_AGE_MS;
 }
 
 /**

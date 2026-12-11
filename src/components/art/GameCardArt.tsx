@@ -418,8 +418,40 @@ const NaSuaFaixa = () => (
   </Svg>
 );
 
+/** As letras emboladas no barbante, em cima; embaixo, a palavra esticada. */
+const Desembola = () => (
+  <Svg label="Desembola">
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {[[NAVY, 13], [CRIMSON, 7]].map(([c, w]) => (
+        <path
+          key={c}
+          stroke={c as string}
+          strokeWidth={w as number}
+          d="M66 62 C92 8 150 18 138 62 S60 108 92 44 S214 4 204 58 S120 116 156 46 S268 22 250 70 S172 112 214 70 S300 60 296 104 S300 154 284 154"
+        />
+      ))}
+    </g>
+    {([['E', 84, 44, -22], ['M', 130, 76, 14], ['B', 166, 38, -9], ['O', 206, 78, 24], ['L', 244, 42, 12]] as const).map(([l, x, y, r], i) => (
+      <g key={l} transform={`translate(${x} ${y}) rotate(${r})`}>
+        <g className="rdbv-q1" style={{ animationDelay: `${i * 0.35}s` }}>
+          <rect x="-19" y="-19" width="38" height="38" fill={CREAM} stroke={NAVY} strokeWidth="4" />
+          <text y="12" textAnchor="middle" fontFamily={ANTON} fontSize="30" fill={NAVY}>{l}</text>
+        </g>
+      </g>
+    ))}
+    <path d="M14 154 H284" stroke={TEAL} strokeWidth="8" strokeLinecap="round" />
+    {'DESEMBOLA'.split('').map((l, i) => (
+      <g key={i}>
+        <rect x={20 + i * 29} y="136" width="28" height="36" fill={i < 3 ? TEAL : CREAM} stroke={NAVY} strokeWidth="3" />
+        <text x={34 + i * 29} y="164" textAnchor="middle" fontFamily={ANTON} fontSize="25" fill={NAVY}>{l}</text>
+      </g>
+    ))}
+  </Svg>
+);
+
 const VIGNETTES: Partial<Record<GameId, React.FC>> = {
   'na-sua-faixa': NaSuaFaixa,
+  desembola: Desembola,
   limite: Limite,
   duvido: Duvido,
   proibido: Proibido,

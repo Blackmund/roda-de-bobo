@@ -21,7 +21,8 @@ export type GameId =
   | 'onde-estou'
   | 'com-terra'
   | 'adedanha'
-  | 'na-sua-faixa';
+  | 'na-sua-faixa'
+  | 'desembola';
 
 export type TeamId = 'A' | 'B' | 'C' | 'D';
 
@@ -773,6 +774,7 @@ export interface PerguntasEVerdadesGameState {
 }
 
 export interface GameCustomConfig {
+  desembola?: import('./desembola').DesembolaConfig;
   // Conjunto de regras da sala: 'show' (fiel ao programa, estilo CazéTV: PADRÃO) ou 'home' (casa)
   ruleset?: 'home' | 'show';
   // DAD-05: origem do conteudo das perguntas: 'auto' (mistura banco + IA, padrao), 'bank' (so banco pronto) ou 'ai' (so IA)
@@ -954,6 +956,8 @@ export interface GameRoom {
   roomId: string;
   sessionKey?: string;
   hostId: string;
+  /** Rodada de Desembola que um celular estava vendo quando mandou sair do jogo. */
+  leftDesembola?: string;
   connectionMode?: ConnectionMode;
   /** Ultima fala de um jogador IA (balao na TV): o que ele "disse" na jogada. */
   botSay?: { playerId: string; text: string; at: number };
@@ -1005,6 +1009,7 @@ export interface GameRoom {
   comTerra?: ComTerraState;
   adedanha?: AdedanhaState;
   naSuaFaixa?: import('../utils/naSuaFaixaEngine').FaixaState;
+  desembola?: import('./desembola').DesembolaState;
   nota?: NotaGameState;
   temOuNaoTem?: TemOuNaoTemGameState;
   perguntasEVerdades?: PerguntasEVerdadesGameState;

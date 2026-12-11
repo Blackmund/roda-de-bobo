@@ -12,7 +12,8 @@ import { ActiveTurnBanner } from '../components/ActiveTurnBanner';
 import { useBotDriver } from '../ai/useBotDriver';
 import { BotSpeech } from '../components/ai/BotSpeech';
 import { updateActiveRound } from './updateActiveRound';
-import { ScreenNaSuaFaixa } from './lazyScreens';
+import { ScreenDesembola, ScreenNaSuaFaixa } from './lazyScreens';
+import type { SendDesembolaAction } from '../types/desembola';
 
 /** Jogos que ainda nao desenham a propria faixa "Vez de": ela entra aqui, acima do jogo. */
 const TURN_BAR_GAMES: GameId[] = [
@@ -33,13 +34,15 @@ interface PlayingScreenProps {
   isTvMode: boolean;
   broadcastState: (updater: GameRoom | ((prev: GameRoom) => GameRoom)) => void;
   handleNextRound: () => void;
+  sendDesembolaAction?: SendDesembolaAction;
 }
 
 export const PlayingScreen: React.FC<PlayingScreenProps> = ({
   room,
   isTvMode,
   broadcastState,
-  handleNextRound
+  handleNextRound,
+  sendDesembolaAction
 }) => {
   const devMode = useDevMode();
   // jogadores IA: fazem as proprias jogadas
@@ -142,6 +145,9 @@ export const PlayingScreen: React.FC<PlayingScreenProps> = ({
               )}
               {room.activeGame === 'na-sua-faixa' && (
                 <ScreenNaSuaFaixa room={room} onUpdateRoom={broadcastState} onNextRound={handleNextRound} />
+              )}
+              {room.activeGame === 'desembola' && sendDesembolaAction && (
+                <ScreenDesembola room={room} send={sendDesembolaAction} />
               )}
               {room.activeGame === 'adedanha' && (
                 <ScreenAdedanha

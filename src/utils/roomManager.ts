@@ -24,7 +24,8 @@ import {
   RETRO_AVATARS,
   resolvePlayerAvatar,
   saveLastSelectedAvatar,
-  savePlayerAvatarPreference
+  savePlayerAvatarPreference,
+  validPlayerAvatar
 } from './retroAvatars';
 import {
   PartyRole,
@@ -53,6 +54,14 @@ import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { timerOnlyPatch, sameRoomContent } from './timerTick';
 import { limitRoomGrowth } from './limitRoomGrowth';
 import { roomWriteKey } from './roomWriteKey';
+import type { DesembolaConfig, SendDesembolaAction } from '../types/desembola';
+import type { createDesembolaEndpoint } from './desembolaTransport';
+import { actsAsRoomHost, ownsDesembola, type DesembolaDevice } from '../app/desembolaRole';
+import {
+  acceptFromOutside, inDesembolaMatch, isFarFuture, isImpossibleForPhone, resumeOwnMatch, revisionToBeat, takesOccupiedSeat
+} from './desembolaGuard';
+import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, removeStored } from './desembolaStore';
+import { isOwnRoom, rememberOwnRoom } from './ownRooms';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -130,17 +139,52 @@ export function createDefaultRoom(roomId: string, hostId: string): GameRoom {
   };
 }
 
-export function useGameRoom(roomId: string, currentUserId: string, isHost: boolean = false, isPad = false) {
+export interface DesembolaStartRequest {
+  id: string;
+  config?: Partial<DesembolaConfig>;
+}
+
+/** Entrada pedida por este celular que quem conduz ainda não confirmou. `late`: já passou do tempo normal de resposta. */
+export interface PendingSeat {
+  roomCode: string;
+  late: boolean;
+  at: number;
+}
+/** Por quanto tempo quem conduz protege um lugar novo de uma sala montada por quem ainda não o conhecia. */
+const NEW_SEAT_MS = 5000;
+const SEAT_RETRY_MS = 1500;
+const SEAT_LATE_MS = 10000;
+
+export function useGameRoom(
+  roomId: string,
+  currentUserId: string,
+  isHost: boolean = false,
+  isPad = false,
+  desembola: { phoneRoute?: boolean; onStart?: (request: DesembolaStartRequest) => void } = {}
+) {
+  const device: DesembolaDevice = { clientId: currentUserId, hostView: isHost, phoneRoute: desembola.phoneRoute ?? !isHost };
+  const deviceRef = useRef(device);
+  deviceRef.current = device;
+  const onDesembolaStartRef = useRef(desembola.onStart);
+  onDesembolaStartRef.current = desembola.onStart;
+  // "Ver Tela da TV" em outro aparelho: a partida de Desembola salva aqui é só um espelho, e não uma partida a retomar.
+  const isMirror = (saved: GameRoom | null) => !!saved && inDesembolaMatch(saved) && !ownsDesembola(saved, device);
+  // Só celulares: quem abriu a sala e recarrega já nasce na partida salva, com a data que ela tinha. Os outros podem ter
+  // jogado durante a recarga, e um lobby com data de agora passaria por cima deles. O Desembola tem a retomada dele.
+  const resumesAtOnce = (saved: GameRoom | null) => !!saved && saved.connectionMode === 'multi' && saved.activeGame !== 'desembola' &&
+    actsAsRoomHost(saved, device) && shouldAutoResume(saved);
   const [resumableRoom, setResumableRoom] = useState<GameRoom | null>(() => {
     if (!isHost) return null;
     const saved = loadRoomStateFromStorage(roomId);
-    return isResumableGame(saved) ? saved : null;
+    if (resumesAtOnce(saved)) return null;
+    return isResumableGame(saved) && !isMirror(saved) ? saved : null;
   });
 
   const [room, setRoom] = useState<GameRoom>(() => {
     const base = createDefaultRoom(roomId, currentUserId);
     const saved = loadRoomStateFromStorage(roomId);
-    if (saved && isHost) {
+    if (saved && isHost && resumesAtOnce(saved)) return saved;
+    if (saved && isHost && !isMirror(saved)) {
       const hasPlayers = (saved.players || []).length >= 2;
       return {
         ...base,
@@ -158,7 +202,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         sessionStats: saved.sessionStats || base.sessionStats
       };
     }
-    return saved && !isHost
+    return saved
       ? { ...saved, lastUpdated: 0 }
       : { ...base, lastUpdated: isHost ? Date.now() : 0 };
   });
@@ -185,35 +229,107 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const lastLocalUpdateRef = useRef<number>(0);
   const roomRef = useRef<GameRoom>(room);
   roomRef.current = room;
+  // Só celulares e Desembola: quem fala pela sala é quem a abriu, com a tela da TV ou como controle.
+  const acting = actsAsRoomHost(room, device);
+  const acts = useCallback(() => actsAsRoomHost(roomRef.current, deviceRef.current), []);
+  const healRef = useRef<{ at: number; revision: number } | null>(null);
+  const lastDesembolaRef = useRef<string | undefined>(undefined);
+  if (room.desembola) lastDesembolaRef.current = room.desembola.id;
 
   const pendingJoinRequestRef = useRef<{
     roomCode: string;
+    clientId: string;
     name: string;
     avatar?: string;
     color?: string;
     role: PartyRole;
     fixedPlayerId?: string;
   } | null>(null);
+  const [seat, setSeat] = useState<(PendingSeat & { accepted?: boolean }) | null>(null);
+  const seatRef = useRef(seat);
+  seatRef.current = seat;
+  const pendingSeatRef = useRef<typeof pendingJoinRequestRef.current>(null);
+
+  const newSeatsRef = useRef<Map<string, { request: Parameters<typeof claimOrRegisterPlayerInRoom>[1]; at: number }>>(new Map());
 
   const lastTickStoreRef = useRef(0);
   const rebroadcastRef = useRef<((updater: (prev: GameRoom) => GameRoom) => void) | null>(null);
+  const desembolaEndpoint = useRef<ReturnType<typeof createDesembolaEndpoint> | null>(null);
+  const [desembolaOwnWords, setDesembolaOwnWords] = useState<string[]>([]);
+
+  /** Esta aba só acompanha a partida que outra aba do mesmo navegador conduz: a sala salva é a da outra. */
+  const saveRoom = useCallback((state: GameRoom) => {
+    if (state.activeGame === 'desembola' && isOwnRoom(state.roomId) && !ownsDesembola(state, deviceRef.current)) return;
+    saveRoomStateToStorage(state);
+  }, []);
+
+  /** Um estado recusado também chegou aos celulares: a sala verdadeira é publicada por cima dele. */
+  const healDesembola = useCallback((own: GameRoom, refused: GameRoom) => {
+    const pending = healRef.current;
+    healRef.current = {
+      at: Math.max(pending?.at ?? 0, refused.lastUpdated || 0),
+      revision: Math.max(pending?.revision ?? 0, revisionToBeat(own, refused))
+    };
+    if (pending) return;
+    window.setTimeout(() => {
+      void import('./desembolaRoom').then(({ outrunDesembola }) => {
+        const heal = healRef.current;
+        healRef.current = null;
+        if (!heal || unmountedRef.current || !inDesembolaMatch(roomRef.current)) return;
+        lastLocalUpdateRef.current = Math.max(lastLocalUpdateRef.current, heal.at);
+        outrunDesembola((updater) => rebroadcastRef.current?.(updater), heal.revision);
+      }).catch(() => { healRef.current = null; });
+    }, 150);
+  }, []);
 
   const applyRemoteState = useCallback((raw: GameRoom) => {
     // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
-    const incoming = normalizeRoomState(raw);
-    if (!incoming || (incoming.activeGame === 'na-sua-faixa' && incoming.screen === 'playing' &&
-        incoming.naSuaFaixa?.rulesVersion !== 2)) return;
-    const newState = incoming;
+    const received = normalizeRoomState(raw);
+    if (!received || (received.activeGame === 'na-sua-faixa' && received.screen === 'playing' &&
+        received.naSuaFaixa?.rulesVersion !== 2)) return;
     setRoom((prev) => {
+      // Código digitado: até ouvir a sala verdadeira, não vale a de outro código nem a vazia que o servidor inventa.
+      if (seatRef.current && !prev.lastUpdated && !prev.players.length &&
+        (received.hostId === 'host_server' || received.roomId.toUpperCase() !== prev.roomId)) return prev;
+      const isHost = actsAsRoomHost(prev, deviceRef.current);
+      const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
+      const older = (received.lastUpdated || 0) < currentTs;
+      const inMatch = inDesembolaMatch(prev);
+      let incoming = received;
+      if (prev.activeGame === 'desembola' || received.activeGame === 'desembola') {
+        if (ownsDesembola(prev, deviceRef.current)) {
+          if (isFarFuture(received) || (inMatch && (received.lastUpdated || 0) <= currentTs)) return prev;
+          const accepted = inMatch && !received.players.length ? undefined : acceptFromOutside(prev, received);
+          if (!accepted) {
+            // Outra aba desta mesma TV já gravou a sala nova: vale a gravada, nunca a que veio pela rede.
+            const saved = loadRoomStateFromStorage(prev.roomId);
+            if (saved && (saved.lastUpdated || 0) > currentTs) {
+              lastLocalUpdateRef.current = saved.lastUpdated;
+              return saved;
+            }
+            if (inMatch) healDesembola(prev, received);
+            return prev;
+          }
+          incoming = accepted;
+          // A saída do jogo passa a valer para todos, inclusive para quem entrar depois.
+          if (inMatch) window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
+        } else if (isImpossibleForPhone(prev, received) || (older && received.activeGame === 'desembola' &&
+          (prev.activeGame === 'desembola' || received.desembola?.id === lastDesembolaRef.current))) {
+          return prev;
+        }
+      }
+      const newState = incoming.desembola && prev.desembola?.id === incoming.desembola.id &&
+        prev.desembola.revision > incoming.desembola.revision
+        ? { ...incoming, desembola: prev.desembola } : incoming;
       // Prevent an uninitialized remote client with 0 players from wiping out the Host's existing players
       if (isHost && (prev?.players?.length || 0) > 0 && (newState.players?.length || 0) === 0) {
         return prev;
       }
 
-      const currentTs = Math.max(prev?.lastUpdated || 0, lastLocalUpdateRef.current);
       const remoteFaixa = newState.activeGame === 'na-sua-faixa' && newState.screen === 'playing'
         ? newState.naSuaFaixa : undefined;
-      if (isHost && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
+      // Só celulares: a rodada pode nascer no celular do líder, então vale a data da sala, como nos outros jogos.
+      if (isHost && prev.connectionMode !== 'multi' && remoteFaixa && (prev?.screen !== 'playing' || prev.naSuaFaixa?.id !== remoteFaixa.id ||
           prev.roundNumber !== newState.roundNumber)) {
         window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
         return prev;
@@ -230,11 +346,27 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           newState.activeGame !== prev?.activeGame ||
           newState.roundNumber !== prev?.roundNumber);
 
+      const pendingJoin = pendingJoinRequestRef.current;
+      if (pendingJoin && newState.roomId === pendingJoin.roomCode &&
+          newState.players.some((p) => p.deviceClientId === pendingJoin.clientId &&
+            (pendingJoin.avatar === undefined || p.avatar === pendingJoin.avatar))) {
+        pendingJoinRequestRef.current = null;
+      }
+
       if (isNewerTimestamp || isClientSyncFromHost) {
         lastLocalUpdateRef.current = newState.lastUpdated || 0;
         // Host: um celular que entregou junto com outro (ou com uma IA) nao apaga a entrega alheia.
-        const accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
-        saveRoomStateToStorage(accepted);
+        let accepted = (isHost || remoteFaixa) && prev ? mergeConcurrentSubmissions(prev, newState) : newState;
+        // Nem apaga quem acabou de entrar: o celular que mandou esta sala ainda não sabia do lugar novo.
+        if (isHost) {
+          for (const [clientId, { request, at }] of newSeatsRef.current) {
+            const has = (players: Player[]) => players.some((p) => p.deviceClientId === clientId || p.id === clientId);
+            if (Date.now() - at > NEW_SEAT_MS) newSeatsRef.current.delete(clientId);
+            else if (has(prev.players) && !has(accepted.players)) accepted = claimOrRegisterPlayerInRoom(accepted, request).nextRoom;
+          }
+          if (accepted !== newState) accepted = { ...accepted, lastUpdated: newState.lastUpdated };
+        }
+        saveRoom(accepted);
         if (isHost && accepted !== newState) {
           // devolve a sala completa para os celulares e para o servidor
           window.setTimeout(() => rebroadcastRef.current?.((cur) => ({ ...cur })), 0);
@@ -248,7 +380,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
       return prev;
     });
-  }, [isHost]);
+  }, [healDesembola, saveRoom]);
 
   // Broadcast state changes locally, to localStorage, to Cloud MQTT, and to the server
   const broadcastState = useCallback((stateUpdater: (prev: GameRoom) => GameRoom, opts?: { force?: boolean }) => {
@@ -269,12 +401,20 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       // So um cronometro andou: patch pequeno para os celulares, sem republicar a sala inteira
       // (antes eram ~50 KB por segundo em MQTT, WS, POST e localStorage durante cada timer).
+      const isHost = actsAsRoomHost(updated, deviceRef.current);
+      if (!isHost && inDesembolaMatch(prev) && !inDesembolaMatch(updated)) updated.leftDesembola = prev.desembola?.id;
       const tick = isHost ? timerOnlyPatch(prev, updated) : null;
+      if (tick && updated.connectionMode === 'multi' && cloudTransportRef.current && cloudTransportRef.current.getStatus() !== 'connected') {
+        // Só celulares, sem rede: o cronômetro que andou só aqui não torna esta sala mais nova que a dos outros.
+        updated.lastUpdated = prev.lastUpdated;
+        lastLocalUpdateRef.current = prev.lastUpdated;
+        return updated;
+      }
       if (tick && cloudTransportRef.current) {
         cloudTransportRef.current.publishTimerTick(prev.lastUpdated, updated, tick);
         if (Date.now() - lastTickStoreRef.current > 5000) {
           lastTickStoreRef.current = Date.now();
-          saveRoomStateToStorage(updated);
+          saveRoom(updated);
         }
         if (broadcastRef.current) {
           try {
@@ -287,7 +427,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
 
       // Persist in localStorage
-      saveRoomStateToStorage(updated);
+      saveRoom(updated);
 
       // Nuvem: MQTT, BroadcastChannel do transporte, WebSocket do servidor e POST (publishStateUpdate)
       if (cloudTransportRef.current) {
@@ -312,7 +452,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       return updated;
     });
-  }, [isHost]);
+  }, [saveRoom]);
 
   rebroadcastRef.current = (updater) => broadcastState(updater, { force: true });
 
@@ -418,14 +558,20 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     });
   }, [activeRoomCode, applyRemoteState]);
 
+  // Só celulares: trocar entre a tela da TV e o controle não muda quem conduz, então não derruba a conexão.
+  const connectsAsTv = isHost && room.connectionMode !== 'multi';
   useEffect(() => {
     unmountedRef.current = false;
 
     // Check localStorage on mount before server hydration
     const localSaved = loadRoomStateFromStorage(activeRoomCode);
-    if (isHost && isResumableGame(localSaved)) {
+    const speaks = acts();
+    if (isHost && speaks && isResumableGame(localSaved) && !resumesAtOnce(localSaved)) {
       setResumableRoom(localSaved);
     }
+    // TV recarregada no meio do Desembola: anuncia a partida salva, e não uma sala vazia que tiraria o celular do traço.
+    const firstState = isHost && speaks && localSaved?.activeGame === 'desembola' && lastLocalUpdateRef.current === 0 && shouldAutoResume(localSaved)
+      ? localSaved : roomRef.current;
 
     // 1. Setup BroadcastChannel
     const bcName = `roda-de-bobo-${activeRoomCode}`;
@@ -449,7 +595,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           const supaSub = subscribeSupabaseRoomChannel({
             roomId: activeRoomCode,
             userId: currentUserId,
-            isHost,
+            isHost: speaks,
             onStatusChange: (status) => {
               if (status === 'Connected') {
                 setConnectionStatus('Connected');
@@ -477,8 +623,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     const cloudTransport = new CloudPartyTransport({
       roomCode: activeRoomCode,
       clientId: currentUserId,
-      isHost,
-      initialState: isHost ? roomRef.current : undefined,
+      isHost: speaks,
+      initialState: speaks ? firstState : undefined,
+      savedAt: !speaks && localSaved?.connectionMode === 'multi' ? localSaved.lastUpdated : undefined,
       isPad,
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
@@ -491,35 +638,59 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           setConnectionStatus('Offline');
         }
       },
+      acceptsState: (state) => {
+        const own = roomRef.current;
+        if ((own.activeGame !== 'desembola' && state.activeGame !== 'desembola') || !ownsDesembola(own, deviceRef.current)) return true;
+        return !isFarFuture(state) && !!state.players?.length && !!acceptFromOutside(own, state);
+      },
       onStateUpdate: (newState) => {
         if (unmountedRef.current) return;
         applyRemoteState(newState);
       },
       onJoinRequest: (req) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current || !acts()) return;
+        if (roomRef.current.activeGame === 'desembola' && takesOccupiedSeat(roomRef.current, req.clientId)) return;
         sounds.playSuccess();
-        broadcastState((prev) => {
-          const { nextRoom } = claimOrRegisterPlayerInRoom(prev, {
-            clientId: req.clientId,
-            playerName: req.playerName,
-            avatar: req.avatar,
-            color: req.color,
-            role: req.role || 'player',
-            roomCode: activeRoomCode,
-            fixedPlayerId: req.fixedPlayerId
-          });
-          return nextRoom;
-        });
+        const request = {
+          clientId: req.clientId,
+          playerName: req.playerName,
+          avatar: req.avatar,
+          color: req.color,
+          role: req.role || 'player',
+          roomCode: activeRoomCode,
+          fixedPlayerId: req.fixedPlayerId
+        };
+        newSeatsRef.current.set(req.clientId, { request, at: Date.now() });
+        broadcastState((prev) => claimOrRegisterPlayerInRoom(prev, request).nextRoom);
+        cloudTransportRef.current?.sendPlayerAction(currentUserId, 'SEAT_OK', { clientId: req.clientId });
       },
       onPlayerAction: (action) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current) return;
+        if (action.actionType === 'SEAT_OK') {
+          if (action.payload?.clientId === currentUserId) setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+          return;
+        }
+        if (action.actionType === 'DESEMBOLA_HELLO') {
+          if (typeof action.clientId === 'string' && ownsDesembola(roomRef.current, deviceRef.current)) {
+            bindDesembolaDevice(activeRoomCode, action.clientId, action.payload?.publicKey);
+          }
+          return;
+        }
+        if (action.actionType === 'DESEMBOLA_START') {
+          if (typeof action.payload?.id === 'string') onDesembolaStartRef.current?.(action.payload as unknown as DesembolaStartRequest);
+          return;
+        }
+        if (!acts()) return;
         if (action.actionType === 'BUZZ_READY') {
           sounds.playSuccess();
           broadcastState((prev) => triggerBuzzReadyInRoom(prev, action.playerId));
         }
+        if (action.actionType === 'DESEMBOLA_ACTION') {
+          desembolaEndpoint.current?.receive(action.payload);
+        }
       },
       onClientPing: (ping) => {
-        if (unmountedRef.current || !isHost) return;
+        if (unmountedRef.current || !acts()) return;
         // presenca: guarda o ultimo sinal do celular; se ele estava offline, volta a aparecer conectado
         const now = Date.now();
         lastSeenRef.current.set(ping.clientId, now);
@@ -548,13 +719,13 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     cloudTransportRef.current = cloudTransport;
 
     // If Host is initializing or switching room codes, immediately publish state to local REST server
-    if (isHost && roomRef.current) {
-      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...roomRef.current, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
+    if (speaks && firstState) {
+      postToApi(`/api/rooms/${activeRoomCode}/state`, { ...firstState, roomId: activeRoomCode }, { 'X-Room-Write-Key': roomWriteKey() });
     }
 
     // If Mobile Controller switched room codes while joining, immediately dispatch the pending join request
     if (
-      !isHost &&
+      !speaks &&
       pendingJoinRequestRef.current &&
       pendingJoinRequestRef.current.roomCode.toUpperCase() === activeRoomCode
     ) {
@@ -589,6 +760,9 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       if (msg.type === 'JOIN_REQUEST') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
+        // O próprio celular também ouve este pedido. Sem ter recebido a sala, a cópia dele apagaria a verdadeira; e no
+        // Desembola quem põe alguém na lista é só quem conduz.
+        if (!acts() && (!roomRef.current.lastUpdated || roomRef.current.activeGame === 'desembola')) return;
         broadcastState((prev) => {
           const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(prev, msg.payload);
           emitPartyProtocolMessage({
@@ -630,7 +804,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         });
       } else if (msg.type === 'REQUEST_FULL_STATE') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (isHost) {
+        if (acts()) {
           setRoom((current) => {
             emitPartyProtocolMessage({
               type: 'FULL_STATE_RESPONSE',
@@ -658,7 +832,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         setRoom((prev) => triggerBuzzReadyInRoom(prev, msg.payload.playerId));
       } else if (msg.type === 'HEARTBEAT_PING') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (!isHost) {
+        if (!acts()) {
           emitPartyProtocolMessage({
             type: 'HEARTBEAT_PONG',
             payload: {
@@ -670,7 +844,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         }
       } else if (msg.type === 'HEARTBEAT_PONG') {
         if (msg.payload.roomCode.toUpperCase() !== activeRoomCode) return;
-        if (isHost) {
+        if (acts()) {
           setRoom((prev) => ({
             ...prev,
             players: prev.players.map((p) =>
@@ -686,15 +860,24 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     // 4-second Heartbeat Ping/Pong loop
     const heartbeatInterval = window.setInterval(() => {
       if (unmountedRef.current) return;
-      if (isHost) {
+      if (acts()) {
         // celular sem sinal ha mais de 15 s aparece offline na TV e em todos os aparelhos: a mudanca e publicada
         // (antes ficava so no estado local da TV, e o servidor e os celulares continuavam vendo "conectado")
         const lastSeen = (p: Player) =>
           Math.max(lastSeenRef.current.get(p.deviceClientId || '') || 0, lastSeenRef.current.get(p.id) || 0);
         const current = roomRef.current;
-        if (current && markStalePlayersOffline(current, Date.now(), undefined, lastSeen) !== current) {
-          rebroadcastRef.current?.((prev) => markStalePlayersOffline(prev, Date.now(), undefined, lastSeen));
-        }
+        // Só celulares: quem conduz também joga neste aparelho, que não manda sinal para si mesmo.
+        if (current?.activeGame === 'desembola' || current?.connectionMode === 'multi') lastSeenRef.current.set(currentUserId, Date.now());
+        const markOffline = (prev: GameRoom) => {
+          const next = markStalePlayersOffline(prev, Date.now(), undefined, lastSeen);
+          if (next === prev || prev.activeGame !== 'desembola') return next;
+          // Desembola: guarda quando o sinal sumiu. Quem só apagou a tela por pouco tempo ainda entra na rodada seguinte.
+          return {
+            ...next,
+            players: next.players.map((p, i) => (p === prev.players[i] ? p : { ...p, lastActive: lastSeen(p) || Date.now() }))
+          };
+        };
+        if (current && markOffline(current) !== current) rebroadcastRef.current?.(markOffline);
         emitPartyProtocolMessage({
           type: 'HEARTBEAT_PING',
           payload: {
@@ -715,6 +898,16 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
       }
     }, 4000);
 
+    const resume = (saved: GameRoom) => {
+      setResumableRoom(null);
+      if (saved.connectionMode !== 'multi' || saved.activeGame === 'desembola') {
+        broadcastState(() => ({ ...saved }));
+        return;
+      }
+      lastLocalUpdateRef.current = saved.lastUpdated;
+      setRoom(saved);
+    };
+
     // 6. Initial fetch from server
     fetch(`/api/rooms/${activeRoomCode}`)
       .then((res) => res.json())
@@ -723,17 +916,20 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         setConnectionStatus('Connected');
         const serverState = normalizeRoomState(json?.state);
 
-        if (isHost) {
+        if (isHost && speaks) {
           // Determine the best saved state between localStorage and server memory
+          const ownMatch = localSaved && serverState && (localSaved.activeGame === 'desembola' || serverState.activeGame === 'desembola') &&
+            ownsDesembola(localSaved, deviceRef.current);
           const candidateSaved =
-            localSaved && (!serverState || localSaved.lastUpdated >= serverState.lastUpdated)
+            ownMatch && serverState.lastUpdated > localSaved.lastUpdated
+              ? resumeOwnMatch(localSaved, serverState)
+              : localSaved && (!serverState || localSaved.lastUpdated >= serverState.lastUpdated)
               ? localSaved
               : serverState;
 
           if (candidateSaved && lastLocalUpdateRef.current === 0 && shouldAutoResume(candidateSaved)) {
             // F5 no meio da partida: volta sozinha para a mesma partida (e os celulares junto)
-            setResumableRoom(null);
-            broadcastState(() => ({ ...candidateSaved }));
+            resume(candidateSaved);
           } else if (candidateSaved && isResumableGame(candidateSaved)) {
             saveRoomStateToStorage(candidateSaved);
             setResumableRoom(candidateSaved);
@@ -764,9 +960,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         if (unmountedRef.current) return;
         if (!navigator.onLine) setConnectionStatus('Offline');
         // sem servidor: a sala salva neste aparelho ainda volta sozinha para a partida
-        if (isHost && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
-          setResumableRoom(null);
-          broadcastState(() => ({ ...localSaved }));
+        if (isHost && speaks && lastLocalUpdateRef.current === 0 && localSaved && shouldAutoResume(localSaved)) {
+          resume(localSaved);
         }
       });
 
@@ -791,7 +986,81 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         esRef.current = null;
       }
     };
-  }, [activeRoomCode, roomId, currentUserId, isHost, isPad, applyRemoteState, connectRealtime, broadcastState]);
+  }, [activeRoomCode, roomId, currentUserId, connectsAsTv, isPad, applyRemoteState, connectRealtime, broadcastState, acts]);
+
+  // O papel deste aparelho na sala muda sem derrubar a conexão, para nenhuma mensagem se perder na troca.
+  useEffect(() => {
+    cloudTransportRef.current?.setHost(acting, ownsDesembola(roomRef.current, deviceRef.current) ? roomRef.current : undefined);
+  }, [acting]);
+  useEffect(() => {
+    if (acting && (room.activeGame === 'desembola' || room.connectionMode === 'multi')) cloudTransportRef.current?.keepState(room);
+  }, [acting, room]);
+
+  // Celular: apresenta a própria chave pública a quem abriu a sala, antes de qualquer partida. O segredo não sai daqui.
+  const deviceKeyRef = useRef<string | null>(null);
+  const sayHello = useCallback(() => {
+    if (deviceKeyRef.current) {
+      cloudTransportRef.current?.sendPlayerAction(currentUserId, 'DESEMBOLA_HELLO', { publicKey: deviceKeyRef.current });
+    }
+  }, [currentUserId]);
+  const choseDesembola = room.activeGame === 'desembola';
+  useEffect(() => {
+    if (isHost) return;
+    let cancelled = false;
+    void import('./desembolaDevice').then(({ deviceKeys }) => {
+      if (cancelled) return;
+      deviceKeyRef.current = deviceKeys().publicKey;
+      sayHello();
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [isHost, activeRoomCode, choseDesembola, sayHello]);
+
+  // Pedido de entrada: repete até quem conduz confirmar o lugar e a sala dele chegar com esta pessoa na lista.
+  const seated = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
+  const seatAt = seat?.at;
+  useEffect(() => {
+    if (seat?.accepted && seated) setSeat(null);
+  }, [seat, seated]);
+  const askSeat = useCallback(() => {
+    const join = pendingSeatRef.current;
+    const cloud = cloudTransportRef.current;
+    if (!join || !cloud) return;
+    if (seatRef.current?.accepted) {
+      cloud.requestSync();
+      return;
+    }
+    sayHello();
+    cloud.sendJoinRequest(join);
+  }, [sayHello]);
+  useEffect(() => {
+    if (!seatAt) return;
+    const retry = window.setInterval(askSeat, SEAT_RETRY_MS);
+    const late = window.setTimeout(() => {
+      const join = pendingSeatRef.current;
+      if (!join || seatRef.current?.accepted) return;
+      setSeat((prev) => prev && { ...prev, late: true });
+      // Só celulares, e quem abriu a sala sumiu: entra pela cópia já recebida, como sempre foi nos outros jogos.
+      if (roomRef.current.connectionMode === 'multi') emitPartyProtocolMessage({
+        type: 'JOIN_REQUEST',
+        payload: { ...join, playerName: join.name },
+        timestamp: Date.now()
+      });
+    }, SEAT_LATE_MS);
+    return () => {
+      window.clearInterval(retry);
+      window.clearTimeout(late);
+    };
+  }, [seatAt, askSeat]);
+  const retrySeat = useCallback(() => {
+    setSeat((prev) => prev && { ...prev, late: false, at: Date.now() });
+    cloudTransportRef.current?.forceSync();
+    askSeat();
+  }, [askSeat]);
+  const cancelSeat = useCallback(() => {
+    pendingJoinRequestRef.current = null;
+    pendingSeatRef.current = null;
+    setSeat(null);
+  }, []);
 
   const reconnectRoom = useCallback(() => {
     reconnectAttemptRef.current = 0;
@@ -855,16 +1124,40 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     targetRoomCodeOverride?: string
   ) => {
     const effectiveClientId = targetPlayerId || currentUserId;
+    const currentRoom = roomRef.current;
+    const effectiveRoomCode = (targetRoomCodeOverride || currentRoom.roomId || roomId || 'RODA').toUpperCase();
 
-    if (!isHost) {
-      const currentRoom = roomRef.current;
-      const effectiveRoomCode = (targetRoomCodeOverride || currentRoom.roomId || roomId || 'RODA').toUpperCase();
-      const baseRoomForClaim: GameRoom =
-        effectiveRoomCode !== currentRoom.roomId.toUpperCase()
-          ? loadRoomStateFromStorage(effectiveRoomCode) || { ...currentRoom, roomId: effectiveRoomCode }
-          : currentRoom;
+    // Código de uma sala que outro aparelho criou. A sala daqui não serve de base: começa vazia, sem dono e sem nada a
+    // publicar, e o pedido sai assim que a conexão da sala nova abrir.
+    if (effectiveRoomCode !== currentRoom.roomId.toUpperCase() && !isOwnRoom(effectiveRoomCode)) {
+      pendingJoinRequestRef.current = {
+        roomCode: effectiveRoomCode, clientId: effectiveClientId, name: name.trim(), avatar: validPlayerAvatar(avatar), color, role, fixedPlayerId: fixedId
+      };
+      pendingSeatRef.current = pendingJoinRequestRef.current;
+      lastLocalUpdateRef.current = 0;
+      lastDesembolaRef.current = undefined;
+      setResumableRoom(null);
+      setSeat({ roomCode: effectiveRoomCode, late: false, at: Date.now() });
+      setRoom({ ...createDefaultRoom(effectiveRoomCode, ''), lastUpdated: 0 });
+      return;
+    }
+    // De volta a uma sala criada aqui: parte da que ficou guardada, e a conexão da sala anterior não é usada.
+    if (effectiveRoomCode !== currentRoom.roomId.toUpperCase()) {
+      rememberOwnRoom(effectiveRoomCode);
+      const { nextRoom } = claimOrRegisterPlayerInRoom(
+        loadRoomStateFromStorage(effectiveRoomCode) || createDefaultRoom(effectiveRoomCode, currentUserId),
+        { clientId: effectiveClientId, playerName: name, avatar, color, fixedPlayerId: fixedId, role, roomCode: effectiveRoomCode }
+      );
+      lastLocalUpdateRef.current = nextRoom.lastUpdated;
+      cancelSeat();
+      setRoom(nextRoom);
+      saveRoom(nextRoom);
+      return;
+    }
 
-      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoomForClaim, {
+    // O papel de agora, e não o de quando o botão foi desenhado: tocar de novo em Entrar chega aqui já na sala nova.
+    if (!acts()) {
+      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(currentRoom, {
         clientId: effectiveClientId,
         playerName: name,
         avatar,
@@ -876,13 +1169,16 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
 
       const joinPayload = {
         roomCode: effectiveRoomCode,
+        clientId: effectiveClientId,
         name: claimedPlayer.name,
-        avatar: claimedPlayer.avatar,
+        avatar: validPlayerAvatar(avatar),
         color: claimedPlayer.color,
         role,
         fixedPlayerId: claimedPlayer.fixedPlayerId
       };
       pendingJoinRequestRef.current = joinPayload;
+      pendingSeatRef.current = joinPayload;
+      setSeat({ roomCode: effectiveRoomCode, late: false, at: Date.now() });
 
       saveLastPartySession({
         clientId: effectiveClientId,
@@ -895,21 +1191,24 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
         updatedAt: Date.now()
       });
 
-      // Optimistic local state update without advancing lastLocalUpdateRef ahead of Host
-      setRoom((prev) => ({
-        ...nextRoom,
-        lastUpdated: prev.lastUpdated || 0
-      }));
+      // Optimistic local state update without advancing lastLocalUpdateRef ahead of Host.
+      // Sem ter recebido a sala, não há lista em que aparecer: o celular mostra que está entrando.
+      if (currentRoom.lastUpdated) {
+        setRoom((prev) => ({
+          ...nextRoom,
+          lastUpdated: prev.lastUpdated || 0
+        }));
+      }
 
       const dispatchJoinAcrossTransports = () => {
-        if (unmountedRef.current) return;
+        if (unmountedRef.current || pendingJoinRequestRef.current !== joinPayload) return;
 
         emitPartyProtocolMessage({
           type: 'JOIN_REQUEST',
           payload: {
             clientId: effectiveClientId,
             playerName: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             fixedPlayerId: claimedPlayer.fixedPlayerId,
             role,
@@ -927,10 +1226,11 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           timestamp: Date.now()
         });
 
+        sayHello();
         if (cloudTransportRef.current) {
           cloudTransportRef.current.sendJoinRequest({
             name: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             role,
             fixedPlayerId: claimedPlayer.fixedPlayerId
@@ -944,7 +1244,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
           body: JSON.stringify({
             clientId: effectiveClientId,
             playerName: claimedPlayer.name,
-            avatar: claimedPlayer.avatar,
+            avatar: joinPayload.avatar,
             color: claimedPlayer.color,
             fixedPlayerId: claimedPlayer.fixedPlayerId,
             role
@@ -998,13 +1298,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     }
 
     broadcastState((prev) => {
-      const effectiveRoomCode = (targetRoomCodeOverride || prev.roomId).toUpperCase();
-      const baseRoomForClaim: GameRoom =
-        effectiveRoomCode !== prev.roomId.toUpperCase()
-          ? loadRoomStateFromStorage(effectiveRoomCode) || { ...prev, roomId: effectiveRoomCode }
-          : prev;
-
-      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoomForClaim, {
+      const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(prev, {
         clientId: effectiveClientId,
         playerName: name,
         avatar,
@@ -1120,7 +1414,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   };
 
   const updatePlayerAvatar = (playerId: string, newAvatar: string) => {
-    const clean = (newAvatar || '').trim();
+    const clean = validPlayerAvatar(newAvatar);
     if (!clean) return;
     broadcastState((prev) => {
       const target = prev.players.find((p) => p.id === playerId);
@@ -1139,6 +1433,8 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   const removePlayer = (playerId: string) => {
     broadcastState((prev) => {
       const updatedPlayers = prev.players.filter((p) => p.id !== playerId);
+      const removedDevice = prev.players.find((p) => p.id === playerId)?.deviceClientId;
+      if (removedDevice) forgetDesembolaDevice(prev.roomId, removedDevice);
       if (updatedPlayers.length > 0 && !updatedPlayers.some((p) => p.isVip)) {
         updatedPlayers[0] = { ...updatedPlayers[0], isVip: true };
       }
@@ -1209,7 +1505,7 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
   };
 
   const buzzReadyOnTv = (playerId: string) => {
-    if (!isHost) {
+    if (!acting) {
       cloudTransportRef.current?.sendPlayerAction(playerId, 'BUZZ_READY');
       fetch(`/api/rooms/${activeRoomCode}/action`, {
         method: 'POST',
@@ -1242,21 +1538,55 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     sessionKeyOverride?: string
   ) => {
     const newCode = (explicitCode || generateNewRoomCode()).toUpperCase();
-    try {
-      if (isHost && typeof localStorage !== 'undefined') {
-        localStorage.setItem('rb_active_host_room_code', newCode);
-      }
-    } catch {
-      // ignore
-    }
+    rememberOwnRoom(newCode);
     broadcastState((prev) => ({
       ...prev,
       roomId: newCode,
+      hostId: currentUserId,
       sessionKey: sessionKeyOverride || `session_${newCode}_${Date.now().toString(36)}`,
       connectionMode: modeOverride || prev.connectionMode || 'host'
     }));
     return newCode;
   };
+
+  const sendDesembolaAction: SendDesembolaAction = useCallback(async (action) =>
+    desembolaEndpoint.current?.send(action) ?? { ok: false, reason: 'unavailable' }, []);
+
+  /** Pede a partida ao aparelho que abriu a sala. Quem pede repete até ela começar; o id evita começar duas vezes. */
+  const requestDesembolaStart = useCallback((request: DesembolaStartRequest) => {
+    cloudTransportRef.current?.sendPlayerAction(currentUserId, 'DESEMBOLA_START', { ...request });
+  }, [currentUserId]);
+
+  const desembolaHost = choseDesembola && acting;
+  const desembolaActive = choseDesembola && room.screen === 'playing';
+  // Saiu da partida: a rodada guardada não serve mais. Na recarga isto não roda, e ela continua guardada.
+  const conducted = useRef(false);
+  useEffect(() => {
+    if (conducted.current && !desembolaActive) removeStored('localStorage', desembolaHostKey(activeRoomCode));
+    conducted.current = desembolaActive && desembolaHost;
+  }, [activeRoomCode, desembolaActive, desembolaHost]);
+  useEffect(() => {
+    if (!desembolaActive) return;
+    let cancelled = false;
+    void import('./desembolaTransport').then(({ createDesembolaEndpoint }) => {
+      if (cancelled) return;
+      desembolaEndpoint.current = createDesembolaEndpoint({
+        roomCode: activeRoomCode, clientId: currentUserId, host: desembolaHost,
+        getRoom: () => roomRef.current,
+        update: broadcastState,
+        publish: (playerId, envelope) => cloudTransportRef.current?.sendPlayerAction(playerId, 'DESEMBOLA_ACTION', { ...envelope }),
+        onOwnWords: (words) => {
+          setDesembolaOwnWords((previous) => previous.join('|') === words.join('|') ? previous : words);
+        },
+      });
+    }).catch(console.error);
+    return () => {
+      cancelled = true;
+      desembolaEndpoint.current?.stop();
+      desembolaEndpoint.current = null;
+    };
+  }, [activeRoomCode, broadcastState, currentUserId, desembolaActive, desembolaHost]);
+  useEffect(() => { desembolaEndpoint.current?.sync(); }, [room.desembola?.id, room.desembola?.revision]);
 
   return {
     room,
@@ -1268,6 +1598,13 @@ export function useGameRoom(roomId: string, currentUserId: string, isHost: boole
     presencePeers,
     reconnectRoom,
     broadcastState,
+    sendDesembolaAction,
+    desembolaOwnWords,
+    desembolaHost,
+    requestDesembolaStart,
+    seat,
+    retrySeat,
+    cancelSeat,
     updateScreen,
     selectGame,
     registerPlayer,

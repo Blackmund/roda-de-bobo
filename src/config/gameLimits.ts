@@ -57,6 +57,7 @@ export const GAME_LIMITS: Record<GameId, GameLimits> = {
   pontinhos: { min: 2, max: 8, recommended: 4, ...individual, hasDirector: true, turnBased: true, tiebreak: 'extra-round', tiebreakNote: 'Mais uma resposta; só os empatados pontuam.' },
   'com-terra': { min: 2, max: 8, recommended: 4, ...individual, hasDirector: true, turnBased: true, tiebreak: 'short-match', tiebreakNote: 'Partida curta só com os empatados: 3 vezes para cada um (Arquiteto) ou 3 rodadas (Diabo e Fronteiras).' },
   'na-sua-faixa': { min: 2, max: 8, recommended: 4, ...individual, hasDirector: true, turnBased: true, tiebreak: 'extra-round', tiebreakNote: 'Mais uma carta; só os empatados pontuam.' },
+  desembola: { min: 2, max: 8, recommended: 4, ...individual, hasDirector: true, turnBased: false, tiebreak: 'own-rule', tiebreakNote: 'Com estrelas iguais, vence quem somou mais pontos.' },
   adedanha: { min: 2, max: 12, recommended: 5, ...individual, hasDirector: true, turnBased: false, tiebreak: 'extra-round', tiebreakNote: 'Mais uma letra, com no máximo 4 categorias; só os empatados pontuam.' },
   'como-eu-pinto': { min: 2, max: 8, recommended: 4, ...team, hasDirector: true, turnBased: false, tiebreak: 'extra-lap', tiebreakNote: 'Uma vez para cada equipe empatada.' },
   'tem-ou-nao-tem': { min: 2, max: 8, recommended: 4, ...team, hasDirector: true, turnBased: false, tiebreak: 'extra-round', tiebreakNote: 'Mais uma lista; só as equipes empatadas pontuam.' },

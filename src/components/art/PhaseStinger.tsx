@@ -27,6 +27,10 @@ export function stingerLabel(room: GameRoom): string | null {
     if (ct.phase === 'PLACE') return 'Colocação';
     return `Rodada ${ct.round}`;
   }
+  if (room.activeGame === 'desembola' && room.desembola) {
+    if (room.desembola.phase === 'judging') return 'Desafio de palavras';
+    return room.desembola.phase === 'reveal' ? 'Hora da contagem' : `Rodada ${room.desembola.round}`;
+  }
   const state: any =
     room.limite || room.duvido || room.proibido || room.temOuNaoTem || room.mimica || room.megaResenha ||
     room.repetente || room.respostasSemPerguntas || room.estadios || room.comoEuPinto || room.quemSouEu;

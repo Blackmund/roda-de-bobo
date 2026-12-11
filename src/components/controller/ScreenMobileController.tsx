@@ -2,16 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { GameRoom, Player, GameId, TeamId } from '../../types/game';
 import {
   PartyRole,
-  emitPartyProtocolMessage
+  emitPartyProtocolMessage,
+  loadLastPartySession,
+  saveLastPartySession
 } from '../../utils/partyNetworkEngine';
 import { safeVibrate } from '../../utils/hapticFeedback';
 import { shuffleRoomTeams, switchPlayerTeam } from '../../utils/lobbyTeams';
 import { sounds } from '../../utils/soundEffects';
-import { RetroAvatarModal } from '../RetroAvatarPicker';
-import {
-  saveLastSelectedAvatar,
-  savePlayerAvatarPreference
-} from '../../utils/retroAvatars';
+import { RetroAvatarPicker } from '../RetroAvatarPicker';
+import { AvatarProfileTabs } from '../AvatarProfileTabs';
 import {
   RefreshCw,
   LogOut,
@@ -26,6 +25,8 @@ import {
 export interface ScreenMobileControllerProps {
   room: GameRoom;
   player: Player;
+  /** Entrada ainda não confirmada por quem conduz a sala. */
+  seat?: { late: boolean } | null;
   role: PartyRole;
   onChangeRole: (nextRole: PartyRole) => void;
   onSyncState: () => void;
@@ -56,12 +57,14 @@ const GAME_OPTIONS: Array<{ id: GameId; name: string; badge: string }> = [
   { id: 'como-eu-pinto', name: 'COMO EU PINTO', badge: 'Em Equipe' },
   { id: 'com-terra', name: 'COM TERRA', badge: 'Individual' },
   { id: 'adedanha', name: 'ADEDANHA', badge: 'Individual' },
-  { id: 'na-sua-faixa', name: 'NA SUA FAIXA', badge: 'Individual' }
+  { id: 'na-sua-faixa', name: 'NA SUA FAIXA', badge: 'Individual' },
+  { id: 'desembola', name: 'DESEMBOLA', badge: 'Individual' }
 ];
 
 export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
   room,
   player,
+  seat,
   role,
   onChangeRole,
   onSyncState,
@@ -71,7 +74,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
   onStartMatchFromController,
   children
 }) => {
-  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
   const [syncFlash, setSyncFlash] = useState(false);
   const [buzzCooldown, setBuzzCooldown] = useState(false);
   const [pingAlertActive, setPingAlertActive] = useState(false);
@@ -135,6 +138,17 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
     room.screen === 'rules';
   const isMasterMode = role === 'master' || Boolean(player.isMasterControl);
 
+  function changeAvatar(avatar: string) {
+    const saved = loadLastPartySession();
+    if (saved?.roomCode === room.roomId && saved.playerId === player.id) {
+      saveLastPartySession({ ...saved, avatar, updatedAt: Date.now() });
+    }
+    onUpdateRoom((prev) => ({
+      ...prev,
+      players: prev.players.map((seat) => seat.id === player.id ? { ...seat, avatar, lastActive: Date.now() } : seat)
+    }));
+  }
+
   return (
     <div
       data-testid="screen-mobile-controller"
@@ -157,9 +171,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
             <button
               type="button"
               data-testid="mobile-controller-avatar-btn"
-              onClick={() => setShowAvatarModal(true)}
+              onClick={() => setProfileTab(profileTab === 'avatars' ? 'profile' : 'avatars')}
               className="w-11 h-11 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 flex items-center justify-center text-lg shrink-0 cursor-pointer"
-              title="Trocar Avatar"
+              aria-label="Trocar avatar"
+              aria-expanded={profileTab === 'avatars'}
             >
               <PlayerMark p={player} />
             </button>
@@ -213,7 +228,19 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
         </div>
 
         {/* Seletor rápido de modo: Jogador vs Controle Mestre */}
-        <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80">
+        <AvatarProfileTabs
+          value={profileTab}
+          onChange={setProfileTab}
+          avatars={
+            <RetroAvatarPicker
+              selectedAvatar={player.avatar}
+              playerName={player.name}
+              playerId={player.id}
+              fixedPlayerId={player.fixedPlayerId}
+              onSelectAvatar={changeAvatar}
+            />
+          }
+          profile={<div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80">
           <button
             type="button"
             data-testid="mobile-controller-mode-player"
@@ -244,7 +271,8 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
           >
             Controle Mestre (VIP)
           </button>
-        </div>
+        </div>}
+        />
       </header>
 
       {/* Banner de Ping Recebido da TV */}
@@ -269,10 +297,10 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono-code font-bold uppercase">
                   <Tv size={12} />
-                  <span>Assento Confirmado na Sala #{room.roomId}</span>
+                  <span>{seat ? `Entrando na Sala #${room.roomId}` : `Assento Confirmado na Sala #${room.roomId}`}</span>
                 </div>
                 <h2 className="font-anton text-2xl sm:text-3xl text-white uppercase tracking-wider">
-                  Você está dentro da sala! Olhe para a TV
+                  {!seat ? 'Você está dentro da sala! Olhe para a TV' : seat.late ? 'A sala ainda não respondeu' : 'Esperando a sala responder'}
                 </h2>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Quando a partida começar na TV, os botões e cartas secretas do seu turno aparecerão automaticamente aqui.
@@ -282,16 +310,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               {/* Avatar + Equipe Atual */}
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-left">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAvatarModal(true)}
-                    className="w-14 h-14 rounded-2xl bg-slate-900 border-2 border-cyan-400/60 flex items-center justify-center text-3xl cursor-pointer relative shrink-0"
-                  >
-                    <span><PlayerMark p={player} /></span>
-                    <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded bg-cyan-400 text-slate-950 font-mono-code text-[8px] font-black">
-                      AVATAR
-                    </span>
-                  </button>
+                  <div className="shrink-0 text-3xl"><PlayerMark p={player} /></div>
                   <div className="min-w-0">
                     <div className="font-anton text-lg text-white uppercase truncate">{player.name}</div>
                     <div className="text-xs font-mono-code text-cyan-300 break-words">
@@ -510,29 +529,6 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
         <div className="flex-1 flex flex-col justify-between gap-3">{children}</div>
       )}
 
-      {showAvatarModal && (
-        <RetroAvatarModal
-          isOpen={showAvatarModal}
-          selectedAvatar={player.avatar}
-          playerName={player.name}
-          playerId={player.id}
-          fixedPlayerId={player.fixedPlayerId}
-          onSelectAvatar={(newAvatar) => {
-            savePlayerAvatarPreference(
-              [player.id, player.name, player.fixedPlayerId],
-              newAvatar
-            );
-            saveLastSelectedAvatar(newAvatar);
-            onUpdateRoom((prev) => ({
-              ...prev,
-              players: prev.players.map((p) =>
-                p.id === player.id ? { ...p, avatar: newAvatar, lastActive: Date.now() } : p
-              )
-            }));
-          }}
-          onClose={() => setShowAvatarModal(false)}
-        />
-      )}
     </div>
   );
 };

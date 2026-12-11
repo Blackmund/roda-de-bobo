@@ -2,6 +2,8 @@ import type { GameId, GameRoom, Player, ScreenState, TeamId } from '../types/gam
 import { GAME_LIMITS } from '../config/gameLimits';
 import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { TEAM_META } from './teamUtils';
+import { DEFAULT_AVATAR } from './avatarCatalog';
+import { validPlayerAvatar } from './retroAvatars';
 
 /**
  * Porta única de entrada para todo estado de sala que chega de fora (servidor, MQTT, BroadcastChannel,
@@ -22,7 +24,7 @@ function normalizePlayer(raw: unknown, i: number): Player | null {
   return {
     ...(raw as Player),
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : `Jogador ${i + 1}`,
-    avatar: typeof raw.avatar === 'string' ? raw.avatar : '',
+    avatar: raw.avatar === '' ? '' : validPlayerAvatar(raw.avatar) ?? DEFAULT_AVATAR,
     color: typeof raw.color === 'string' ? raw.color : '#17B8B8',
     team,
     isVip: !!raw.isVip,

@@ -51,6 +51,7 @@ const GAME_TITLES: Record<GameId, string> = {
   'onde-estou': 'ONDE ESTOU',
   'com-terra': 'COM TERRA',
   'na-sua-faixa': 'NA SUA FAIXA',
+  desembola: 'DESEMBOLA',
   adedanha: 'ADEDANHA'
 };
 

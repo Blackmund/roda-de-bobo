@@ -58,6 +58,7 @@ import {
 import { motion } from 'motion/react';
 import { FIXED_PLAYERS, FixedPlayerDefinition, isFixedPlayer } from '../../utils/fixedPlayers';
 import { computePlayerSessionTrophies } from '../../utils/sessionPersistence';
+import { surpriseGames } from '../../app/desembolaRole';
 import { resolvePublicShareOrigin } from '../../utils/multiplayerRoomEngine';
 import { RetroAvatarPicker, RetroAvatarModal } from '../RetroAvatarPicker';
 import { QRCodeModal } from '../QRCodeModal';
@@ -123,6 +124,7 @@ const GAME_TITLES: Record<GameId, string> = {
   'onde-estou': 'ONDE ESTOU',
   'com-terra': 'COM TERRA',
   'na-sua-faixa': 'NA SUA FAIXA',
+  desembola: 'DESEMBOLA',
   adedanha: 'ADEDANHA'
 };
 
@@ -363,6 +365,14 @@ const GAMES: Array<{
     badge: 'INDIVIDUAL',
     color: '#E2AE4A',
     renderArt: () => null
+  },
+  {
+    id: 'desembola',
+    name: 'DESEMBOLA',
+    tagline: 'PUXE O FIO E ACHE PALAVRAS NAS LETRAS',
+    badge: 'INDIVIDUAL',
+    color: '#FFC93C',
+    renderArt: () => null
   }
 ];
 
@@ -571,25 +581,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
   };
 
   const handleSurpriseRoulette = () => {
-    const allGames: GameId[] = [
-      'limite',
-      'duvido',
-      'proibido',
-      'nota',
-      'tem-ou-nao-tem',
-      'perguntas-e-verdades',
-      'mimica',
-      'quem-sou-eu',
-      'mega-resenha',
-      'repetente',
-      'respostas-sem-perguntas',
-      'estadios',
-      'pontinhos',
-      'como-eu-pinto',
-      'com-terra',
-      'adedanha',
-      'na-sua-faixa'
-    ];
+    const allGames = surpriseGames(room.connectionMode);
     const randomChoice = allGames[Math.floor(Math.random() * allGames.length)];
     // o jogo ja esta sorteado; a roleta mostra o caminho ate ele e so entao abre o jogo
     sounds.playTick();

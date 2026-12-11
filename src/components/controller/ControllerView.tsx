@@ -67,6 +67,8 @@ import {
   triggerBuzzReadyInRoom
 } from '../../utils/partyNetworkEngine';
 import { ScreenMobileJoin } from './ScreenMobileJoin';
+import { JoinWaiting } from './JoinWaiting';
+import type { PendingSeat } from '../../utils/roomManager';
 import { ScreenMobileController } from './ScreenMobileController';
 import { resolveSwapPair } from '../../utils/limiteSwap';
 import { MobileStandaloneGameView } from './MobileStandaloneGameView';
@@ -87,6 +89,7 @@ import { resolveControllerViewTarget } from './controllerRouting';
 // Cada controle de jogo (e o fim de jogo) e baixado so quando aparece: o celular nao leva o Com Terra,
 // o desenho do Pinto etc. junto com o controle inicial.
 const AdedanhaController = lazy(() => import('./games/AdedanhaController').then((m) => ({ default: m.AdedanhaController })));
+const DesembolaController = lazy(() => import('./games/DesembolaController').then((m) => ({ default: m.DesembolaController })));
 const NaSuaFaixaController = lazy(() => import('./games/NaSuaFaixaController').then((m) => ({ default: m.NaSuaFaixaController })));
 const MimicaController = lazy(() => import('./games/MimicaController').then((m) => ({ default: m.MimicaController })));
 const QuemSouEuController = lazy(() => import('./games/QuemSouEuController').then((m) => ({ default: m.QuemSouEuController })));
@@ -121,12 +124,20 @@ interface ControllerViewProps {
     role?: PartyRole,
     targetRoomCodeOverride?: string
   ) => void;
+  /** Entrada ainda não confirmada por quem conduz a sala. */
+  seat?: PendingSeat | null;
+  onRetrySeat?: () => void;
+  onCancelSeat?: () => void;
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
   onSwitchToHostMode?: () => void;
   onBuzzReady?: (playerId: string) => void;
   onStartMatchFromController?: (gameId: GameId, theme: string) => void;
   onNextRound?: () => void;
   onForceSync?: () => void;
+  sendDesembolaAction?: import('../../types/desembola').SendDesembolaAction;
+  desembolaOwnWords?: readonly string[];
+  /** Este aparelho roda o motor do Desembola (criou a sala e virou controle). */
+  desembolaHost?: boolean;
 }
 
 const COLORS = ['#FF1E56', '#17B8B8', '#FF6B00', '#9D00FF', '#00FF66', '#FFD600'];
@@ -137,12 +148,18 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   connectionStatus = 'Connected',
   isPadMode = false,
   onRegisterPlayer,
+  seat,
+  onRetrySeat,
+  onCancelSeat,
   onUpdateRoom,
   onSwitchToHostMode,
   onBuzzReady,
   onStartMatchFromController,
   onNextRound,
-  onForceSync
+  onForceSync,
+  sendDesembolaAction,
+  desembolaOwnWords,
+  desembolaHost
 }) => {
   const savedPartySession = loadLastPartySession();
   const player = findBoundPlayerForDevice(room, currentPlayerId, savedPartySession);
@@ -505,6 +522,10 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
     );
   }
 
+  if (!player && seat) {
+    return <JoinWaiting roomCode={seat.roomCode} late={seat.late} onRetry={onRetrySeat} onCancel={onCancelSeat} />;
+  }
+
   // If player not registered yet or chose to switch player/leave
   if (viewTarget === 'join' || !player) {
     const searchParams =
@@ -549,6 +570,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
       <ScreenMobileController
         room={room}
         player={player}
+        seat={seat}
         role={currentRole}
         onChangeRole={(nextRole) => {
           setIsMasterRemoteMode(nextRole === 'master');
@@ -580,7 +602,11 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
           }
         }}
         onUpdateRoom={onUpdateRoom}
-        onStartMatchFromController={onStartMatchFromController}
+        onStartMatchFromController={onStartMatchFromController && ((gameId, theme) => {
+          // Desembola só com celulares: quem manda começar também joga, então vai para o tabuleiro e não para o painel.
+          if (gameId === 'desembola' && room.connectionMode === 'multi') setIsMasterRemoteMode(false);
+          onStartMatchFromController(gameId, theme);
+        })}
       />
     );
   }
@@ -611,6 +637,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         onReturnToLobby={() => {
           onUpdateRoom((prev) => ({
             ...prev,
+            ...(prev.desembola ? { desembola: undefined } : {}),
             screen: 'lobby',
             activeGame: null
           }));
@@ -665,7 +692,8 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   // Entrou no meio da partida: espera a proxima rodada (no Na Sua Faixa, a volta terminar), como no Toggle.
   const isPVSpectator = room.activeGame === 'perguntas-e-verdades' &&
     room.perguntasEVerdades && !Object.hasOwn(room.perguntasEVerdades.tokens, player.id);
-  if ((player.waitingNextRound || isPVSpectator) && room.screen === 'playing') {
+  // O Desembola tem a própria espera, com os comandos de quem conduz pelo celular.
+  if ((player.waitingNextRound || isPVSpectator) && room.screen === 'playing' && room.activeGame !== 'desembola') {
     return (
       <div data-testid="waiting-next-round" className="min-h-screen bg-[#07080d] p-6 text-white flex flex-col items-center justify-center text-center gap-4">
         <span className="font-anton text-2xl uppercase tracking-wide text-[#FFE600]">Você já está na sala!</span>
@@ -719,6 +747,23 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
     return wrapIfMultiMode(<NaSuaFaixaController key={room.naSuaFaixa.id} room={room} player={player} onUpdateRoom={onUpdateRoom} />);
+  }
+
+  // Desembola no celular: tem cabecalho e comandos de anfitriao proprios, para sobrar tela para o tabuleiro.
+  if (room.activeGame === 'desembola' && room.desembola && sendDesembolaAction) {
+    return (
+      <DesembolaController
+        room={room}
+        player={player}
+        send={sendDesembolaAction}
+        ownWords={desembolaOwnWords}
+        canDirect={desembolaHost}
+        onLeave={room.connectionMode === 'multi' ? () => {
+          clearLastPartySession();
+          setForceJoinScreen(true);
+        } : undefined}
+      />
+    );
   }
 
   // Adedanha no celular: escrever, STOP e votar.

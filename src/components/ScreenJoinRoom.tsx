@@ -8,13 +8,10 @@ import {
   checkJoinName,
   sanitizeRoomCode
 } from '../utils/partyNetworkEngine';
-import {
-  RETRO_AVATARS,
-  loadLastSelectedAvatar,
-  saveLastSelectedAvatar,
-  savePlayerAvatarPreference
-} from '../utils/retroAvatars';
-import { RetroAvatarModal } from './RetroAvatarPicker';
+import { saveLastSelectedAvatar } from '../utils/retroAvatars';
+import { DEFAULT_AVATAR } from '../utils/avatarCatalog';
+import { RetroAvatarPicker } from './RetroAvatarPicker';
+import { AvatarProfileTabs } from './AvatarProfileTabs';
 import { DynamicQRCode } from './DynamicQRCode';
 import { resolvePublicShareOrigin } from '../utils/multiplayerRoomEngine';
 import { sounds } from '../utils/soundEffects';
@@ -44,7 +41,7 @@ export interface ScreenJoinRoomProps {
   onJoinRoom?: (params: {
     roomCode: string;
     playerName: string;
-    avatar: string;
+    avatar?: string;
     role: PartyRole;
     fixedPlayerId?: string;
     color?: string;
@@ -52,7 +49,7 @@ export interface ScreenJoinRoomProps {
   onJoinSuccess?: (params: {
     roomCode: string;
     playerName: string;
-    avatar: string;
+    avatar?: string;
     role?: PartyRole;
     fixedPlayerId?: string;
     color?: string;
@@ -77,15 +74,13 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
   );
   const [joinMethod, setJoinMethod] = useState<'code' | 'qr'>('code');
   const [playerName, setPlayerName] = useState<string>('');
-  const [selectedAvatar, setSelectedAvatar] = useState<string>(() =>
-    loadLastSelectedAvatar(RETRO_AVATARS[0])
-  );
+  const [chosenAvatar, setChosenAvatar] = useState<string>();
   const [selectedColor, setSelectedColor] = useState<string>('#17B8B8');
   const [selectedFixedPlayerId, setSelectedFixedPlayerId] = useState<string | undefined>(
     undefined
   );
   const [selectedRole, setSelectedRole] = useState<PartyRole>('player');
-  const [showAvatarModal, setShowAvatarModal] = useState<boolean>(false);
+  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -130,6 +125,9 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     room,
     currentClientId
   );
+  const selectedAvatar = chosenAvatar ?? quickSelectOptions.find(
+    (seat) => seat.name.toLowerCase() === playerName.trim().toLowerCase()
+  )?.avatar ?? DEFAULT_AVATAR;
 
   const handlePasteCode = async () => {
     sounds.playTick();
@@ -166,7 +164,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     sounds.playSuccess();
     setErrorMessage(null);
     setPlayerName(seat.name);
-    setSelectedAvatar(seat.avatar);
+    setChosenAvatar(undefined);
     setSelectedColor(seat.color);
     setSelectedFixedPlayerId(seat.fixedPlayerId);
   };
@@ -183,6 +181,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     }
 
     if (!cleanName) {
+      setProfileTab('profile');
       sounds.playBuzzer();
       setErrorMessage('Selecione seu nome da casa ou digite seu apelido para entrar.');
       return;
@@ -191,6 +190,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     // nome repetido ou de IA nao toma o lugar de ninguem: avisa e sugere "Carla 2"
     const nameCheck = checkJoinName(cleanCode === room.roomId ? room : { players: [] }, cleanName, currentClientId);
     if (!nameCheck.ok) {
+      setProfileTab('profile');
       sounds.playBuzzer();
       if (nameCheck.suggestion) setPlayerName(nameCheck.suggestion);
       setErrorMessage(
@@ -205,17 +205,13 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     setIsSubmitting(true);
     sounds.playPowerup();
 
-    saveLastSelectedAvatar(selectedAvatar);
-    savePlayerAvatarPreference(
-      [currentClientId, cleanName, selectedFixedPlayerId],
-      selectedAvatar
-    );
+    if (chosenAvatar) saveLastSelectedAvatar(chosenAvatar);
 
     window.setTimeout(() => {
       const payload = {
         roomCode: cleanCode,
         playerName: cleanName,
-        avatar: selectedAvatar,
+        avatar: chosenAvatar,
         role: selectedRole,
         fixedPlayerId: selectedFixedPlayerId,
         color: selectedColor
@@ -414,7 +410,18 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
               </div>
 
               {/* Coluna Direita: Identificação, Jogadores da Casa e Avatar */}
-              <div className="space-y-3 bg-[#0d101a] border border-white/10 p-4 rounded">
+              <AvatarProfileTabs
+                value={profileTab}
+                onChange={setProfileTab}
+                avatars={
+                  <RetroAvatarPicker
+                    selectedAvatar={selectedAvatar}
+                    playerName={playerName.trim() || 'Jogador'}
+                    remember={false}
+                    onSelectAvatar={setChosenAvatar}
+                  />
+                }
+                profile={<div className="space-y-3 bg-[#0d101a] border border-white/10 p-4 rounded">
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="join-room-name-input"
@@ -478,10 +485,11 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                     aria-hidden="true"
                     className="h-[42px] px-2 flex items-center justify-center text-xl shrink-0"
                   >
-                    <PlayerMark p={{ name: playerName.trim() || '?' }} />
+                    <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
                   </span>
                 </div>
-              </div>
+              </div>}
+              />
             </div>
 
             {errorMessage && (
@@ -550,13 +558,6 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
           </div>
         )}
 
-        <RetroAvatarModal
-          isOpen={showAvatarModal}
-          selectedAvatar={selectedAvatar}
-          playerName={playerName || 'Jogador'}
-          onSelectAvatar={(emoji) => setSelectedAvatar(emoji)}
-          onClose={() => setShowAvatarModal(false)}
-        />
       </div>
     </div>,
     document.body
