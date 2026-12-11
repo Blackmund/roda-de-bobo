@@ -96,10 +96,7 @@ export const PlayingScreen: React.FC<PlayingScreenProps> = ({
                   room={room}
                   isTvMode={isTvMode}
                   onUpdateDuvidoState={(updater) =>
-                    broadcastState((prev) => ({
-                      ...prev,
-                      duvido: prev.duvido ? updater(prev.duvido) : undefined
-                    }))
+                    broadcastState((prev) => updateActiveRound(prev, room, 'duvido', updater))
                   }
                   onNextRound={handleNextRound}
                 />

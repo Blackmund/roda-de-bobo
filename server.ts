@@ -1284,13 +1284,13 @@ app.post('/api/duvido-check', async (req, res) => {
   if (Array.isArray(examples) && normAnswer.length >= 2) {
     const matched = examples.find((ex: unknown) => {
       if (typeof ex !== 'string') return false;
-      const normEx = normalize(ex);
-      return normEx === normAnswer || (normAnswer.length >= 4 && normEx.includes(normAnswer));
+      return normalize(ex) === normAnswer;
     });
     if (matched) {
       return res.status(200).json({
         valid: true,
         verdict: 'valid',
+        canonicalAnswer: matched,
         explanation: `Válido — consta no gabarito (${matched}).`,
         source: 'local'
       });
@@ -1314,9 +1314,11 @@ app.post('/api/duvido-check', async (req, res) => {
 Categoria da rodada: "${cleanCategory}"
 ${ruleTip ? `Regra/critério da rodada: "${String(ruleTip).trim()}"` : ''}
 Resposta falada pelo jogador: "${cleanAnswer}"
+Exemplos do gabarito: ${JSON.stringify(Array.isArray(examples) ? examples.slice(0, 50) : [])}
 
 Verifique com rigor factual se "${cleanAnswer}" pertence à categoria "${cleanCategory}" seguindo a regra da rodada.
 Considere erros pequenos de grafia/fonética como válidos se ficar claro a quem/o quê o jogador se referiu.
+Se for válida, informe em canonicalAnswer o nome exato do item no gabarito caso seja o mesmo item, inclusive quando a resposta usar apelido ou variante. Caso não esteja no gabarito, use o nome mais conhecido. Nos outros vereditos, deixe canonicalAnswer vazio.
 Responda em português do Brasil, de forma direta e curta (1 frase de até 140 caracteres) explicando o porquê.`,
       config: {
         temperature: 0.1,
@@ -1325,9 +1327,10 @@ Responda em português do Brasil, de forma direta e curta (1 frase de até 140 c
           type: Type.OBJECT,
           properties: {
             verdict: { type: Type.STRING, enum: ['valid', 'invalid', 'uncertain'] },
+            canonicalAnswer: { type: Type.STRING },
             explanation: { type: Type.STRING }
           },
-          required: ['verdict', 'explanation']
+          required: ['verdict', 'canonicalAnswer', 'explanation']
         }
       }
     });
@@ -1336,6 +1339,7 @@ Responda em português do Brasil, de forma direta e curta (1 frase de até 140 c
     return res.status(200).json({
       valid: verdict === 'valid' ? true : verdict === 'invalid' ? false : null,
       verdict,
+      canonicalAnswer: verdict === 'valid' ? sanitizeCleanGameText(String(parsed.canonicalAnswer || '')) || cleanAnswer : undefined,
       explanation: sanitizeCleanGameText(String(parsed.explanation || '')) || 'O árbitro decide.',
       source: 'ai'
     });

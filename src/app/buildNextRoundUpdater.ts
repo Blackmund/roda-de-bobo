@@ -20,6 +20,8 @@ import {
 } from './tiebreak';
 import { applyRoundResults, mergeRoundExtras } from '../utils/matchExtras';
 import { accumulateRoundPlayerScores, buildMatchMVPSnapshot, buildTeamCollectiveMVPSnapshot, buildRoundActivityEvent } from '../utils/sessionPersistence';
+import { isDuvidoShowWon } from '../config/rulesets';
+import { duvidoPublishedPoints, duvidoThemesWon, duvidoThemeWinner } from '../utils/duvidoScoring';
 
 interface buildNextRoundUpdaterDeps {
   setSuddenDeathBanner: React.Dispatch<React.SetStateAction<string | null>>;
@@ -35,17 +37,24 @@ export const buildNextRoundUpdater = ({
       if (desembola && (prev.screen !== 'playing' || desembola.phase !== 'reveal')) return prev;
       if (prev.activeGame === 'na-sua-faixa' && (prev.screen !== 'playing' ||
           prev.naSuaFaixa?.phase !== 'REVEAL' || prev.naSuaFaixa.usedCards.length !== prev.roundNumber)) return prev;
+      const isDuvido = prev.activeGame === 'duvido';
+      if (isDuvido && (prev.screen !== 'playing' || prev.duvido?.phase !== 'RESULT')) return prev;
       // Pontos da rodada por equipe (regra de cada jogo em utils/roundPoints.ts); no desempate so os empatados pontuam
       const filtered = filterTiebreakRound(prev, computeRoundTeamPoints(prev), accumulateRoundPlayerScores(prev));
       const roundPts = filtered.roundPts;
 
       const roundPointsA = roundPts.A;
       const roundPointsB = roundPts.B;
-      const newScoreA = prev.teams.A.score + roundPts.A;
-      const newScoreB = prev.teams.B.score + roundPts.B;
-      const newScoreC = (prev.teams.C?.score || 0) + roundPts.C;
-      const newScoreD = (prev.teams.D?.score || 0) + roundPts.D;
+      const teamScore = (team: TeamId) => (prev.teams[team]?.score || 0) + roundPts[team] -
+        (isDuvido ? duvidoPublishedPoints(prev, team) : 0);
+      const newScoreA = teamScore('A');
+      const newScoreB = teamScore('B');
+      const newScoreC = teamScore('C');
+      const newScoreD = teamScore('D');
       const updatedPlayers = filtered.players;
+      const themeWinner = isDuvido ? duvidoThemeWinner(prev) : null;
+      const themeWins = isDuvido ? { ...duvidoThemesWon(prev) } : undefined;
+      if (themeWins && themeWinner) themeWins[themeWinner]++;
 
       const updatedTeams = {
         ...syncTeamsRecordFromPlayers(updatedPlayers, prev.teams),
@@ -81,7 +90,8 @@ export const buildNextRoundUpdater = ({
         roundPointsB,
         newScoreA,
         newScoreB,
-        prev.activeGame ? GAME_NAMES[prev.activeGame] : 'PARTIDA'
+        prev.activeGame ? GAME_NAMES[prev.activeGame] : 'PARTIDA',
+        isDuvido ? themeWinner ?? 'EMPATE' : undefined
       );
       const updatedRoundLog = [...(prev.roundLog || []), roundEvent];
       const roundTeamIds = getActiveTeamIds(prev);
@@ -90,7 +100,7 @@ export const buildNextRoundUpdater = ({
         Object.fromEntries(
           updatedPlayers.map((p) => [p.id, (p.score || 0) - (prev.players.find((x) => x.id === p.id)?.score || 0)])
         ),
-        Object.fromEntries(roundTeamIds.map((t) => [t, roundPts[t] || 0]))
+        Object.fromEntries(roundTeamIds.map((t) => [t, isDuvido ? Number(themeWinner === t) : roundPts[t] || 0]))
       );
 
       const nextRoundNum = prev.roundNumber + 1;
@@ -103,21 +113,23 @@ export const buildNextRoundUpdater = ({
       const activeTeamIds = getActiveTeamIds(prev);
       const teamScores = Object.fromEntries(activeTeamIds.map((t) => [t, updatedTeams[t]?.score || 0])) as Record<TeamId, number>;
       const maxTeamScore = Math.max(...activeTeamIds.map((t) => teamScores[t]), 0);
+      const rankingScores = themeWins ?? teamScores;
+      const duvidoShowWon = isDuvido && isDuvidoShowWon(prev.customConfig, Math.max(...activeTeamIds.map((t) => rankingScores[t]), 0));
 
       // Quem esta no topo: no desempate, so entre os empatados.
       const leaders = desembola
         ? Object.keys(desembola.totals).filter((id) => updatedPlayers.some((p) => p.id === id)).filter((id, _, ids) => !ids.some((other) => compareDesembolaPlayers(desembola, other, id) > 0))
-        : findLeaders(mode, updatedPlayers, teamScores, activeTeamIds, prev.tiebreak?.contenders);
+        : findLeaders(mode, updatedPlayers, rankingScores, activeTeamIds, prev.tiebreak?.contenders);
 
       const isFaixa = prev.activeGame === 'na-sua-faixa';
       const desembolaRounds = (desembola?.nextConfig ?? desembola?.config)?.rounds ?? 0;
       const reachedEnd = desembola
         ? duvidoEndsEarly || (desembolaRounds !== 0 && desembola.round >= desembolaRounds)
         : prev.tiebreak
-        ? nextRoundNum > prev.maxRounds || duvidoEndsEarly
+        ? nextRoundNum > prev.maxRounds || duvidoEndsEarly || duvidoShowWon
         : isFaixa
         ? topScore >= FAIXA_TARGET
-        : nextRoundNum > prev.maxRounds || duvidoEndsEarly;
+        : nextRoundNum > prev.maxRounds || duvidoEndsEarly || duvidoShowWon;
 
       // Empate no topo (inclusive 0 a 0): rodada extra so entre os empatados, no maximo 3 vezes.
       if (reachedEnd && leaders.length > 1 && canTiebreak(prev) && (prev.tiebreak?.round || 0) < MAX_TIEBREAK_ROUNDS) {
@@ -136,6 +148,8 @@ export const buildNextRoundUpdater = ({
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,
+          duvido: isDuvido ? undefined : prev.duvido,
+          duvidoThemesWon: themeWins,
           temOuNaoTem: prev.temOuNaoTem ? { ...prev.temOuNaoTem, roundScore: { A: 0, B: 0, C: 0, D: 0 } } : undefined,
           proibido: prev.proibido ? { ...prev.proibido, roundScore: 0 } : undefined,
           teams: updatedTeams
@@ -167,7 +181,7 @@ export const buildNextRoundUpdater = ({
             : mode === 'team'
             ? (leaders[0] as TeamId)
             : updatedPlayers.find((p) => p.id === leaders[0])?.team || 'EMPATE';
-        const roundsPlayed = duvidoEndsEarly || isFaixa || prev.tiebreak || desembola ? prev.roundNumber : prev.maxRounds;
+        const roundsPlayed = duvidoEndsEarly || duvidoShowWon || isFaixa || prev.tiebreak || desembola ? prev.roundNumber : prev.maxRounds;
 
         const historyItem: GameHistoryEntry = {
           id: 'match_' + Date.now(),
@@ -208,7 +222,7 @@ export const buildNextRoundUpdater = ({
             : buildTeamCollectiveMVPSnapshot(
                 updatedPlayers,
                 winnerTeam,
-                maxTeamScore,
+                isDuvido && winnerTeam !== 'EMPATE' ? teamScores[winnerTeam] : maxTeamScore,
                 roundsPlayed,
                 updatedTeams
               ),
@@ -238,6 +252,7 @@ export const buildNextRoundUpdater = ({
           players: updatedPlayers,
           roundLog: updatedRoundLog,
           matchExtras,
+          duvidoThemesWon: themeWins,
           temOuNaoTem: clearedTemOuNaoTem,
           proibido: clearedProibido,
           teams: updatedTeams,
@@ -255,7 +270,9 @@ export const buildNextRoundUpdater = ({
         roundNumber: nextRoundNum,
         players: updatedPlayers,
         roundLog: updatedRoundLog,
-          matchExtras,
+        matchExtras,
+        duvido: isDuvido ? undefined : prev.duvido,
+        duvidoThemesWon: themeWins,
         temOuNaoTem: clearedTemOuNaoTem,
         proibido: clearedProibido,
         teams: updatedTeams

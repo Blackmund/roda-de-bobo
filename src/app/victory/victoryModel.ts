@@ -71,16 +71,20 @@ export function formatExtraLine(def: ExtraDef, value: number): string {
 }
 
 /** Pontuacao final por jogador ou equipe, ja ordenada e com posicao (empate divide a posicao). */
-function rankEntries(list: Omit<VictoryEntry, 'rank' | 'isWinner'>[]): VictoryEntry[] {
-  const sorted = [...list].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-  const top = sorted[0]?.score ?? 0;
+function rankEntries(
+  list: Omit<VictoryEntry, 'rank' | 'isWinner'>[],
+  rankingValue: (entry: Omit<VictoryEntry, 'rank' | 'isWinner'>) => number = (entry) => entry.score
+): VictoryEntry[] {
+  const sorted = [...list].sort((a, b) => rankingValue(b) - rankingValue(a) || a.name.localeCompare(b.name));
+  const top = sorted[0] ? rankingValue(sorted[0]) : 0;
   let lastScore = Number.NaN;
   let lastRank = 0;
   return sorted.map((e, i) => {
-    const rank = e.score === lastScore ? lastRank : i + 1;
-    lastScore = e.score;
+    const value = rankingValue(e);
+    const rank = value === lastScore ? lastRank : i + 1;
+    lastScore = value;
     lastRank = rank;
-    return { ...e, rank, isWinner: top > 0 && e.score === top };
+    return { ...e, rank, isWinner: top > 0 && value === top };
   });
 }
 
@@ -91,6 +95,7 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
   const extras = room.matchExtras || {};
   const defs = gameId ? GAME_EXTRAS[gameId] || [] : [];
   const players = room.players || [];
+  const themes = gameId === 'duvido' ? room.duvidoThemesWon : undefined;
 
   let ranking: VictoryEntry[];
   if (individual) {
@@ -110,9 +115,11 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
           score: room.teams[t]?.score || 0,
           members,
           teamId: t,
-          teamColor: TEAM_META[t].hex
+          teamColor: TEAM_META[t].hex,
+          note: themes ? `${themes[t]} ${themes[t] === 1 ? 'tema' : 'temas'}` : undefined
         };
-      })
+      }),
+      themes ? (entry) => entry.teamId ? themes[entry.teamId] : 0 : undefined
     );
   }
 

@@ -1,6 +1,11 @@
 import type { GameRoom } from '../types/game';
 
-type RoundStateKey = 'limite' | 'temOuNaoTem';
+type RoundStateKey = 'limite' | 'temOuNaoTem' | 'duvido';
+
+function roundPrompt(state: NonNullable<GameRoom[RoundStateKey]> | undefined) {
+  const data = state?.roundData;
+  return data && ('categoria_secreta' in data ? data.categoria_secreta : data.pergunta);
+}
 
 /** Descarta respostas e timers de uma tela que já saiu da rodada. */
 export function updateActiveRound<Key extends RoundStateKey>(
@@ -16,7 +21,7 @@ export function updateActiveRound<Key extends RoundStateKey>(
     room.roomId !== origin.roomId ||
     room.activeGame !== origin.activeGame ||
     room.roundNumber !== origin.roundNumber ||
-    state.roundData.pergunta !== origin[key]?.roundData.pergunta
+    roundPrompt(state) !== roundPrompt(origin[key])
   ) return room;
 
   const updated = update(state);

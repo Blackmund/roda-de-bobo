@@ -5,6 +5,8 @@ import { Minus, CheckCircle2 } from 'lucide-react';
 import { ensureStrictForbiddenWordsCount } from '../../../utils/proibidoGoldenDatabase';
 import { applyProibidoCardOutcome } from '../../../utils/proibidoRound';
 import { getActiveTeamIds, getNextTeamId } from '../../../utils/teamUtils';
+import { addDuvidoItem, undoDuvidoItem } from '../../../utils/duvidoScoring';
+import { updateActiveRound } from '../../../app/updateActiveRound';
 
 interface MasterRemoteControllerProps {
   room: GameRoom;
@@ -307,20 +309,12 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                   type="button"
                   onClick={() => {
                     sounds.playSuccess();
-                    onUpdateRoom((prev) =>
-                      prev.duvido
-                        ? {
-                            ...prev,
-                            duvido: {
-                              ...prev.duvido,
-                              currentBid: prev.duvido.currentBid + 1,
-                              currentBidTeam: prev.duvido.activeTurnTeam,
-                              activeTurnTeam: prev.duvido.activeTurnTeam === 'A' ? 'B' : 'A'
-                            }
-                          }
-                        : prev
-                    );
+                    onUpdateRoom((prev) => updateActiveRound(prev, room, 'duvido', (state) => state.phase === 'AUCTION'
+                      ? { ...state, currentBid: state.currentBid + 1, currentBidTeam: state.activeTurnTeam,
+                          activeTurnTeam: getNextTeamId(state.activeTurnTeam, getActiveTeamIds(prev)) }
+                      : state));
                   }}
+                  disabled={room.duvido.phase !== 'AUCTION'}
                   className="py-3.5 border border-cyan-400 bg-cyan-500 text-black font-anton text-sm uppercase cursor-pointer"
                 >
                   +1 NO LANCE ({room.duvido.currentBid + 1})
@@ -329,20 +323,13 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                   type="button"
                   onClick={() => {
                     sounds.playAlarm();
-                    onUpdateRoom((prev) =>
-                      prev.duvido
-                        ? {
-                            ...prev,
-                            duvido: {
-                              ...prev.duvido,
-                              phase: 'EXECUTION',
-                              challengedTeam: prev.duvido.currentBidTeam || 'A',
-                              timerActive: prev.timerConfig > 0
-                            }
-                          }
-                        : prev
-                    );
+                    onUpdateRoom((prev) => updateActiveRound(prev, room, 'duvido', (state) =>
+                      state.phase === 'AUCTION' && state.currentBidTeam
+                        ? { ...state, phase: 'EXECUTION', challengedTeam: state.currentBidTeam,
+                            doubtingTeam: state.activeTurnTeam, timerActive: prev.timerConfig > 0 }
+                        : state));
                   }}
+                  disabled={room.duvido.phase !== 'AUCTION' || room.duvido.currentBid <= 0}
                   className="py-3.5 border border-rose-500 bg-rose-600 text-white font-anton text-sm uppercase cursor-pointer"
                 >
                   DUVIDO!
@@ -358,22 +345,7 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                       type="button"
                       onClick={() => {
                         sounds.playSuccess();
-                        onUpdateRoom((prev) => {
-                          if (!prev.duvido) return prev;
-                          const next = prev.duvido.validCount + 1;
-                          const reached = next >= prev.duvido.currentBid;
-                          return {
-                            ...prev,
-                            duvido: {
-                              ...prev.duvido,
-                              validCount: next,
-                              phase: reached ? 'RESULT' : prev.duvido.phase,
-                              timerActive: reached ? false : prev.duvido.timerActive,
-                              resultWinnerTeam: reached ? prev.duvido.challengedTeam : null,
-                              resultReason: reached ? 'META ATINGIDA!' : ''
-                            }
-                          };
-                        });
+                        onUpdateRoom((prev) => updateActiveRound(prev, room, 'duvido', addDuvidoItem));
                       }}
                       className="py-3 border-2 border-emerald-400 bg-emerald-600 text-white font-anton text-sm uppercase cursor-pointer flex items-center justify-center gap-1"
                     >
@@ -385,16 +357,7 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                       disabled={room.duvido.validCount <= 0}
                       onClick={() => {
                         sounds.playTick();
-                        onUpdateRoom((prev) => {
-                          if (!prev.duvido) return prev;
-                          return {
-                            ...prev,
-                            duvido: {
-                              ...prev.duvido,
-                              validCount: Math.max(0, prev.duvido.validCount - 1)
-                            }
-                          };
-                        });
+                        onUpdateRoom((prev) => updateActiveRound(prev, room, 'duvido', undoDuvidoItem));
                       }}
                       className="py-3 border-2 border-rose-400 bg-rose-950/80 disabled:opacity-40 text-rose-200 font-anton text-sm uppercase cursor-pointer flex items-center justify-center gap-1"
                     >

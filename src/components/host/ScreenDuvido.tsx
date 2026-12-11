@@ -7,6 +7,7 @@ import { TEAM_META, getActiveTeamIds, getNextTeamId } from '../../utils/teamUtil
 import confetti from 'canvas-confetti';
 import { Check, Clock, XCircle, ArrowRight, RotateCcw, Infinity, Minus, Eye, EyeOff, Info, ListChecks, Scale, Siren, X as XIcon } from 'lucide-react';
 import { DuvidoAnswerCheck, type DuvidoCheckVerdict } from './duvido/DuvidoAnswerCheck';
+import { addDuvidoItem, duvidoRoundPoints, duvidoThemesWon, duvidoThemeWinner, failDuvidoChallenge, invalidateLastDuvidoItem, undoDuvidoItem } from '../../utils/duvidoScoring';
 
 interface ScreenDuvidoProps {
   room: GameRoom;
@@ -52,7 +53,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
   useEffect(() => {
     setCheckQuery('');
     setCheckResult(null);
-  }, [duvido?.roundData?.categoria_secreta]);
+  }, [room.roundNumber, duvido?.roundData?.categoria_secreta]);
 
   const activeTeamIds = getActiveTeamIds(room);
 
@@ -68,19 +69,12 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
 
     const interval = setInterval(() => {
       onUpdateDuvidoState((prev) => {
-        if (room.timerConfig === 0 || !prev.timerActive) {
-          return { ...prev, timerActive: false };
-        }
+        if (prev.phase !== 'EXECUTION' || !prev.timerActive) return prev;
         if (prev.timerSeconds <= 1) {
           sounds.playBuzzer();
-          const winningTeam = getNextTeamId(prev.challengedTeam || 'A', activeTeamIds);
           return {
-            ...prev,
-            phase: 'RESULT',
-            timerActive: false,
-            timerSeconds: 0,
-            resultWinnerTeam: winningTeam,
-            resultReason: 'TEMPO ESGOTADO! Não conseguiu atingir a meta apostada.'
+            ...failDuvidoChallenge(prev, room, 'TEMPO ESGOTADO! Não conseguiu atingir a meta apostada.'),
+            timerSeconds: 0
           };
         }
         const nextSec = prev.timerSeconds - 1;
@@ -136,6 +130,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
           teamBids: {},
           lastBidDelta: undefined,
           validCount: 0,
+          acceptedItems: undefined,
           timerActive: false,
           timerSeconds: room.timerConfig
         }));
@@ -170,6 +165,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
         teamBids: {},
         lastBidDelta: undefined,
         validCount: 0,
+        acceptedItems: undefined,
         timerActive: false,
         timerSeconds: room.timerConfig
       };
@@ -185,49 +181,27 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
     }));
   };
 
-  const handleManualAddValid = () => {
-    sounds.playSuccess();
-    onUpdateDuvidoState((prev) => {
-      const targetMeta = Math.max(1, prev.currentBid);
-      const nextCount = prev.validCount + 1;
-      if (nextCount >= targetMeta) {
-        confetti({ particleCount: 70, spread: 60 });
-        return {
-          ...prev,
-          validCount: nextCount,
-          phase: 'RESULT',
-          timerActive: false,
-          resultWinnerTeam: prev.challengedTeam,
-          resultReason: `META DE ${targetMeta} ITENS ALCANÇADA COM SUCESSO!`
-        };
-      }
-      return {
-        ...prev,
-        validCount: nextCount
-      };
-    });
+  const handleAddValid = (answer?: string) => {
+    const next = addDuvidoItem(duvido, answer);
+    if (next !== duvido && next.phase === 'RESULT') confetti({ particleCount: 70, spread: 60 });
+    onUpdateDuvidoState((prev) => addDuvidoItem(prev, answer));
+  };
+
+  const handleExecutionCheck = (result: DuvidoCheckVerdict | null) => {
+    setCheckResult(result);
+    if (result?.verdict === 'valid') handleAddValid(result.canonicalAnswer ?? result.answer);
   };
 
   const handleManualDecrementValid = () => {
     sounds.playTick();
-    onUpdateDuvidoState((prev) => ({
-      ...prev,
-      validCount: Math.max(0, prev.validCount - 1)
-    }));
+    onUpdateDuvidoState(undoDuvidoItem);
+    setCheckResult(null);
   };
 
-  const handleManualInvalidOrGiveUp = (reasonText: string) => {
+  const handleManualInvalidOrGiveUp = (reasonText: string, invalidate = false) => {
     sounds.playBuzzer();
-    onUpdateDuvidoState((prev) => {
-      const winningTeam = getNextTeamId(prev.challengedTeam || 'A', activeTeamIds);
-      return {
-        ...prev,
-        phase: 'RESULT',
-        timerActive: false,
-        resultWinnerTeam: winningTeam,
-        resultReason: reasonText
-      };
-    });
+    const finish = invalidate ? invalidateLastDuvidoItem : failDuvidoChallenge;
+    onUpdateDuvidoState((prev) => finish(prev, room, reasonText));
   };
 
   const handleContestResult = () => {
@@ -275,6 +249,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
         ...prev,
         phase: 'EXECUTION',
         challengedTeam,
+        doubtingTeam: callingTeam,
         challengedPlayerId: blindId,
         validCount: 0,
         timerActive: room.timerConfig > 0,
@@ -295,6 +270,9 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
       : `${String(Math.floor(duvido.timerSeconds / 60)).padStart(2, '0')}:${String(duvido.timerSeconds % 60).padStart(2, '0')}`;
   const clockHot = room.timerConfig !== 0 && duvido.timerSeconds <= 10 && duvido.timerActive;
   const teamLabel = (tId: TeamId) => room.teams[tId]?.name || TEAM_META[tId].defaultName;
+  const themeWins = duvidoThemesWon(room);
+  const themeWinner = duvidoThemeWinner(room);
+  const roundPoints = duvidoRoundPoints(room);
 
   const teamBids: Partial<Record<TeamId, number>> = {
     ...(duvido.teamBids || {}),
@@ -332,7 +310,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
           tabIndex={0}
           data-tip={
             show
-              ? `Regras do programa: ${DUVIDO_SHOW_THEMES} temas, vence quem chegar a ${DUVIDO_SHOW_WIN_TARGET}. Quem aposta mais itens sobre o tema é desafiado a citá-los; se falhar, o rival ganha o ponto.`
+              ? `Regras do programa: ${DUVIDO_SHOW_THEMES} temas, vence quem ganhar ${DUVIDO_SHOW_WIN_TARGET} temas. Cada item válido vale um ponto. Quem vencer o desafio ganha o tema.`
               : 'Quem aposta mais itens sobre o tema é desafiado a citá-los; se falhar, o rival ganha o ponto.'
           }
         >
@@ -347,6 +325,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
               <span className="rdb-duv-score-item" style={{ ['--team' as string]: TEAM_META[tId].hex }}>
                 <i className="rdb-duv-score-dot" />
                 {teamLabel(tId)}: <strong>{room.teams[tId]?.score || 0}</strong>
+                <small>· Temas {themeWins[tId] + Number(themeWinner === tId)}</small>
               </span>
             </React.Fragment>
           ))}
@@ -388,7 +367,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
         <div className="rdb-duv-result">
           <span className="rdb-lim-round">Resultado</span>
           <h2>
-            {teamLabel(duvido.resultWinnerTeam as TeamId)} <small>leva o ponto</small>
+            {duvido.resultWinnerTeam ? <>{teamLabel(duvido.resultWinnerTeam)} <small>vence o tema</small></> : 'Tema encerrado'}
           </h2>
           <p>{duvido.resultReason}</p>
 
@@ -414,7 +393,9 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                   className={'rdb-pro-sum-card' + (isSelected ? ' is-hit' : '')}
                   onClick={() => {
                     sounds.playTick();
-                    onUpdateDuvidoState((prev) => ({ ...prev, resultWinnerTeam: teamKey }));
+                    onUpdateDuvidoState((prev) => prev.phase === 'RESULT' && prev.resultWinnerTeam !== teamKey
+                      ? { ...prev, resultWinnerTeam: teamKey }
+                      : prev);
                   }}
                 >
                   <span className="rdb-pro-sum-top">
@@ -423,13 +404,28 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                       {isSelected ? <Check size={18} strokeWidth={4} /> : <XIcon size={18} strokeWidth={4} />}
                     </span>
                   </span>
-                  <span className="rdb-pro-sum-words">{isSelected ? '+1 ponto' : 'sem ponto'}</span>
+                  <span className="rdb-pro-sum-words">{roundPoints[teamKey]} {roundPoints[teamKey] === 1 ? 'ponto' : 'pontos'} no tema</span>
                 </button>
               );
             })}
           </div>
 
           <div className="rdb-duv-result-foot">
+            {duvido.resultWinnerTeam && duvido.resultWinnerTeam === duvido.challengedTeam && duvido.validCount >= duvido.currentBid && (
+              <>
+                <button type="button" data-testid="duvido-undo-winning-item-btn" className="rdb-btn" onClick={handleManualDecrementValid}>
+                  <Minus /> Desfazer item
+                </button>
+                <button
+                  type="button"
+                  data-testid="duvido-invalidate-winning-item-btn"
+                  className="rdb-btn rdb-tem-strike"
+                  onClick={() => handleManualInvalidOrGiveUp('ITEM INVÁLIDO! Ponto para a equipe que gritou Duvido.', true)}
+                >
+                  <XCircle /> Invalidar último item
+                </button>
+              </>
+            )}
             {duvido.challengedTeam && duvido.resultWinnerTeam !== duvido.challengedTeam && (
               <button
                 type="button"
@@ -441,8 +437,8 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                 <Scale /> Contestar
               </button>
             )}
-            <button type="button" data-testid="duvido-confirm-points-btn" className="rdb-btn rdb-setup-start" onClick={onNextRound}>
-              Confirmar pontos e avançar
+            <button type="button" data-testid="duvido-next-round-btn" className="rdb-btn rdb-setup-start" onClick={onNextRound}>
+              Avançar
               <ArrowRight />
             </button>
           </div>
@@ -692,28 +688,30 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                   query={checkQuery}
                   onChangeQuery={setCheckQuery}
                   result={checkResult}
-                  onResult={setCheckResult}
+                  onResult={handleExecutionCheck}
+                  acceptedItems={duvido.acceptedItems}
                   compact
                 />
 
                 <div className="rdb-pro-foot rdb-duv-actions">
-                  <button type="button" data-testid="duvido-add-valid-btn" className="rdb-btn rdb-pro-hit" onClick={handleManualAddValid}>
+                  <button type="button" data-testid="duvido-add-valid-btn" className="rdb-btn rdb-pro-hit" onClick={() => {
+                    sounds.playSuccess();
+                    handleAddValid();
+                  }}>
                     <Check size={20} strokeWidth={3} /> +1 item válido
                   </button>
-                  {room.timerConfig > 0 && (
-                    <button
-                      type="button"
-                      data-testid="duvido-undo-valid-btn"
-                      className="rdb-btn"
-                      onClick={handleManualDecrementValid}
-                      disabled={duvido.validCount <= 0}
-                      data-tip="Desfazer um clique sem querer"
-                    >
-                      <Minus /> 1
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    data-testid="duvido-undo-valid-btn"
+                    className="rdb-btn"
+                    onClick={handleManualDecrementValid}
+                    disabled={duvido.validCount <= 0}
+                    data-tip="Desfazer o último item contado"
+                  >
+                    <Minus /> 1
+                  </button>
                   <div className="rdb-pro-foot-end">
-                    {room.timerConfig > 0 ? (
+                    {room.timerConfig > 0 && (
                       <button
                         type="button"
                         data-testid="duvido-give-up-btn"
@@ -725,19 +723,18 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
                       >
                         <XCircle /> Desistiu
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid="duvido-invalid-item-btn"
-                        className="rdb-btn rdb-tem-strike"
-                        data-tip="Item inválido ou repetido: fim da rodada, ponto para quem gritou Duvido"
-                        onClick={() =>
-                          handleManualInvalidOrGiveUp('ITEM INVÁLIDO OU REPETIDO! Ponto para a equipe que gritou Duvido.')
-                        }
-                      >
-                        <XCircle /> Item inválido
-                      </button>
                     )}
+                    <button
+                      type="button"
+                      data-testid="duvido-invalid-item-btn"
+                      className="rdb-btn rdb-tem-strike"
+                      data-tip="Retira o último item contado e encerra o tema. O ponto vai para quem gritou Duvido."
+                      onClick={() =>
+                        handleManualInvalidOrGiveUp('ITEM INVÁLIDO! Ponto para a equipe que gritou Duvido.', true)
+                      }
+                    >
+                      <XCircle /> {duvido.validCount > 0 ? 'Invalidar último item' : 'Item inválido'}
+                    </button>
                   </div>
                 </div>
               </div>

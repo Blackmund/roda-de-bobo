@@ -79579,13 +79579,13 @@ app.post("/api/duvido-check", async (req, res) => {
   if (Array.isArray(examples) && normAnswer.length >= 2) {
     const matched = examples.find((ex) => {
       if (typeof ex !== "string") return false;
-      const normEx = normalize(ex);
-      return normEx === normAnswer || normAnswer.length >= 4 && normEx.includes(normAnswer);
+      return normalize(ex) === normAnswer;
     });
     if (matched) {
       return res.status(200).json({
         valid: true,
         verdict: "valid",
+        canonicalAnswer: matched,
         explanation: `V\xE1lido \u2014 consta no gabarito (${matched}).`,
         source: "local"
       });
@@ -79607,9 +79607,11 @@ app.post("/api/duvido-check", async (req, res) => {
 Categoria da rodada: "${cleanCategory}"
 ${ruleTip ? `Regra/crit\xE9rio da rodada: "${String(ruleTip).trim()}"` : ""}
 Resposta falada pelo jogador: "${cleanAnswer}"
+Exemplos do gabarito: ${JSON.stringify(Array.isArray(examples) ? examples.slice(0, 50) : [])}
 
 Verifique com rigor factual se "${cleanAnswer}" pertence \xE0 categoria "${cleanCategory}" seguindo a regra da rodada.
 Considere erros pequenos de grafia/fon\xE9tica como v\xE1lidos se ficar claro a quem/o qu\xEA o jogador se referiu.
+Se for v\xE1lida, informe em canonicalAnswer o nome exato do item no gabarito caso seja o mesmo item, inclusive quando a resposta usar apelido ou variante. Caso n\xE3o esteja no gabarito, use o nome mais conhecido. Nos outros vereditos, deixe canonicalAnswer vazio.
 Responda em portugu\xEAs do Brasil, de forma direta e curta (1 frase de at\xE9 140 caracteres) explicando o porqu\xEA.`,
       config: {
         temperature: 0.1,
@@ -79618,9 +79620,10 @@ Responda em portugu\xEAs do Brasil, de forma direta e curta (1 frase de at\xE9 1
           type: Type.OBJECT,
           properties: {
             verdict: { type: Type.STRING, enum: ["valid", "invalid", "uncertain"] },
+            canonicalAnswer: { type: Type.STRING },
             explanation: { type: Type.STRING }
           },
-          required: ["verdict", "explanation"]
+          required: ["verdict", "canonicalAnswer", "explanation"]
         }
       }
     });
@@ -79629,6 +79632,7 @@ Responda em portugu\xEAs do Brasil, de forma direta e curta (1 frase de at\xE9 1
     return res.status(200).json({
       valid: verdict === "valid" ? true : verdict === "invalid" ? false : null,
       verdict,
+      canonicalAnswer: verdict === "valid" ? sanitizeCleanGameText(String(parsed.canonicalAnswer || "")) || cleanAnswer : void 0,
       explanation: sanitizeCleanGameText(String(parsed.explanation || "")) || "O \xE1rbitro decide.",
       source: "ai"
     });

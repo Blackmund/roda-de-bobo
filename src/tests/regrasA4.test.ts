@@ -129,14 +129,15 @@ test(`desempate: no maximo ${MAX_TIEBREAK_ROUNDS} rodadas extras; empatado depoi
 });
 
 test('desempate de equipe: 0 a 0 no Duvido abre a rodada extra entre as equipes', () => {
-  const out = next(lastRound('duvido', [mk('a', 'A', 0), mk('b', 'B', 0)], { duvido: { resultWinnerTeam: null } as any }));
+  const out = next(lastRound('duvido', [mk('a', 'A', 0), mk('b', 'B', 0)], { duvido: { phase: 'RESULT', resultWinnerTeam: null } as any }));
   assert.equal(out.tiebreak?.mode, 'team');
   assert.deepEqual([...(out.tiebreak?.contenders || [])].sort(), ['A', 'B']);
 });
 
 test('desempate de equipe com vitoria dividida conta uma vitoria para cada equipe empatada', () => {
-  let room = lastRound('duvido', [mk('a', 'A', 0), mk('b', 'B', 0)], { duvido: { resultWinnerTeam: null } as any });
-  for (let i = 0; i < MAX_TIEBREAK_ROUNDS; i++) room = { ...next(room), duvido: { resultWinnerTeam: null } as any };
+  const duvido = { phase: 'RESULT', resultWinnerTeam: null } as const;
+  let room = lastRound('duvido', [mk('a', 'A', 0), mk('b', 'B', 0)], { duvido: duvido as GameRoom['duvido'] });
+  for (let i = 0; i < MAX_TIEBREAK_ROUNDS; i++) room = { ...next(room), duvido: duvido as GameRoom['duvido'] };
   room = { ...room, roundNumber: room.maxRounds };
   const out = next(room);
   assert.equal(out.screen, 'game-over');
