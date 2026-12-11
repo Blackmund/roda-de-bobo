@@ -284,7 +284,7 @@ export const SpinningNumberWheel: React.FC<SpinningNumberWheelProps> = ({
           }`}
         >
           {/* Decorative Top & Bottom Prism Ridges */}
-          <div className="w-full px-2 py-0.5 border-b border-white/15 flex items-center justify-between text-[9px] font-mono-code uppercase text-slate-400">
+          <div className="rdb-number-wheel-range w-full px-2 py-0.5 border-b border-white/15 flex items-center justify-between text-[9px] font-mono-code uppercase text-slate-400">
             <span>MIN {safeMin}</span>
             <span className="text-amber-300 font-bold">★ BAÚ ★</span>
             <span>MAX {safeMax}</span>
