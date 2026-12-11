@@ -5,6 +5,7 @@ import { normalizeDuvidoAnswer } from '../../../utils/duvidoScoring';
 
 export interface DuvidoCheckVerdict {
   answer: string;
+  canonicalAnswer?: string;
   verdict: 'valid' | 'invalid' | 'uncertain' | 'duplicate';
   explanation: string;
 }
@@ -72,12 +73,20 @@ export const DuvidoAnswerCheck: React.FC<DuvidoAnswerCheckProps> = ({
       if (request.signal.aborted) return;
       const verdict: DuvidoCheckVerdict['verdict'] =
         data?.verdict === 'valid' || data?.verdict === 'invalid' ? data.verdict : 'uncertain';
+      const canonicalAnswer = typeof data?.canonicalAnswer === 'string' && normalizeDuvidoAnswer(data.canonicalAnswer)
+        ? data.canonicalAnswer : clean;
+      if (verdict === 'valid' && acceptedItems?.includes(normalizeDuvidoAnswer(canonicalAnswer))) {
+        sounds.playTick();
+        onResult({ answer: clean, verdict: 'duplicate', explanation: 'Este item já foi contado na rodada.' });
+        return;
+      }
       if (verdict === 'valid') sounds.playSuccess();
       else if (verdict === 'invalid') sounds.playBuzzer();
       else sounds.playTick();
 
       onResult({
         answer: clean,
+        canonicalAnswer,
         verdict,
         explanation: String(data?.explanation || 'O árbitro decide.')
       });

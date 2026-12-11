@@ -189,7 +189,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
 
   const handleExecutionCheck = (result: DuvidoCheckVerdict | null) => {
     setCheckResult(result);
-    if (result?.verdict === 'valid') handleAddValid(result.answer);
+    if (result?.verdict === 'valid') handleAddValid(result.canonicalAnswer ?? result.answer);
   };
 
   const handleManualDecrementValid = () => {
