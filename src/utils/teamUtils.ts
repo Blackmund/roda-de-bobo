@@ -419,7 +419,7 @@ export function resolveCurrentTurnSpotlight(room: GameRoom): TurnSpotlightDescri
       actionInstruction: isExecution
         ? `Cite ${duvido.currentBid} itens válidos da categoria antes do tempo acabar!`
         : duvido.phase === 'RESULT'
-        ? 'Confirme a equipe vencedora da rodada para avançar.'
+        ? 'Rodada decidida. Confira o placar da partida.'
         : duvido.currentBid > 0
         ? `Aumente o lance para ${duvido.currentBid + 1}+ itens ou grite 🚨 DUVIDO contra a ${
             duvido.currentBidTeam ? TEAM_META[duvido.currentBidTeam].equipeLabel : 'rival'

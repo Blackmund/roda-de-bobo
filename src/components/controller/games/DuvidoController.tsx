@@ -128,8 +128,12 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
     return wrapIfMultiMode(
       <div className="bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
         <div className="space-y-4">
-          {renderMobileTurnSpotlightBanner()}
-          {renderMobileTimerBanner()}
+          {duvido.phase === 'RESULT' && duvido.resultWinnerTeam ? (
+            <div className="border border-cyan-400/50 bg-black p-3 font-anton text-cyan-200 uppercase">
+              {room.teams[duvido.resultWinnerTeam]?.name || TEAM_META[duvido.resultWinnerTeam].defaultName} leva o ponto
+            </div>
+          ) : renderMobileTurnSpotlightBanner()}
+          {duvido.phase === 'EXECUTION' && renderMobileTimerBanner()}
           {scoreboard}
 
           {/* Secret Category only for Negotiators */}
