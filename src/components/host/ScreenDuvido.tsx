@@ -325,7 +325,7 @@ export const ScreenDuvido: React.FC<ScreenDuvidoProps> = ({
               <span className="rdb-duv-score-item" style={{ ['--team' as string]: TEAM_META[tId].hex }}>
                 <i className="rdb-duv-score-dot" />
                 {teamLabel(tId)}: <strong>{room.teams[tId]?.score || 0}</strong>
-                <small>· {themeWins[tId] + Number(themeWinner === tId)} temas</small>
+                <small>· Temas {themeWins[tId] + Number(themeWinner === tId)}</small>
               </span>
             </React.Fragment>
           ))}

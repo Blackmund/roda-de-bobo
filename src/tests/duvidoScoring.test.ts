@@ -109,6 +109,12 @@ test('Invalidar o último item retira somente aquele ponto e contestar mantém o
   const next = advance(invalid);
   assert.equal(next.roundLog?.at(-1)?.winnerTeam, 'B');
   assert.equal(next.duvidoThemesWon?.B, 1);
+
+  const winningItem = update(second, (state) => addDuvidoItem(state, 'Ceará'));
+  const overturned = update(winningItem, (state) => invalidateLastDuvidoItem(state, winningItem, 'Item inválido'));
+  assert.equal(overturned.teams.A.score, 2);
+  assert.equal(overturned.teams.B.score, 1);
+  assert.equal(overturned.duvido?.resultWinnerTeam, 'B');
 });
 
 test('O modo programa termina no quinto tema, mesmo quando os pontos favorecem a outra equipe', () => {

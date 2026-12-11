@@ -97,7 +97,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
     const scoreboard = (
       <div aria-label="Placar da partida" data-testid="duvido-mobile-score" className="flex flex-wrap justify-center gap-x-4 gap-y-1 border border-cyan-400/50 bg-black px-3 py-2 font-mono-code text-xs text-cyan-200">
         {getActiveTeamIds(room).map((team) => (
-          <span key={team}>{room.teams[team]?.name || TEAM_META[team].defaultName}: <strong>{room.teams[team]?.score || 0}</strong> <small>· {themes[team] + Number(themeWinner === team)} temas</small></span>
+          <span key={team}>{room.teams[team]?.name || TEAM_META[team].defaultName}: <strong>{room.teams[team]?.score || 0}</strong> <small>· Temas {themes[team] + Number(themeWinner === team)}</small></span>
         ))}
       </div>
     );
