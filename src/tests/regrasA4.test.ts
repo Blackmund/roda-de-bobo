@@ -18,7 +18,7 @@ import {
 } from '../utils/partyNetworkEngine.ts';
 import { canControlTurn, currentTurnPlayerId, removeFromRound, removePlayerFromGameState, skipTurn } from '../app/turnControl.ts';
 import { normalizeRoomState } from '../utils/normalizeRoomState.ts';
-import { matchRoundsFor } from '../app/buildStartedRoundUpdater.ts';
+import { buildStartedRoundUpdater, matchRoundsFor } from '../app/buildStartedRoundUpdater.ts';
 import type { GameRoom, Player, TeamId } from '../types/game.ts';
 
 const g = globalThis as any;
@@ -28,6 +28,34 @@ const mk = (id: string, team: TeamId, score: number, extra: Partial<Player> = {}
   ({ id, name: id, team, score, roundsPlayed: 3, roundsWon: 0, accuracy: 0, avatar: 'x', color: '#fff', isVip: false, powerCards: {}, connected: true, lastActive: 0, ...extra }) as any;
 
 const next = (room: GameRoom) => buildNextRoundUpdater({ setSuddenDeathBanner: () => {}, duvidoEndsEarly: false } as any)(room);
+
+test('Limite inicia pelo modo da sala e mantém a escolha do diretor nas rodadas seguintes', () => {
+  const data = { pergunta: 'Quantos lados tem um hexágono?', valor_exato: 6, unidade: 'lados' };
+  const start = buildStartedRoundUpdater({
+    customTimer: 0,
+    customMaxRounds: 3,
+    customConfigOverride: undefined,
+    gameId: 'limite',
+    data,
+    currentUserId: 'host',
+    effectiveTheme: 'Geral',
+    generated: { source: 'curated', data, themeUsed: 'Geral', subthemeUsed: '', signature: 'hexagono' },
+    customTheme: ''
+  });
+  const base = createDefaultRoom('TESTE1', 'host');
+  const room = {
+    ...base,
+    players: [mk('Ana', 'A', 0), mk('Bia', 'B', 0)],
+    customConfig: { ...base.customConfig!, limitePlayMode: 'mesa' }
+  };
+  assert.equal(start({ ...room, connectionMode: 'local' }).limite?.playMode, 'mesa');
+  assert.equal(start({ ...room, connectionMode: 'multi' }).limite?.playMode, 'digital');
+  const tv = start({ ...room, connectionMode: 'host' });
+  assert.equal(tv.limite?.playMode, 'digital');
+  const changed = { ...tv, limite: { ...tv.limite!, playMode: 'mesa' as const } };
+  assert.equal(start({ ...changed, roundNumber: 2 }).limite?.playMode, 'mesa');
+  assert.equal(start({ ...changed, roundNumber: 1 }).limite?.playMode, 'digital');
+});
 
 /** Sala na ultima rodada de um jogo, com os pontos dos jogadores ja somados e a rodada sem pontos novos. */
 function lastRound(game: GameRoom['activeGame'], players: Player[], extra: Partial<GameRoom> = {}): GameRoom {

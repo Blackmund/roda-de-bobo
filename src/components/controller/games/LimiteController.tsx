@@ -17,7 +17,6 @@ interface LimiteControllerProps {
   setIsEditingLimiteGuess: React.Dispatch<React.SetStateAction<boolean>>;
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
   wrapIfMultiMode: (...args: any[]) => any;
-  renderMobileTurnSpotlightBanner: (...args: any[]) => any;
   renderMobileTimerBanner: (...args: any[]) => any;
   isEditingLimiteGuess: boolean;
   setSelectedSwapTarget: React.Dispatch<React.SetStateAction<string>>;
@@ -34,7 +33,6 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
   setIsEditingLimiteGuess,
   onUpdateRoom,
   wrapIfMultiMode,
-  renderMobileTurnSpotlightBanner,
   renderMobileTimerBanner,
   isEditingLimiteGuess,
   setSelectedSwapTarget,
@@ -140,23 +138,23 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
     const isMyBusted = Boolean(limite.bustedPlayers?.includes(player.id));
 
     return wrapIfMultiMode(
-      <div className="min-h-screen bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
-        <div className="space-y-4">
-          {renderMobileTurnSpotlightBanner()}
-          {renderMobileTimerBanner()}
+      <main className="bg-[#07080d] p-3 sm:p-4 max-w-md mx-auto">
+        <div className="space-y-3">
 
           {/* Neutral Question Box with Fliperama: Jogo do Limite on top */}
           <div
             data-testid="controller-limite-question-box"
-            className="border border-slate-700/80 bg-slate-900/60 p-3.5 text-center space-y-1.5"
+            className="border border-cyan-400/60 bg-slate-900/60 p-3 space-y-2"
           >
-            <span className="block font-anton text-sm text-slate-400 uppercase tracking-widest">
-              🕹️ FLIPERAMA: JOGO DO LIMITE
-            </span>
-            <p className="text-sm font-semibold text-slate-100 leading-snug">
+            <div className="flex items-center justify-between gap-2 text-xs font-mono-code font-bold uppercase text-cyan-300">
+              <span>Limite</span>
+              <span>Rodada {room.roundNumber}/{room.maxRounds}</span>
+            </div>
+            <h1 className="text-base font-bold text-slate-100 leading-snug">
               {limite.roundData.pergunta}
-            </p>
+            </h1>
           </div>
+          {renderMobileTimerBanner()}
 
           {/* Suspense Countdown Banner before reveal */}
           {limite.revealCountdown !== null &&
@@ -276,31 +274,13 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 name="controllerLimiteGuess"
                 type="number"
                 step="any"
+                inputMode="decimal"
                 autoComplete="off"
                 value={limiteGuess}
                 onChange={(e) => setLimiteGuess(e.target.value)}
                 placeholder="Ex: 485"
-                className="w-full bg-black border-2 border-cyan-400 p-3 text-white font-anton text-3xl text-center focus:outline-none"
+                className="w-full bg-black border-2 border-cyan-400 p-2.5 text-white font-anton text-3xl text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               />
-              {powerCardsEnabled && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border border-amber-400/50 bg-amber-950/30 text-xs font-mono-code">
-                  <span className="text-amber-200 truncate">
-                    {myCardMeta.icon}{' '}
-                    <strong>
-                      {myAssignedCard === 'ligacao'
-                        ? `Carta Ligação (${callTimeoutSec}s)`
-                        : myCardMeta.title}
-                    </strong>
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
-                      isMyPowerCardUsed ? 'bg-slate-800 text-slate-400' : 'bg-emerald-400 text-black'
-                    }`}
-                  >
-                    {isMyPowerCardUsed ? 'Usada' : 'Disponível ↓'}
-                  </span>
-                </div>
-              )}
               <ConfirmSendButton
                 onConfirm={handleSendGuess}
                 disabled={!limiteGuess}
@@ -312,7 +292,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditingLimiteGuess(false)}
-                  className="w-full py-1.5 text-xs font-mono-code text-slate-400 hover:text-white uppercase cursor-pointer"
+                  className="w-full min-h-[44px] py-1.5 text-xs font-mono-code text-slate-300 hover:text-white uppercase cursor-pointer"
                 >
                   Cancelar alteração
                 </button>
@@ -322,14 +302,14 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
 
           {/* 1 Drawn Power Card per Player (Single-Use in the Match) */}
           {powerCardsEnabled && (
-            <div
+            <section
               data-testid="controller-limite-power-card-box"
-              className="border border-slate-700 bg-[#0c0d16] p-4 space-y-3"
+              className="border border-amber-400/50 bg-[#0c0d16] p-3 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-anton text-amber-300 uppercase tracking-wider">
-                  🎲 SEU PODER SORTEADO NO JOGO:
-                </span>
+                <h2 className="text-xs font-mono-code font-bold text-amber-300 uppercase tracking-wide">
+                  Carta de Poder
+                </h2>
                 <span
                   className={`px-2 py-0.5 text-[10px] font-mono-code font-bold uppercase ${
                     isMyPowerCardUsed
@@ -342,7 +322,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
               </div>
 
               <div
-                className={`p-3 border ${myCardMeta.borderClass} ${myCardMeta.bgClass} space-y-2`}
+                className={`p-2.5 border ${myCardMeta.borderClass} ${myCardMeta.bgClass} space-y-2`}
               >
                 <div className={`font-anton text-base uppercase ${myCardMeta.textClass}`}>
                   {myCardMeta.icon}{' '}
@@ -384,17 +364,17 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   type="button"
                   data-testid="controller-limite-use-power-btn"
                   onClick={() => handlePlayCard(myAssignedCard)}
-                  disabled={isMyPowerCardUsed || isScoringPhase || (myAssignedCard === 'troca' && !swapPairView)}
+                  disabled={isMyPowerCardUsed || isScoringPhase || isTimeExpired || (myAssignedCard === 'troca' && !swapPairView)}
                   className="w-full min-h-[44px] py-2.5 border border-amber-300 bg-amber-400 hover:bg-amber-300 disabled:opacity-35 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
                 >
                   {isMyPowerCardUsed
                     ? '✓ PODER JÁ UTILIZADO NESTE JOGO'
-                    : `⚡ USAR ${myCardMeta.title.toUpperCase()} AGORA`}
+                    : `Usar ${myCardMeta.title}`}
                 </button>
               </div>
-            </div>
+            </section>
           )}
         </div>
-      </div>
+      </main>
     );
   };

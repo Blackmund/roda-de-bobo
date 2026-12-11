@@ -137,6 +137,17 @@
   background: var(--rdb-teal);
   color: var(--rdb-navy);
 }
+.rdb-lim-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 0.65em;
+  font-size: clamp(0.75rem, 1vw, 1rem);
+  font-weight: 800;
+}
 .rdb-lim-icon {
   border: var(--rdb-line) solid var(--rdb-amber);
   color: var(--rdb-amber);
@@ -190,25 +201,24 @@
 .rdb-lim-question[data-len='xl'] {
   font-size: clamp(1.1rem, 1.6vw, 2.2rem);
 }
-/* antes da revelação a pergunta é a protagonista: ocupa o espaço que era do "?" e da unidade */
+/* A altura útil depende do placar e dos controles, principalmente em telas largas e baixas. */
+.rdb-lim-stage:not(.is-scoring) {
+  container-type: size;
+  justify-content: safe center;
+  overflow: auto;
+}
 .rdb-lim-stage:not(.is-scoring) .rdb-lim-question {
-  -webkit-line-clamp: 6;
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.25rem, min(var(--lim-question-width, 4.4vw), 24cqh), 7rem);
+  line-height: 1.1;
 }
-.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='xs'] {
-  font-size: clamp(2.4rem, 7.2vw, 8.8rem);
-}
-.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='s'] {
-  font-size: clamp(2.15rem, 5.6vw, 7rem);
-}
-.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='m'] {
-  font-size: clamp(1.95rem, 4.4vw, 5.7rem);
-}
-.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='l'] {
-  font-size: clamp(1.7rem, 3.6vw, 4.7rem);
-}
-.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='xl'] {
-  font-size: clamp(1.5rem, 2.8vw, 3.8rem);
-}
+.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='xs'] { --lim-question-width: 6.2vw; }
+.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='s'] { --lim-question-width: 5.3vw; }
+.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='l'] { --lim-question-width: 3.6vw; }
+.rdb-lim-stage:not(.is-scoring) .rdb-lim-question[data-len='xl'] { --lim-question-width: 2.8vw; }
 .rdb-lim-stage.is-scoring {
   gap: 1.1rem;
   transition: gap 520ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2166,6 +2176,24 @@
   flex: 1;
   min-height: 0;
   display: flex;
+}
+.rdb-nota-stage.is-drawing {
+  flex: 1 0 auto;
+}
+.rdb-nota-stage.is-drawing .rdb-nota-center {
+  justify-content: safe center;
+  gap: clamp(0.375rem, 1.2dvh, 0.75rem);
+  padding-block: 0.5rem;
+}
+.rdb-nota-stage.is-drawing h2 {
+  font-size: clamp(1.4rem, 4dvh, 2.7rem);
+}
+.rdb-nota-stage.is-drawing .rdb-number-wheel-face {
+  width: clamp(104px, 21dvh, 224px);
+  height: clamp(104px, 21dvh, 224px);
+}
+.rdb-nota-stage.is-drawing .rdb-number-wheel-value {
+  font-size: clamp(2rem, 10dvh, 6rem);
 }
 .rdb-nota-center {
   flex: 1;

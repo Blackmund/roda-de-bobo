@@ -707,7 +707,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   // --- GAME 1: JOGO DO LIMITE CONTROLLER ---
   if (room.activeGame === 'limite' && room.limite) {
-    return <LimiteController room={room} player={player} selectedSwapTarget={selectedSwapTarget} selectedSwapTarget2={selectedSwapTarget2} limiteGuess={limiteGuess} setLimiteGuess={setLimiteGuess} setIsEditingLimiteGuess={setIsEditingLimiteGuess} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} isEditingLimiteGuess={isEditingLimiteGuess} setSelectedSwapTarget={setSelectedSwapTarget} setSelectedSwapTarget2={setSelectedSwapTarget2} />;
+    return <LimiteController room={room} player={player} selectedSwapTarget={selectedSwapTarget} selectedSwapTarget2={selectedSwapTarget2} limiteGuess={limiteGuess} setLimiteGuess={setLimiteGuess} setIsEditingLimiteGuess={setIsEditingLimiteGuess} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTimerBanner={renderMobileTimerBanner} isEditingLimiteGuess={isEditingLimiteGuess} setSelectedSwapTarget={setSelectedSwapTarget} setSelectedSwapTarget2={setSelectedSwapTarget2} />;
   }
 
   // --- GAME 2: JOGO DO DUVIDO CONTROLLER ---

@@ -75582,7 +75582,6 @@ var DEFAULT_GAME_CUSTOM_CONFIG = {
   notaAllowCloseVote: false,
   duvidoStartingBid: 1,
   duvidoExamplesCount: 12,
-  limitePlayMode: "mesa",
   limiteEnablePowerCards: true,
   limiteCallTimeoutSeconds: 30,
   limiteExactBonus: 2,

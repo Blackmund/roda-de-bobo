@@ -22,13 +22,18 @@
     padding: 0;
   }
 
-  /* Deixa o navegador rolar o formulário de entrada mesmo com o teclado aberto. */
-  html:has(.rdb-mobile-join),
-  body:has(.rdb-mobile-join),
-  #root:has(.rdb-mobile-join) {
+  /* O navegador rola o controle e mantém o campo focado à vista com o teclado aberto.
+     O tabuleiro do Desembola já tem seu próprio contêiner de rolagem. */
+  html:has(.rdb-controller-shell:not(:has(.des-cel))),
+  body:has(.rdb-controller-shell:not(:has(.des-cel))),
+  #root:has(.rdb-controller-shell:not(:has(.des-cel))) {
     height: auto;
     max-height: none;
     overflow: visible;
+  }
+
+  .rdb-controller-shell {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   body {
