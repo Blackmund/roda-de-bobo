@@ -104,15 +104,15 @@ export function resetDevice(path = '/') {
   network.dictionary = true;
 }
 
-/** Liga o aparelho e espera ele abrir o canal da sala: o que fosse enviado antes disso se perderia. */
-export async function mount(element: ReactElement) {
+/** Liga o aparelho e espera ele abrir o canal da sala: o que fosse enviado antes disso se perderia. `opensRoom`: falso para o que não fala com a sala. */
+export async function mount(element: ReactElement, opensRoom = true) {
   const { createRoot } = await import('react-dom/client');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   const before = syncOpened;
   await run(() => root.render(element));
-  await until(() => syncOpened > before, 'abrir o canal da sala');
+  if (opensRoom) await until(() => syncOpened > before, 'abrir o canal da sala');
   return { container, unmount: async () => { await run(() => root.unmount()); container.remove(); } };
 }
 

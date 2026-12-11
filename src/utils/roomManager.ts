@@ -62,6 +62,7 @@ import {
 } from './desembolaGuard';
 import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, removeStored } from './desembolaStore';
 import { isOwnRoom, rememberOwnRoom } from './ownRooms';
+import { setSeatNotice } from './seatNotice';
 
 const AVATARS = RETRO_AVATARS;
 const COLORS = [
@@ -152,8 +153,17 @@ export interface PendingSeat {
 }
 /** Por quanto tempo quem conduz protege um lugar novo de uma sala montada por quem ainda não o conhecia. */
 const NEW_SEAT_MS = 5000;
-const SEAT_RETRY_MS = 1500;
+/** Repetições do pedido de lugar, cada vez mais espaçadas. Depois do aviso de 10 s, só com "Tentar de novo". */
+const SEAT_RETRIES_MS = [1500, 4000, 8000];
 const SEAT_LATE_MS = 10000;
+/** Quanto esperar pela confirmação depois de a sala já mostrar a pessoa, antes de concluir que a página da TV é antiga. */
+const SEAT_OK_GRACE_MS = 4000;
+/**
+ * Entrada sem confirmação (página antiga de quem conduz): por quanto tempo o celular confere se continua na lista e
+ * quantas vezes pede de novo se sumir dela. A versão antiga às vezes perde um lugar recém-criado.
+ */
+const UNCONFIRMED_WATCH_MS = 30000;
+const UNCONFIRMED_RETRIES = 4;
 
 export function useGameRoom(
   roomId: string,
@@ -249,6 +259,26 @@ export function useGameRoom(
   const seatRef = useRef(seat);
   seatRef.current = seat;
   const pendingSeatRef = useRef<typeof pendingJoinRequestRef.current>(null);
+  /** Quem conduz já mandou a confirmação de lugar (versão atual do site). */
+  const seatOkRef = useRef(false);
+  const oldHostTimerRef = useRef<number | undefined>(undefined);
+  /** Entrou pela lista, sem confirmação: quando, e quantas vezes já pediu de novo por ter sumido dela. */
+  const unconfirmedRef = useRef<{ roomCode: string; at: number; retries: number } | null>(null);
+  useEffect(() => {
+    setSeatNotice({ pending: !!seat && !seat.accepted });
+  }, [seat]);
+  // Outra sala: a confirmação e o aviso da anterior não valem mais.
+  const seatRoom = seat?.roomCode;
+  useEffect(() => {
+    if (!seatRoom) return;
+    seatOkRef.current = false;
+    if (unconfirmedRef.current?.roomCode !== seatRoom.toUpperCase()) unconfirmedRef.current = null;
+    setSeatNotice({ oldHost: false });
+  }, [seatRoom]);
+  useEffect(() => () => {
+    window.clearTimeout(oldHostTimerRef.current);
+    setSeatNotice({ pending: false });
+  }, []);
 
   const newSeatsRef = useRef<Map<string, { request: Parameters<typeof claimOrRegisterPlayerInRoom>[1]; at: number }>>(new Map());
 
@@ -281,6 +311,31 @@ export function useGameRoom(
       }).catch(() => { healRef.current = null; });
     }, 150);
   }, []);
+
+  // A sala que veio pela nuvem, de quem conduz, já tem esta pessoa: a entrada valeu, com ou sem a confirmação (versões
+  // antigas do site não a mandam). Só a nuvem: a cópia local deste aparelho também tem a pessoa, mesmo sem rede.
+  const seatFromCloud = useCallback((room: GameRoom) => {
+    const pending = seatRef.current;
+    const listsMe = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
+    const unconfirmed = unconfirmedRef.current;
+    if (!pending && unconfirmed && !listsMe && !seatOkRef.current && pendingSeatRef.current &&
+      room.roomId.toUpperCase() === unconfirmed.roomCode && Date.now() - unconfirmed.at < UNCONFIRMED_WATCH_MS &&
+      unconfirmed.retries < UNCONFIRMED_RETRIES && (room.lastUpdated || 0) > 0) {
+      // Saiu da lista logo depois de entrar: pede o lugar de novo, como antes.
+      unconfirmed.retries++;
+      setSeat({ roomCode: unconfirmed.roomCode, late: false, at: Date.now() });
+    }
+    if (pending && !pending.accepted && room.roomId.toUpperCase() === pending.roomCode.toUpperCase() &&
+      room.hostId !== 'host_server' && (room.lastUpdated || 0) > 0 && listsMe) {
+      setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+      if (!seatOkRef.current) {
+        const code = pending.roomCode.toUpperCase();
+        if (unconfirmed?.roomCode !== code) unconfirmedRef.current = { roomCode: code, at: Date.now(), retries: 0 };
+        window.clearTimeout(oldHostTimerRef.current);
+        oldHostTimerRef.current = window.setTimeout(() => { if (!seatOkRef.current) setSeatNotice({ oldHost: true, phonesOnly: room.connectionMode === 'multi' }); }, SEAT_OK_GRACE_MS);
+      }
+    }
+  }, [currentUserId]);
 
   const applyRemoteState = useCallback((raw: GameRoom) => {
     // toda sala que chega (servidor, MQTT, BroadcastChannel, Supabase) passa pela mesma normalizacao
@@ -645,6 +700,8 @@ export function useGameRoom(
       },
       onStateUpdate: (newState) => {
         if (unmountedRef.current) return;
+        const normalized = normalizeRoomState(newState);
+        if (normalized) seatFromCloud(normalized);
         applyRemoteState(newState);
       },
       onJoinRequest: (req) => {
@@ -667,7 +724,11 @@ export function useGameRoom(
       onPlayerAction: (action) => {
         if (unmountedRef.current) return;
         if (action.actionType === 'SEAT_OK') {
-          if (action.payload?.clientId === currentUserId) setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+          if (action.payload?.clientId === currentUserId) {
+            seatOkRef.current = true;
+            setSeatNotice({ oldHost: false });
+            setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+          }
           return;
         }
         if (action.actionType === 'DESEMBOLA_HELLO') {
@@ -1034,7 +1095,7 @@ export function useGameRoom(
   }, [sayHello]);
   useEffect(() => {
     if (!seatAt) return;
-    const retry = window.setInterval(askSeat, SEAT_RETRY_MS);
+    const retries = SEAT_RETRIES_MS.map((ms) => window.setTimeout(askSeat, ms));
     const late = window.setTimeout(() => {
       const join = pendingSeatRef.current;
       if (!join || seatRef.current?.accepted) return;
@@ -1047,7 +1108,7 @@ export function useGameRoom(
       });
     }, SEAT_LATE_MS);
     return () => {
-      window.clearInterval(retry);
+      retries.forEach((timer) => window.clearTimeout(timer));
       window.clearTimeout(late);
     };
   }, [seatAt, askSeat]);

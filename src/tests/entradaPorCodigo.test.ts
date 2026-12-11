@@ -7,6 +7,8 @@ import App from '../App';
 import { createDefaultRoom, useGameRoom } from '../utils/roomManager';
 import { startDesembolaMatch } from '../utils/desembolaRoom';
 import { claimOrRegisterPlayerInRoom } from '../utils/partyNetworkEngine';
+import { seatNotice } from '../utils/seatNotice';
+import { SeatNoticeBar } from '../components/SeatNoticeBar';
 
 /** Zeca abre a raiz do site e digita o código da sala que outro aparelho criou. */
 const cleanup: (() => unknown)[] = [];
@@ -40,7 +42,12 @@ const at = {
 function fakeOwner(first: GameRoom) {
   const wire = openWire();
   cleanup.push(wire.close);
-  const owner = { wire, room: { ...first, lastUpdated: Date.now() } as GameRoom, joins: 0, answers: true };
+  const owner = {
+    wire, room: { ...first, lastUpdated: Date.now() } as GameRoom, joins: 0, answers: true,
+    /** Página de antes da confirmação de lugar: põe a pessoa na lista e republica a cada pedido, sem confirmar. */
+    oldVersion: false,
+    asked: () => wire.log.filter((message) => message.type === 'PLAYER_JOIN_REQUEST').length,
+  };
   let seen = 0;
   const timer = setInterval(() => {
     for (const message of wire.log.slice(seen)) {
@@ -51,7 +58,7 @@ function fakeOwner(first: GameRoom) {
         const request = message as unknown as { clientId: string; playerName: string };
         owner.room = { ...claimOrRegisterPlayerInRoom(owner.room, { ...request, role: 'player', roomCode: CODE }).nextRoom, lastUpdated: Math.max(Date.now(), owner.room.lastUpdated + 1) };
         wire.sendState(owner.room);
-        wire.send({ type: 'PLAYER_ACTION', clientId: 'dono', playerId: request.clientId, actionType: 'SEAT_OK', payload: { clientId: request.clientId } });
+        if (!owner.oldVersion) wire.send({ type: 'PLAYER_ACTION', clientId: 'dono', playerId: request.clientId, actionType: 'SEAT_OK', payload: { clientId: request.clientId } });
       }
     }
     seen = wire.log.length;
@@ -117,7 +124,7 @@ test('tocar várias vezes em Entrar deixa um lugar só e nunca publica a sala do
   assert.equal(published(owner).length, 0);
 });
 
-test('sem resposta de quem abriu a sala, o celular não diz que o lugar está confirmado, e entra quando ela volta', { timeout: 120000 }, async () => {
+test('sem resposta de quem abriu a sala, o celular não diz que o lugar está confirmado, para de pedir depois do aviso e entra ao tentar de novo', { timeout: 120000 }, async () => {
   const owner = fakeOwner(await at.lobby('host'));
   owner.answers = false;
   await openRoot();
@@ -127,8 +134,68 @@ test('sem resposta de quem abriu a sala, o celular não diz que o lugar está co
   await pause(2500);
   assert.ok(!shows(/Assento Confirmado|dentro da sala/));
   await until(() => $('join-retry'), 'avisar que ninguém respondeu', 15000);
+  // Depois do aviso o celular para de pedir: só volta a pedir com "Tentar de novo".
+  const sent = owner.asked();
+  await pause(4000);
+  assert.equal(owner.asked(), sent, 'não repete o pedido depois do aviso');
   owner.answers = true;
+  await submit('join-retry');
   await until(() => shows(/Assento Confirmado/), 'confirmar', 10000);
+});
+
+for (const mode of ['host', 'multi'] as const) {
+  test(`${mode === 'host' ? 'TV' : 'quem abriu a sala'} com a versão anterior do site: o celular entra pela lista, para de pedir e avisa`, { timeout: 120000 }, async () => {
+    const owner = fakeOwner(await at.partida(mode));
+    owner.oldVersion = true;
+    await openRoot();
+    await enter();
+    await until(() => shows(/Assento Confirmado/) || $('controller-desembola') || $('des-espera'), 'entrar', 10000);
+    assert.ok(!$('join-waiting'));
+    await pause(9000);
+    assert.equal(owner.asked(), 1, 'um pedido só');
+    assert.equal(seatNotice().oldHost, true);
+    assert.equal(seatNotice().phonesOnly, mode === 'multi');
+    assert.equal(seatNotice().pending, false);
+  });
+}
+
+test('TV com a versão anterior que perde o lugar recém-criado: o celular pede de novo e fica na lista', { timeout: 120000 }, async () => {
+  const owner = fakeOwner(await at.lobby('host'));
+  owner.oldVersion = true;
+  await openRoot();
+  await enter();
+  await until(() => owner.joins === 1 && shows(/Assento Confirmado/), 'entrar', 10000);
+  // A versão antiga às vezes publica uma sala montada antes da entrada: a pessoa some da lista.
+  const before = owner.room;
+  owner.room = { ...before, players: before.players.filter((p) => p.id !== 'zeca' && p.deviceClientId !== 'zeca'), lastUpdated: before.lastUpdated + 1 };
+  owner.wire.sendState(owner.room);
+  await until(() => owner.joins === 2, 'pedir o lugar de novo', 10000);
+  await until(() => shows(/Assento Confirmado/), 'voltar à lista', 10000);
+  await pause(9000);
+  assert.equal(owner.asked(), 2);
+});
+
+test('com a versão atual, a confirmação chega e não há aviso de versão anterior', { timeout: 120000 }, async () => {
+  const owner = fakeOwner(await at.lobby('host'));
+  await openRoot();
+  await enter();
+  await until(() => shows(/Assento Confirmado/), 'confirmar', 10000);
+  await pause(5000);
+  assert.equal(owner.asked(), 1);
+  assert.equal(seatNotice().oldHost, false);
+});
+
+test('sem internet ao tocar em Entrar, a faixa diz que ainda não entrou', { timeout: 120000 }, async () => {
+  fakeOwner(await at.lobby('host')).answers = false;
+  await openRoot();
+  const online = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(navigator), 'onLine');
+  Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+  cleanup.push(() => { Reflect.deleteProperty(navigator, 'onLine'); if (online) Object.defineProperty(Object.getPrototypeOf(navigator), 'onLine', online); });
+  const bar = await mount(createElement(SeatNoticeBar), false);
+  cleanup.push(bar.unmount);
+  await enter();
+  await until(() => $('seat-notice-offline'), 'avisar que ainda não entrou');
+  assert.match($('seat-notice-offline')!.textContent!, /ainda não entrou/);
 });
 
 test('pelo link, o lugar também só aparece confirmado depois da resposta', { timeout: 120000 }, async () => {
