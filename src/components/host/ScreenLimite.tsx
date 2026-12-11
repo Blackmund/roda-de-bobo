@@ -217,7 +217,7 @@ export const ScreenLimite: React.FC<ScreenLimiteProps> = ({
 
   const defaultModeForConnection =
     room.connectionMode === 'host' || room.connectionMode === 'multi' ? 'digital' : 'mesa';
-  const playMode = limite.playMode || room.customConfig?.limitePlayMode || defaultModeForConnection;
+  const playMode = limite.playMode ?? defaultModeForConnection;
   const isTimeExpired =
     (room.timerConfig > 0 && (limite.timerSeconds ?? 0) <= 0) ||
     Boolean(limite.revealCountdown);

@@ -140,14 +140,16 @@ export function buildVictoryModel(room: GameRoom): VictoryModel {
   const champ = champions[0] || ranking[0];
   const champSize = champ?.members.length || 0;
 
-  const kicker = tie
+  const kicker = champions.length === 0
+    ? 'Partida encerrada'
+    : tie
     ? 'Empate no topo'
     : individual || champSize <= 1
     ? 'Campeão da partida'
     : champSize === 2
     ? 'Dupla campeã'
     : 'Equipe campeã';
-  const watermark = tie ? 'EMPATE' : individual || champSize <= 1 ? 'CAMPEÃO' : 'CAMPEÕES';
+  const watermark = champions.length === 0 ? 'FIM' : tie ? 'EMPATE' : individual || champSize <= 1 ? 'CAMPEÃO' : 'CAMPEÕES';
 
   // Numeros: do campeao (ou do primeiro, no empate)
   const rec = (champ && extras[champ.id]) || {};

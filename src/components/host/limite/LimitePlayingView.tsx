@@ -207,7 +207,8 @@ export const LimitePlayingView: React.FC<LimitePlayingViewProps> = ({
               aria-label="Palpites na mesa"
               onClick={() => handleTogglePlayMode('mesa')}
             >
-              <Mic size={16} />
+              <Mic size={16} aria-hidden="true" />
+              <span>Mesa</span>
             </button>
             <button
               type="button"
@@ -217,7 +218,8 @@ export const LimitePlayingView: React.FC<LimitePlayingViewProps> = ({
               aria-label="Palpites no celular"
               onClick={() => handleTogglePlayMode('digital')}
             >
-              <Smartphone size={16} />
+              <Smartphone size={16} aria-hidden="true" />
+              <span>Celular</span>
             </button>
           </div>
           {room.customConfig?.limiteEnablePowerCards !== false && (

@@ -275,7 +275,7 @@ export const SpinningNumberWheel: React.FC<SpinningNumberWheelProps> = ({
             ease: [0.12, 0.8, 0.2, 1]
           }}
           style={{ transformStyle: 'preserve-3d' }}
-          className={`relative w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 border-4 flex flex-col items-center justify-center transition-colors ${
+          className={`rdb-number-wheel-face relative w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 border-4 flex flex-col items-center justify-center transition-colors ${
             isLocked
               ? 'border-[#FFE600] bg-gradient-to-b from-[#1f1a05] via-[#0c1624] to-[#060913] shadow-[0_0_50px_rgba(255,230,0,0.65),inset_0_0_25px_rgba(0,229,255,0.35)]'
               : isSlowMoPhase
@@ -284,7 +284,7 @@ export const SpinningNumberWheel: React.FC<SpinningNumberWheelProps> = ({
           }`}
         >
           {/* Decorative Top & Bottom Prism Ridges */}
-          <div className="w-full px-2 py-0.5 border-b border-white/15 flex items-center justify-between text-[9px] font-mono-code uppercase text-slate-400">
+          <div className="rdb-number-wheel-range w-full px-2 py-0.5 border-b border-white/15 flex items-center justify-between text-[9px] font-mono-code uppercase text-slate-400">
             <span>MIN {safeMin}</span>
             <span className="text-amber-300 font-bold">★ BAÚ ★</span>
             <span>MAX {safeMax}</span>
@@ -292,7 +292,7 @@ export const SpinningNumberWheel: React.FC<SpinningNumberWheelProps> = ({
 
           <div
             data-testid="spinning-wheel-number"
-            className={`my-auto font-anton text-5xl sm:text-6xl md:text-7xl leading-none tracking-normal ${
+            className={`rdb-number-wheel-value my-auto font-anton text-5xl sm:text-6xl md:text-7xl leading-none tracking-normal ${
               isLocked
                 ? 'text-[#FFE600] drop-shadow-[0_0_24px_rgba(255,230,0,0.9)]'
                 : isSlowMoPhase

@@ -164,7 +164,7 @@ export const buildStartedRoundUpdater = ({
 
           limiteState = {
             phase: 'SECRET_GUESS',
-            playMode: prev.limite?.playMode || mergedCustomConfig.limitePlayMode || defaultPlayMode,
+            playMode: isFirstRound ? defaultPlayMode : prev.limite?.playMode ?? defaultPlayMode,
             assignedPowerCards:
               drawnCards?.assignedPowerCards || prev.limite?.assignedPowerCards || {},
             usedPowerCardsByPlayer:

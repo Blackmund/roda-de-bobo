@@ -802,7 +802,6 @@ export interface GameCustomConfig {
   duvidoStartingBid: number; // default 1 (1, 2, 3, 5)
   duvidoExamplesCount: number; // default 12 (8, 12, 16, 20)
   // Jogo do Limite
-  limitePlayMode?: 'mesa' | 'digital'; // default 'mesa'
   limiteEnablePowerCards: boolean; // default true
   limiteCallTimeoutSeconds: number; // default 30 (15, 30, 45, 60)
   limiteExactBonus: number; // default 2 (1, 2, 3)
@@ -839,7 +838,6 @@ export const DEFAULT_GAME_CUSTOM_CONFIG: GameCustomConfig = {
   notaAllowCloseVote: false,
   duvidoStartingBid: 1,
   duvidoExamplesCount: 12,
-  limitePlayMode: 'mesa',
   limiteEnablePowerCards: true,
   limiteCallTimeoutSeconds: 30,
   limiteExactBonus: 2,

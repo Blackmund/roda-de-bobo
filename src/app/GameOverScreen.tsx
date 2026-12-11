@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'motion/react';
 import { GameRoom } from '../types/game';
 import { sounds } from '../utils/soundEffects';
@@ -48,37 +48,6 @@ const PANEL_TITLES: Record<ExtraPanel, string> = {
 /** Curva de saida usada em toda a entrada (rapida no comeco, assenta devagar). */
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-/**
- * Conta de 0 ate o placar final quando a carta assenta. So apresentacao: o valor final e sempre `target`
- * e, com movimento reduzido (ou antes de assentar), mostra direto o numero certo.
- */
-function useCountUp(target: number, run: boolean, instant: boolean, durationMs = 900, delayMs = 350): number {
-  const [value, setValue] = useState(target);
-  const started = useRef(false);
-  useEffect(() => {
-    if (instant || !run || started.current || target <= 0) {
-      setValue(target);
-      return;
-    }
-    started.current = true;
-    let raf = 0;
-    let t0 = 0;
-    setValue(0);
-    const step = (now: number) => {
-      if (!t0) t0 = now;
-      const k = Math.min(1, Math.max(0, (now - t0 - delayMs) / durationMs));
-      setValue(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = window.requestAnimationFrame(step);
-    };
-    raf = window.requestAnimationFrame(step);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      setValue(target);
-    };
-  }, [target, run, instant, durationMs, delayMs]);
-  return value;
-}
-
 /** Marca(s) de quem esta na entrada: ilustracao quando houver, senao o bloco com iniciais. */
 const EntryMarks: React.FC<{ entry: VictoryEntry; max?: number }> = ({ entry, max = 4 }) => {
   const shown = entry.members.slice(0, max);
@@ -121,9 +90,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
 
   const hero = model.champions[0] || model.ranking[0];
   // no empate entram todos os campeoes (vitoria dividida); senao, no maximo 3
-  const heroes = model.champions.length > 0 ? (model.tie ? model.champions : model.champions.slice(0, 3)) : hero ? [hero] : [];
-  const heroIds = new Set(heroes.map((h) => h.id));
-  const others = model.ranking.filter((e) => !heroIds.has(e.id));
+  const heroes = model.champions;
   const individual = model.mode === 'individual';
 
   // Entrada em quatro tempos (pulada para quem pede menos movimento)
@@ -133,12 +100,12 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
       sounds.playFanfare();
       return;
     }
-    const t1 = window.setTimeout(() => setPhase('spark'), 700);
+    const t1 = window.setTimeout(() => setPhase('spark'), 220);
     const t2 = window.setTimeout(() => {
       setPhase('burst');
       sounds.playFanfare();
-    }, 1200);
-    const t3 = window.setTimeout(() => setPhase('done'), 1900);
+    }, 420);
+    const t3 = window.setTimeout(() => setPhase('done'), 700);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -182,16 +149,12 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
     !individual && hero && hero.members.length > 1 && !model.tie ? hero.members.map((m) => m.name).join(' & ') : '';
   const settled = phase === 'done';
   const burst = phase === 'burst' || phase === 'done';
-  const bigRanking = others.length > 6;
-  const shownScore = useCountUp(hero?.score ?? 0, settled, !!reduceMotion);
-  /** Atraso de cada linha da classificacao (entra em cascata depois da carta). */
-  const rowDelay = (i: number) => (reduceMotion ? 0 : 0.25 + Math.min(i, 9) * 0.06);
-  const actionsDelay = reduceMotion ? 0 : rowDelay(Math.min(others.length, 9)) + 0.1;
+  const bigRanking = model.ranking.length > 6;
 
   return (
     <motion.div
       key="screen-game-over"
-      initial={{ opacity: 0 }}
+      initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
@@ -271,7 +234,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
                   <GameCardArt gameId={model.gameId} />
                 </div>
               )}
-              {settled && hero && (
+              {settled && heroes.length > 0 && (
                 <motion.div
                   layoutId="vic-hero"
                   className={`vic-hero-marks n${heroMarkCount}`}
@@ -287,9 +250,11 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
             </div>
 
             <div className="vic-card-foot">
-              <span className="vic-kicker vic-in vic-in--1">{model.kicker}</span>
-              <h1 data-testid="gameover-winner-name" className={`vic-name vic-in vic-in--2${model.tie ? ' is-tie' : ''}`}>
-                {model.tie && heroes.length > 3
+              {heroes.length > 0 && <span className="vic-kicker">{model.kicker}</span>}
+              <h1 data-testid="gameover-winner-name" className={`vic-name${model.tie ? ' is-tie' : ''}`}>
+                {heroes.length === 0
+                  ? model.kicker
+                  : model.tie && heroes.length > 3
                   ? heroes.map((h) => h.name).join(' · ')
                   : model.tie
                   ? heroes.map((h) => (
@@ -299,61 +264,67 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
                     ))
                   : heroName}
               </h1>
-              <div className="vic-scoreline vic-in vic-in--3">
-                <span className="vic-score">
-                  {shownScore}
-                  <small>{model.unit}</small>
-                </span>
-                {(membersLine || model.line) && (
-                  <span className="vic-line">
-                    {membersLine && <span>{membersLine}</span>}
-                    {model.line && <span>{model.line}</span>}
+              {heroes.length > 0 && (
+                <div className="vic-scoreline">
+                  <span className="vic-score">
+                    {hero?.score}
+                    <small>{model.unit}</small>
                   </span>
-                )}
-              </div>
+                  {(membersLine || model.line) && (
+                    <span className="vic-line">
+                      {membersLine && <span>{membersLine}</span>}
+                      {model.line && <span>{model.line}</span>}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </motion.section>
 
-          {/* Classificacao (perdedores em cinza) + acoes */}
+          {/* Placar final e ações do anfitrião */}
           <motion.aside
             className="vic-side"
+            inert={!settled}
             initial={false}
             animate={settled ? { opacity: 1 } : { opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.15 }}
           >
-            {others.length > 0 && (
-              <ol className={`vic-rank${bigRanking ? ' is-two-col' : ''}`} aria-label="Classificação">
-                {others.map((e, i) => (
-                  <motion.li
-                    key={e.id}
-                    className="vic-row"
-                    data-testid={`vic-rank-row-${e.id}`}
-                    initial={false}
-                    animate={settled ? { opacity: 1, x: 0 } : { opacity: 0, x: 56 }}
-                    transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: EASE_OUT, delay: rowDelay(i) }}
-                  >
-                    <span className="vic-row-pos" aria-label={`${e.rank}º lugar`}>
-                      {e.rank}
-                    </span>
-                    <span className="vic-row-marks">
-                      <EntryMarks entry={e} max={3} />
-                    </span>
-                    <span className="vic-row-name">{e.name}</span>
-                    <span className="vic-row-pts">{e.note && <small className="mr-4 text-amber-300">{e.note}</small>}{e.score}</span>
-                  </motion.li>
-                ))}
-              </ol>
+            {model.ranking.length > 0 && (
+              <>
+                <h2 id="vic-ranking-title" className="vic-rank-title">Placar final</h2>
+                <ol className={`vic-rank${bigRanking ? ' is-two-col' : ''}`} aria-labelledby="vic-ranking-title">
+                  {model.ranking.map((e) => (
+                    <li
+                      key={e.id}
+                      className={`vic-row${e.isWinner ? ' is-winner' : ''}`}
+                      data-testid={`vic-rank-row-${e.id}`}
+                    >
+                      <span className="vic-row-pos" aria-label={`${e.rank}º lugar`}>
+                        {e.rank}º
+                      </span>
+                      <span className="vic-row-marks">
+                        <EntryMarks entry={e} max={3} />
+                      </span>
+                      <span className="vic-row-name">{e.name}</span>
+                      <span className="vic-row-pts">
+                        {e.note && <small className="mr-2 text-amber-300">{e.note}</small>}
+                        {e.score} <small>{model.unit}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </>
             )}
 
             <motion.div
               className="vic-actions"
               initial={false}
               animate={settled ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.35, ease: EASE_OUT, delay: actionsDelay }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: EASE_OUT }}
             >
-              <button type="button" className="rdb-btn rdb-btn--lg" onClick={handleReturnToLobby}>
+              <button type="button" className={`rdb-btn rdb-btn--lg${handleRematch ? '' : ' rdb-btn--solid'}`} onClick={handleReturnToLobby}>
                 <Dice />
-                <span>Trocar de jogo</span>
+                <span>Escolher outro jogo</span>
               </button>
               {handleRematchSetup && (
                 <button type="button" className="rdb-btn rdb-btn--lg rdb-btn--cream" onClick={handleRematchSetup}>
@@ -364,13 +335,12 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
               {handleRematch && (
                 <button
                   type="button"
-                  className="rdb-btn rdb-btn--lg rdb-btn--solid vic-nudge"
+                  className="rdb-btn rdb-btn--lg rdb-btn--solid"
                   data-testid="gameover-rematch-btn"
                   onClick={handleRematch}
-                  autoFocus
                 >
                   <RotateCcw />
-                  <span>Revanche</span>
+                  <span>Jogar de novo</span>
                 </button>
               )}
             </motion.div>
@@ -382,9 +352,10 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
       <motion.section
         className={`vic-stats${statsOpen ? ' is-open' : ''}`}
         data-testid="mvp-performance-metrics"
+        inert={!settled}
         initial={false}
         animate={settled ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.3, ease: EASE_OUT, delay: actionsDelay + 0.1 }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: EASE_OUT }}
       >
         <button
           type="button"
@@ -397,9 +368,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
           <span>Números da partida</span>
           <span className="vic-stats-hint">
             {statsOpen
-              ? `${model.tie ? '1º colocado' : 'Campeão'}: ${hero?.name ?? ''}`
+              ? model.kicker
               : `${model.totalRounds} ${model.totalRounds === 1 ? 'rodada' : 'rodadas'}${
-                  model.medals.length > 0 ? ` · ${model.medals.length} medalhas` : ''
+                  model.medals.length > 0 ? ` · ${model.medals.length} ${model.medals.length === 1 ? 'medalha' : 'medalhas'}` : ''
                 }`}
           </span>
         </button>

@@ -754,7 +754,7 @@ export default function App() {
   // If in pure mobile controller mode
   if (viewMode === 'controller') {
     return (
-      <div className="min-h-screen bg-[#07080d] text-white pb-20">
+      <div className="rdb-controller-shell min-h-dvh bg-[#07080d] text-white">
         <div className="bg-[#090b14] border-b border-rose-500/40 p-2 flex flex-wrap items-center justify-between gap-1.5 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-mono-code text-cyan-300 font-bold uppercase truncate">

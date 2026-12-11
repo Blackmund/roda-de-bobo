@@ -371,7 +371,7 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
         })}
       </div>
 
-      <div className="rdb-nota-stage">
+      <div className={`rdb-nota-stage${effectivePhase === 'STEP_1_DRAW' ? ' is-drawing' : ''}`}>
         {/* Etapa 1: sorteio secreto */}
         {effectivePhase === 'STEP_1_DRAW' && (
           <div data-testid="nota-step-1-draw" className="rdb-nota-center">
