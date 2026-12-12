@@ -5,7 +5,7 @@ import { themeBadge } from '../../../utils/themeUtils';
 import React, { useEffect, useRef, useState } from 'react';
 import { GameRoom, PerguntasEVerdadesGameState, PVDeckStyle } from '../../../types/game';
 import { PlayingCardView, SuitPip, attachCardDragImage } from '../../PlayingCardView';
-import { OFFICIAL_11_QUESTIONS, SUIT_META, SUIT_ORDER, PVSuit, PVCard, PVCardValue, formatCardValueLabel } from '../../../utils/perguntasEVerdadesEngine';
+import { OFFICIAL_11_QUESTIONS, SUIT_META, SUIT_ORDER, PVSuit, PVCard, PVCardValue, formatCardValueLabel, normalizePVSumPositions } from '../../../utils/perguntasEVerdadesEngine';
 import { sounds } from '../../../utils/soundEffects';
 import { Clock, Pause, Play, Trophy, Eye, EyeOff, Coins, Send, History, ArrowRight, ArrowLeft, Info, Lock, Eraser, Target, HelpCircle, NotebookPen, X as XIcon } from 'lucide-react';
 import { PlayerMark } from '../../rdb/PlayerMark';
@@ -109,6 +109,7 @@ export const PVPlayingView: React.FC<PVPlayingViewProps> = ({
 }) => {
   const deckStyle: PVDeckStyle = pv.deckStyle || room.customConfig?.pvDeckStyle || 'padrao';
   const targetHand = targetOpponent ? pv.playerHands[targetOpponent.id] || [] : [];
+  const sumPositions = normalizePVSumPositions(pv.selectedPositionsQ1);
   const allOpen = targetOpponent ? (pv.revealedCards[targetOpponent.id] || []).every(Boolean) : false;
   const turnActionDone = Boolean(lastAnsweredBanner) || truthFailedThisTurn;
 
@@ -322,7 +323,8 @@ export const PVPlayingView: React.FC<PVPlayingViewProps> = ({
                       key={pos}
                       type="button"
                       data-testid={`pv-q1-pos-btn-${pos}`}
-                      className={pv.selectedPositionsQ1.includes(pos) ? 'is-on' : ''}
+                      aria-pressed={sumPositions.includes(pos)}
+                      className={sumPositions.includes(pos) ? 'is-on' : ''}
                       onClick={() => handleTogglePosForQ1(pos)}
                     >
                       {pos}ª

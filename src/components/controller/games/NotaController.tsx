@@ -6,17 +6,13 @@ interface NotaControllerProps {
   player: Player;
   wrapIfMultiMode: (...args: any[]) => any;
   renderMobileTurnSpotlightBanner: (...args: any[]) => any;
-  setHoldingSecret: React.Dispatch<React.SetStateAction<boolean>>;
-  holdingSecret: boolean;
 }
 
 export const NotaController: React.FC<NotaControllerProps> = ({
   room,
   player,
   wrapIfMultiMode,
-  renderMobileTurnSpotlightBanner,
-  setHoldingSecret,
-  holdingSecret
+  renderMobileTurnSpotlightBanner
 }) => {
   // Mantem o estreitamento de tipos que o bloco tinha dentro do componente original.
   if (!(room.activeGame === 'nota' && room.nota)) return null;
@@ -63,29 +59,9 @@ export const NotaController: React.FC<NotaControllerProps> = ({
                 VOCÊ É O NARRADOR DA RODADA!
               </span>
 
-              {/* Hold to view secret score */}
-              <div
-                onMouseDown={() => setHoldingSecret(true)}
-                onMouseUp={() => setHoldingSecret(false)}
-                onTouchStart={() => setHoldingSecret(true)}
-                onTouchEnd={() => setHoldingSecret(false)}
-                className="w-32 h-44 mx-auto border-2 border-purple-400 bg-purple-950 flex flex-col items-center justify-center cursor-pointer select-none shadow-md"
-              >
-                {holdingSecret ? (
-                  // a nota secreta fica so na TV ate a revelacao (nao vai para os celulares)
-                  nota.secretScore === undefined ? (
-                    <span className="font-mono-code text-xs text-amber-200 p-2">A nota apareceu só na TV, no sorteio.</span>
-                  ) : (
-                    <span className="font-anton text-7xl text-amber-300">{nota.secretScore}</span>
-                  )
-                ) : (
-                  <div className="space-y-2 p-2">
-                    <span className="text-3xl">👁️</span>
-                    <p className="text-[11px] font-mono-code text-purple-200">
-                      SEGURE PARA VER SUA NOTA ({scaleMin} A {scaleMax})
-                    </p>
-                  </div>
-                )}
+              <div className="min-h-28 w-36 mx-auto border-2 border-purple-400 bg-purple-950 flex flex-col items-center justify-center shadow-md space-y-2 p-2">
+                <span className="text-3xl" aria-hidden="true">📺</span>
+                <p className="text-xs font-mono-code text-purple-200">Sua nota aparece na TV durante o sorteio.</p>
               </div>
 
               <p className="text-xs font-mono-code text-slate-300">

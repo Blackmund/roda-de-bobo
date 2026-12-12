@@ -2800,3 +2800,18 @@ button.ct-shop-card:focus-visible {
     min-height: 2.2rem;
   }
 }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 530px) {
+  .ct-phone .bp-seat-board.is-mobile-on:has(.bp-controls-bar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(10.5rem, 32%);
+    align-items: start;
+  }
+  .ct-phone .bp-seat-board > :not(.bp-board-canvas, .bp-controls-bar) { grid-column: 1 / -1; }
+  .ct-phone .bp-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+  }
+  .ct-phone .bp-controls-orient,
+  .ct-phone .bp-nudge { justify-content: center; }
+}

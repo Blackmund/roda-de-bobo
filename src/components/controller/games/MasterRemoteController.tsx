@@ -14,8 +14,6 @@ interface MasterRemoteControllerProps {
   renderMobileTurnSpotlightBanner: (...args: any[]) => any;
   renderMobileTimerBanner: (...args: any[]) => any;
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
-  setHoldingSecret: React.Dispatch<React.SetStateAction<boolean>>;
-  holdingSecret: boolean;
 }
 
 export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
@@ -24,8 +22,6 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
   renderMobileTurnSpotlightBanner,
   renderMobileTimerBanner,
   onUpdateRoom,
-  setHoldingSecret,
-  holdingSecret
 }) => {
 
     return (
@@ -389,23 +385,12 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
               <div className="font-anton text-lg text-purple-300 uppercase">
                 CONTROLE DO JOGO DA NOTA
               </div>
-              <div
-                onMouseDown={() => setHoldingSecret(true)}
-                onMouseUp={() => setHoldingSecret(false)}
-                onTouchStart={() => setHoldingSecret(true)}
-                onTouchEnd={() => setHoldingSecret(false)}
-                className="p-6 border-2 border-amber-400 bg-amber-950/40 cursor-pointer select-none"
-              >
-                {holdingSecret ? (
-                  room.nota.secretScore === undefined ? (
-                    <span className="font-mono-code text-xs text-amber-200">A nota fica só na TV até a revelação.</span>
-                  ) : (
-                    <span className="font-anton text-6xl text-amber-300">{room.nota.secretScore}</span>
-                  )
+              <div className="p-6 border-2 border-amber-400 bg-amber-950/40">
+                {(room.nota.phase === 'STEP_4_REVEAL' || room.nota.phase === 'REVEAL') &&
+                room.nota.revealSubState !== 'SPINNING' && room.nota.secretScore !== undefined ? (
+                  <p className="font-mono-code text-amber-200">Nota revelada: <strong>{room.nota.secretScore}</strong></p>
                 ) : (
-                  <span className="font-mono-code text-xs text-amber-200 font-bold uppercase">
-                    SEGURE AQUI PARA ESPIAR A NOTA SECRETA
-                  </span>
+                  <p className="font-mono-code text-xs text-amber-200">A nota aparece na TV durante o sorteio.</p>
                 )}
               </div>
               {room.nota.revealSubState === 'REVEALED_LOCKED' && (

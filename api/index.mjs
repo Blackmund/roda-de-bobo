@@ -79062,13 +79062,14 @@ wss.on("connection", (ws, req) => {
         if (action?.type === "PLAYER_JOIN_REQUEST" && cleanPlayerName(String(action.playerName || ""))) {
           const registeredKey = roomControllerKeys.get(roomId)?.get(action.clientId);
           if (registeredKey && registeredKey !== data.writeKey) return;
-          const baseRoom = ensureServerRoom(targetRoomId);
+          const baseRoom = rooms[targetRoomId];
+          if (!baseRoom || baseRoom.hostId === "host_server") return;
           const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
             clientId: action.clientId || `cli_${Date.now()}`,
             playerName: cleanPlayerName(String(action.playerName)),
             avatar: action.avatar,
             color: action.color,
-            role: "player",
+            role: action.role === "master" ? "master" : "player",
             roomCode: targetRoomId,
             fixedPlayerId: action.fixedPlayerId
           });
@@ -79228,7 +79229,11 @@ app.post("/api/rooms/:roomId/join", (req, res) => {
     res.status(400).json({ success: false, error: "Nome do jogador \xE9 obrigat\xF3rio" });
     return;
   }
-  const baseRoom = ensureServerRoom(roomId);
+  const baseRoom = rooms[roomId];
+  if (!baseRoom || baseRoom.hostId === "host_server") {
+    res.status(404).json({ success: false, error: "A sala ainda n\xE3o est\xE1 dispon\xEDvel" });
+    return;
+  }
   const { nextRoom, claimedPlayer } = claimOrRegisterPlayerInRoom(baseRoom, {
     clientId: String(clientId || `cli_${Date.now()}`),
     playerName: cleanName,

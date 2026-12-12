@@ -3341,6 +3341,73 @@
   color: var(--rdb-ink-2);
   white-space: nowrap;
 }
+
+.rdb-controller-shell:has(> .rdb-pad > .rdb-pad-studio) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.rdb-controller-shell > .rdb-pad:has(.rdb-pad-studio) {
+  flex: 1;
+  min-height: 18rem;
+  height: auto;
+}
+
+@media (max-width: 430px) and (max-height: 720px) {
+  .rdb-phone-proibido { padding: 0.65rem; }
+  .rdb-phone-proibido-panels > :not(:last-child) { margin-block-end: 0.45rem; }
+  .rdb-phone-proibido-card,
+  .rdb-phone-proibido-target,
+  .rdb-phone-proibido-words { padding: 0.5rem; }
+  .rdb-phone-proibido-card > :not(:last-child) { margin-block-end: 0.45rem; }
+  .rdb-phone-proibido .rdb-phone-proibido-words {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 0.7rem;
+  }
+  .rdb-phone-proibido-words > span { flex-basis: 100%; }
+  .rdb-phone-proibido-words > div { margin: 0; }
+  .rdb-pad-dock-right { align-items: center; }
+  .rdb-pad-preview { display: none; }
+  .rdb-pad-swatch { min-height: 1.65rem; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 530px) {
+  .rdb-phone-tem,
+  .rdb-phone-limite,
+  .rdb-phone-pv { max-width: 46rem; }
+
+  .rdb-phone-tem-panels:has(.rdb-phone-tem-guess),
+  .rdb-phone-limite-panels:has(.rdb-phone-limite-guess),
+  .rdb-phone-pv-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.5rem;
+  }
+  .rdb-phone-tem-panels > *,
+  .rdb-phone-limite-panels > *,
+  .rdb-phone-pv-panels > * { margin: 0; }
+
+  .rdb-phone-tem-panels > :not(.rdb-phone-tem-question, .rdb-phone-tem-guess),
+  .rdb-phone-limite-panels > :not([data-testid='controller-limite-question-box'], [data-testid='controller-timer-banner'], .rdb-phone-limite-guess),
+  .rdb-phone-pv-hand,
+  .rdb-phone-pv-panels > [data-testid='controller-pv-math-calculator'] { grid-column: 1 / -1; }
+  .rdb-phone-limite-guess { grid-column: 2; grid-row: 1 / span 2; }
+  .rdb-phone-limite-panels > [data-testid='controller-timer-banner'] { grid-column: 1; }
+  .rdb-phone-pv-hand {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 0.5rem;
+  }
+  .rdb-phone-pv-hand > * { margin: 0; }
+  .rdb-phone-pv-hand > :not(.rdb-phone-pv-deck-picker) { grid-column: 1; }
+  .rdb-phone-pv-hand > .rdb-phone-pv-hand-head { grid-column: 1 / -1; }
+  .rdb-phone-pv-deck-picker { grid-column: 2; grid-row: 2 / span 3; }
+  .rdb-phone-pv-deck { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 .rdb-pad-watch {
   flex: 1;
   min-height: 0;
@@ -3556,12 +3623,15 @@
   color: var(--rdb-amber);
   font-size: 0.7em;
 }
-/* a dica acompanha o mouse (posição vem do onPointerMove) */
 .rdb-pinto-thumb[data-tip]::after {
-  top: var(--tip-y, 45%);
-  left: var(--tip-x, 50%);
+  top: auto;
+  bottom: 0.5rem;
+  left: 50%;
   right: auto;
-  transform: translate(var(--tip-dx, 14px), 18px);
+  max-width: calc(100% - 1rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
   transition: opacity 0.12s;
   background: var(--rdb-navy);
   color: var(--rdb-cream);
@@ -3570,7 +3640,7 @@
 }
 .rdb-pinto-thumb[data-tip]:hover::after,
 .rdb-pinto-thumb[data-tip]:focus-visible::after {
-  transform: translate(var(--tip-dx, 14px), 18px);
+  transform: translateX(-50%);
 }
 @media (max-width: 699px) {
   .rdb-pinto-sum-head {
@@ -4540,6 +4610,10 @@
   background: var(--rdb-navy);
   text-align: center;
   animation: rdb-pad-intro 2.2s ease both;
+}
+.rdb-pad-intro:focus-visible {
+  outline: 3px solid var(--rdb-amber);
+  outline-offset: -4px;
 }
 .rdb-pad-intro span {
   padding: 0.2rem 0.8rem;

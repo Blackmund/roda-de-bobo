@@ -192,7 +192,6 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   const [customBid, setCustomBid] = useState<number>(1);
 
   // Jogo da Nota Hold to View State
-  const [holdingSecret, setHoldingSecret] = useState(false);
 
   // Tem ou Não Tem Guess State
   const [temGuess, setTemGuess] = useState('');
@@ -522,7 +521,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
     );
   }
 
-  if (!player && seat) {
+  if (seat && (!seat.accepted || !player)) {
     return <JoinWaiting roomCode={seat.roomCode} late={seat.late} onRetry={onRetrySeat} onCancel={onCancelSeat} />;
   }
 
@@ -655,8 +654,6 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
         renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner}
         renderMobileTimerBanner={renderMobileTimerBanner}
         onUpdateRoom={onUpdateRoom}
-        setHoldingSecret={setHoldingSecret}
-        holdingSecret={holdingSecret}
       />
     );
   }
@@ -722,7 +719,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   // --- GAME 4: JOGO DA NOTA CONTROLLER ---
   if (room.activeGame === 'nota' && room.nota) {
-    return <NotaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} setHoldingSecret={setHoldingSecret} holdingSecret={holdingSecret} />;
+    return <NotaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} />;
   }
 
   // --- GAME 5: TEM OU NÃO TEM CONTROLLER ---

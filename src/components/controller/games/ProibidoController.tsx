@@ -77,8 +77,8 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
     };
 
     return wrapIfMultiMode(
-      <div className="bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
-        <div className="space-y-4">
+      <div className="rdb-phone-proibido bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
+        <div className="rdb-phone-proibido-panels space-y-4">
           {renderMobileTurnSpotlightBanner()}
           {renderMobileTimerBanner()}
 
@@ -226,13 +226,13 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                 </div>
               ) : (
                 /* SPEAKER OR REFEREE VIEW (SHOWS CARD & WORDS) */
-                <div className="border-2 border-rose-500 bg-[#090b14] p-4 space-y-3">
-                  <div className="bg-rose-600 text-white p-3 text-center">
+                <div className="rdb-phone-proibido-card border-2 border-rose-500 bg-[#090b14] p-4 space-y-3">
+                  <div className="rdb-phone-proibido-target bg-rose-600 text-white p-3 text-center">
                     <span className="text-[10px] font-mono-code uppercase block">PALAVRA-ALVO</span>
                     <div className="font-anton text-3xl uppercase">{currentCard?.palavra_alvo}</div>
                   </div>
 
-                  <div className="border border-rose-500/40 bg-black/60 p-3 space-y-1">
+                  <div className="rdb-phone-proibido-words border border-rose-500/40 bg-black/60 p-3 space-y-1">
                     <span className="text-[10px] font-mono-code uppercase text-rose-400 block text-center font-bold">
                       PALAVRAS PROIBIDAS (NÃO PODE FALAR):
                     </span>

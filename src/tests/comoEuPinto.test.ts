@@ -101,6 +101,16 @@ test('NOV-07: pular volta depois e mantem o desenho de cada palavra', () => {
   assert.equal(skipWord(single), single); // so resta uma palavra: nao pula
 });
 
+test('confirmação imediata na TV arquiva o traço que ainda está no espelho', () => {
+  const live = setLiveStroke(playing(), stroke());
+  for (const finish of [markDrawn, skipWord, endDrawing]) {
+    const result = finish(live);
+    assert.deepEqual(result.drawings[0], [stroke()]);
+    assert.equal(result.liveStroke, null);
+    assert.deepEqual(finish(addStroke(live, stroke())).drawings[0], [stroke()]);
+  }
+});
+
 test('NOV-07: acabou o tempo com palavras faltando -> dupla rival rouba (1 ponto cada)', () => {
   let s = playing();
   s = markDrawn(s); // 1 acerto

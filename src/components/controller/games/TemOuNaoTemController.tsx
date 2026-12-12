@@ -50,10 +50,10 @@ export const TemOuNaoTemController: React.FC<TemOuNaoTemControllerProps> = ({
     };
 
     return wrapIfMultiMode(
-      <div className="bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
-        <div className="space-y-4">
+      <div className="rdb-phone-tem bg-[#07080d] p-4 flex flex-col justify-between max-w-md mx-auto space-y-4">
+        <div className="rdb-phone-tem-panels space-y-4">
           {renderMobileTurnSpotlightBanner()}
-          <div className="border border-cyan-400/60 bg-cyan-950/30 p-3 text-center">
+          <div className="rdb-phone-tem-question border border-cyan-400/60 bg-cyan-950/30 p-3 text-center">
             <span className="font-anton text-base text-cyan-300 uppercase block">
               TEM OU NÃO TEM (TOP {tem.items.length})
             </span>
@@ -63,7 +63,7 @@ export const TemOuNaoTemController: React.FC<TemOuNaoTemControllerProps> = ({
           </div>
 
           {isMyTeamTurn ? (
-            <div className="border-2 border-rose-500 bg-black p-4 space-y-3">
+            <div className="rdb-phone-tem-guess border-2 border-rose-500 bg-black p-4 space-y-3">
               <label htmlFor="controller-tem-guess" className="text-xs font-anton text-rose-300 uppercase block">
                 👉 VEZ DA SUA EQUIPE PALPITAR!
               </label>
