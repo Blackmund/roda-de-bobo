@@ -723,14 +723,6 @@ export const ScreenComoEuPinto: React.FC<ScreenComoEuPintoProps> = ({ room, onUp
                   aria-pressed={outcome !== 'pending'}
                   aria-label={`${w}: ${outcome === 'correct' ? 'acertou' : outcome === 'stolen' ? 'roubada' : 'não acertou'}. ${tip}`}
                   className={'rdb-pinto-thumb' + (outcome === 'correct' ? ' is-hit' : outcome === 'stolen' ? ' is-stolen' : '')}
-                  onPointerMove={(e) => {
-                    // a dica acompanha o mouse dentro do desenho
-                    const r = e.currentTarget.getBoundingClientRect();
-                    e.currentTarget.style.setProperty('--tip-x', `${e.clientX - r.left}px`);
-                    e.currentTarget.style.setProperty('--tip-y', `${e.clientY - r.top}px`);
-                    // perto da borda direita a dica abre para a esquerda do cursor
-                    e.currentTarget.style.setProperty('--tip-dx', e.clientX - r.left > r.width * 0.55 ? 'calc(-100% - 14px)' : '14px');
-                  }}
                   onClick={() => {
                     sounds.playTick();
                     onUpdatePintoState((prev) => setPintoOutcome(prev, i, next));

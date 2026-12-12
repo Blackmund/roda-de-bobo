@@ -138,8 +138,8 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
     const isMyBusted = Boolean(limite.bustedPlayers?.includes(player.id));
 
     return wrapIfMultiMode(
-      <main className="bg-[#07080d] p-3 sm:p-4 max-w-md mx-auto">
-        <div className="space-y-3">
+      <main className="rdb-phone-limite bg-[#07080d] p-3 sm:p-4 max-w-md mx-auto">
+        <div className="rdb-phone-limite-panels space-y-3">
 
           {/* Neutral Question Box with Fliperama: Jogo do Limite on top */}
           <div
@@ -262,7 +262,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
               </p>
             </div>
           ) : (
-            <div className="border-2 border-cyan-400 bg-black p-4 space-y-3 shadow-neon-cyan">
+            <div className="rdb-phone-limite-guess border-2 border-cyan-400 bg-black p-4 space-y-3 shadow-neon-cyan">
               <label
                 htmlFor="controller-limite-guess"
                 className="block text-xs font-mono-code text-cyan-300 font-bold"
@@ -336,13 +336,14 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
 
                 {myAssignedCard === 'troca' && !isMyPowerCardUsed && room.players.length >= 2 && (
                   <div className="pt-1 space-y-1" data-testid="limite-swap-picker">
-                    <label className="block text-[10px] font-mono-code text-cyan-300 uppercase font-bold">
+                    <p className="block text-[10px] font-mono-code text-cyan-300 uppercase font-bold">
                       Trocar os palpites de quais dois jogadores?
-                    </label>
+                    </p>
                     {[0, 1].map((slot) => (
                       <select
                         key={slot}
                         data-testid={`limite-swap-select-${slot + 1}`}
+                        aria-label={slot === 0 ? 'Primeiro jogador da Troca Reversa' : 'Segundo jogador da Troca Reversa'}
                         value={slot === 0 ? swapPairView?.player1 || '' : swapPairView?.player2 || ''}
                         onChange={(e) =>
                           slot === 0 ? setSelectedSwapTarget(e.target.value) : setSelectedSwapTarget2(e.target.value)

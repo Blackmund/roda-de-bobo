@@ -165,9 +165,9 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
     return wrapIfMultiMode(
       <div
         data-testid="controller-perguntas-e-verdades"
-        className="bg-[#07080d] p-3.5 flex flex-col justify-between max-w-md mx-auto space-y-4"
+        className="rdb-phone-pv bg-[#07080d] p-3.5 flex flex-col justify-between max-w-md mx-auto space-y-4"
       >
-        <div className="space-y-4">
+        <div className="rdb-phone-pv-panels space-y-4">
           {/* 1. SECRET TOKEN WALLET & ALERT LIGHT STATUS */}
           <div className="border-2 border-amber-400 bg-gradient-to-r from-amber-950/60 via-black to-rose-950/50 p-3.5 flex items-center justify-between shadow-md">
             <div>
@@ -266,6 +266,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                aria-label="Aposta em fichas"
                 min={0}
                 max={myTokens}
                 value={pvBidInput}
@@ -284,8 +285,8 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
           </div>
 
           {/* 4. 8 SECRET CARDS HAND BUILDER + ASCENDING SUIT VALIDATOR */}
-          <div className="border-2 border-cyan-400 bg-[#090b14] p-3.5 space-y-3">
-            <div className="flex items-center justify-between border-b border-cyan-500/30 pb-2">
+          <div className="rdb-phone-pv-hand border-2 border-cyan-400 bg-[#090b14] p-3.5 space-y-3">
+            <div className="rdb-phone-pv-hand-head flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/30 pb-2">
               <span className="font-anton text-sm text-cyan-300 uppercase tracking-wider">
                 🃏 SUAS 8 CARTAS SECRETAS ({myHand.length}/8)
               </span>
@@ -361,7 +362,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
             )}
 
             {/* Suit-tabbed 52-card Deck Picker (>= 44x44 px buttons) */}
-            <div className="border border-slate-800 bg-black/60 p-2.5 space-y-2.5">
+            <div className="rdb-phone-pv-deck-picker border border-slate-800 bg-black/60 p-2.5 space-y-2.5">
               <div className="text-xs font-mono-code text-cyan-300 font-bold uppercase">
                 Escolher cartas por naipe
               </div>
@@ -383,7 +384,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="rdb-phone-pv-deck grid grid-cols-4 gap-2">
                 {full52Deck
                   .filter((card) => card.suit === activeSuit)
                   .map((card) => {

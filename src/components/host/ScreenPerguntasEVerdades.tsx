@@ -26,6 +26,7 @@ import {
   validateCardPlacementInSlot,
   validateCardMoveOrSwapInSlots,
   validateSuitAscendingOrder,
+  normalizePVSumPositions,
   checkMatchSeriesWin
 } from '../../utils/perguntasEVerdadesEngine';
 import { sounds } from '../../utils/soundEffects';
@@ -487,27 +488,13 @@ export const ScreenPerguntasEVerdades: React.FC<ScreenPerguntasEVerdadesProps> =
   const handleTogglePosForQ1 = (pos1Based: number) => {
     sounds.playTick();
     onUpdatePVState((prev) => {
-      const current = [...(prev.selectedPositionsQ1 || [1, 3, 6])];
-      let updated: number[];
-      if (current.includes(pos1Based)) {
-        if (current.length <= 1) return prev;
-        updated = current.filter((p) => p !== pos1Based);
-      } else {
-        if (current.length >= 3) {
-          updated = [...current.slice(1), pos1Based];
-        } else {
-          updated = [...current, pos1Based];
-        }
-      }
-      updated.sort((a, b) => a - b);
-      const padded: [number, number, number] = [
-        updated[0] || 1,
-        updated[1] || 2,
-        updated[2] || 3
-      ];
+      const current = normalizePVSumPositions(prev.selectedPositionsQ1);
+      const selectedPositionsQ1 = current.includes(pos1Based)
+        ? normalizePVSumPositions(current, pos1Based)
+        : normalizePVSumPositions([...current.slice(1), pos1Based]);
       return {
         ...prev,
-        selectedPositionsQ1: padded
+        selectedPositionsQ1
       };
     });
   };
