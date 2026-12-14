@@ -1,0 +1,951 @@
+{
+  "bundle": "/assets/index-Bx1g3mS-.js",
+  "bundle_referencia_webp": true,
+  "assets": [
+    {
+      "path": "/avatars/beltrao.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20006,
+      "sha256": "11c2ef132ff754cd1e2f8e1d5084ac40d5796a0534bee47030f4039ded6bea8e",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/bobo-da-roda.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21026,
+      "sha256": "361c2b340fb782f4a0ea59a2831689d10684253e9f5bc7f4bc088b4abf0e14d0",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/bola-murcha.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 15860,
+      "sha256": "7e724052fd06a08588e929c7546f7582246d410a382e789d38917f525999434c",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/bolao-da-familia.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24362,
+      "sha256": "735335b9ef27141a219fb2866bf9bfc447a42c17428eb2545e17c9c943b917ea",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/cachorro-de-plateia.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22808,
+      "sha256": "9e1d5903cd03c48af0a791e30b243465bf26bb788b7417fc0136dbb8514c68bf",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/cafe-do-intervalo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 18102,
+      "sha256": "2024735edc2e3dcc564ad352161f29bacd6b42abf65807b7e0f47160b2f6a0fd",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/caneta-de-ouro.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22164,
+      "sha256": "88a1426213f07c596190805b767a1c1ffec8aaac50c3265f4a02900b7df45aae",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/capivara-da-sala.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19560,
+      "sha256": "512ce5b2367b458cde3a0bdf6f6a2fd662c945d9590a7cdd65a172b556ff018a",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/cara-de-duvido.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20454,
+      "sha256": "c23d748c9283b2ae4f708b6d70213093bafe148ce2dda025e077e44b3dc5296a",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/cartao-amarelo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19950,
+      "sha256": "b45cde2ff5c8ff2292bdbeac315149a710d80c89d6b88cd80dfe7d65c16b4d89",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/caze.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 17894,
+      "sha256": "3f4d7b5fcf5f77d650996742ad31206c883227721028c89438f84b9e01135f63",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/chute-na-trave.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24290,
+      "sha256": "d9f6a53be37664efad48ef05f26abfcb00fb1271372d441af281ae2dc39e832c",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/cientista-do-futuro.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 28538,
+      "sha256": "0ea9d4722d786083dc58e0b4d403b68039f473d7a3a14e798904ce8fe36d76b9",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/comentarista-sem-voz.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24716,
+      "sha256": "ee579906815ed88e30a01094b5809416dd3080bd6b001bcbf4099ded16a88a60",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/controle-cansado.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22394,
+      "sha256": "19263ab12a2f1d630c5e21c954a5154204c8c9df2784265a6a40071188458db8",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/corneteiro.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 17118,
+      "sha256": "e37b1554f38435eedc87f0e7fb927b64c5e058a900faa60fed2f8903187a6f67",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/dado-azarado.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21010,
+      "sha256": "cf6d9e2d6500b2903d04c23e87a3fe5b50449e0eb7d9639a8b3ba9b11531375b",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/desenho-indecifravel.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 23448,
+      "sha256": "4be84dff14cf3c8fea1971d57b5a4def85d6aa2b8ed5a1a0ac177c559a0d8aed",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/detetive-noir.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19956,
+      "sha256": "e3c1472cf781b31ade2bed9b6ae3e91f73327b593c9d61c64647074907d0eda4",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/diretor-de-claquete.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21378,
+      "sha256": "486d7fb84ae05e90021225dab3f72dce7b1c459c88dafbb55bd44931b1feaacc",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/dona-do-cabare.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24128,
+      "sha256": "f19dae6cf91e4a6010c4ecfe89c50cdaaf6668fa74c965cdedd1902e08bce110",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/donan.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 18922,
+      "sha256": "096530cd43b479d7542456bad0bf004da6b51c58b15e1d0a67ae4776c83d65b1",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/esqueleto-dancarino.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21400,
+      "sha256": "45ba5c2d9ef6581fc3cdf514ee6197f8df2c573c0015e99c3afd2be98749021b",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/fantasma-da-opera.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24438,
+      "sha256": "223ab72a8269221e5d936cc974aa5b901ae46869fb012c355aa3e6b0c1246612",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/faroeste-sem-mira.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24976,
+      "sha256": "5384cf16ea6d1852f8090cb5fe66fe47b23e044cc6719b69971286e570c48b2f",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/frango-do-goleiro.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21344,
+      "sha256": "1715db4b86858274664c5269189b0aeb6ace263933be81600c39ddad68e04ee0",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/fugitivo-da-matinee.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24910,
+      "sha256": "d0cdc175a9e07434315143d39df0743c9f7b901780e83e349b110195a6204635",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/gato-sem-paciencia.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 18434,
+      "sha256": "708e94658d3d2e034690c264664d960b333790ae0da8b8e9c6c6b2f81cd78806",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/globo-do-baile.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24074,
+      "sha256": "b3afd89e5ca00b1d86ce7414d4712959dea701f5689bc33276fe628700b5d79d",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/gol-no-ultimo-lance.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24908,
+      "sha256": "6ac9e4cdf67b15c288a340f9ed8e2a44888866994571d652c11855847d7a7a96",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/goleiro-elastico.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21200,
+      "sha256": "37b03aed09c348575ec6fd111ecf310cca04378747853042f4cc05553a0ae28d",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/igor-rodrigues.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19250,
+      "sha256": "931926cc48deaf7a80a6d554b0339bc2fd6742de6699f7be418b25f74d22ede2",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/impedimento.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 17262,
+      "sha256": "18b466019fcd78c9d97fe0088b24ad0f4eaa260f63ebd42500561467ed451e0d",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/jabutilha.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 14736,
+      "sha256": "158c2c084ea1d79c7ae99638ac331bde88e3a3031070ce2964be3d30a5768d13",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/lff.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20654,
+      "sha256": "4f21dc9656509c1b94904822a7b026a534d37b98793eb56c84ae8004f8c3cca1",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/lua-do-cinema.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24336,
+      "sha256": "9507b658f429fe3e772289b0d68d2973a9991b01dad23b37987ada6e85a7c0f6",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/mascote-atrasado.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21854,
+      "sha256": "15b6c0d68f9b560316931d006b7ac10194f8bf1e71c903a4b2ae05845a481681",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/microfone-abafado.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20392,
+      "sha256": "c62d7f14c98d7cb8e422f36cd24a788a2f50f028f97261d7af60e20b57ac4d8e",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/mimica-invisivel.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22002,
+      "sha256": "d3a12dcd64b033f862184ea989136c2f964b457a700e5a73cb257b09e446b624",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/monstro-do-laboratorio.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22052,
+      "sha256": "f606efcff2bf4f58408bf8fe2c3ba1cc8292a5a780defc57885ed874d77e1211",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/neon-da-cabine.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21608,
+      "sha256": "7e6f6190117ce348c91f2f2c7ec203d7a956ce918ed4d79c26444d3fb4722bcf",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/nota-dez.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 25066,
+      "sha256": "4f73bc0d2eccccb565da04f64eac58f2af4dbbef1f59a47156c8a89c76793bfa",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/palavra-proibida.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21184,
+      "sha256": "821f0d0cf92437d5e8e48f5ec274f62c3897b3c267c7df981fff22d95da2d440",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/palpite-de-testa.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 23248,
+      "sha256": "73eb6e076eeec6643e00cb9cc538ab85de4742d43329c57d8bdd09e1eda1b808",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pao-de-queijo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19782,
+      "sha256": "d903a82fe6fb9df1db656073e17452649b2b7da6529160f7402ef0c9a07477f5",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pianista-do-cinema-mudo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22258,
+      "sha256": "541f17b8093a5d1e470e333a4ba43602468321b832822fbf5bfee3d372ba38e8",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pipoca-voadora.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24736,
+      "sha256": "172fc7aa0086cdb1be3dfb73c2e9b84fe1435c1702397ee40ef5d5643ee081aa",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pirata-da-matinee.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 27754,
+      "sha256": "735c2f7e307d42a1e2769e330101969a5fbd8f7d2cfcf29eb2f5003194e23fbc",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pizza-da-resenha.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 17546,
+      "sha256": "5bdaad845ebeead6699b801e4ee2f44a478518928ecaa4492a532da625ac81fc",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/polvo-dos-controles.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22392,
+      "sha256": "3091c38529d5274f1f9a6ddad155dfda820cf166e3f7a6d9ae97693daa88cdd9",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/pombo-dublador.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20946,
+      "sha256": "b1c39ed4071cd018241dbc708972b36686c8bd8e46409b5f41873ab31b1be3bf",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/relogio-no-limite.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21436,
+      "sha256": "8b89eb36d9ac3da7b97d66034405860b37d4ea154b366a41962201ede1d16c46",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/replay-infinito.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24580,
+      "sha256": "3ef25a63bd6c8c81df39805d86ffa2f6fd51d1c0c664fc571eb23ae55c35be1e",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/robo-do-cinema-mudo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20506,
+      "sha256": "02ae5af58578645483cb8562f3b7ddcbbca6ff56d1d536e8b14edb954bebd087",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/sapo-do-intervalo.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24432,
+      "sha256": "1a11a821fee47a9fdf7b27846d9be08cd41cc68a4961c66feabf288129ec6391",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/senha-da-sala.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20250,
+      "sha256": "b4f7179ed9100f657f06297e00c19c4e3277ee7f7296534d5babcadba5b84918",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/sereia-da-lagoa.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 19066,
+      "sha256": "68a1980584ae839f04e19abf784f3d9191350f11b427861073c57d4ff4cdcd8e",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/sofa-do-var.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 20060,
+      "sha256": "77585ded6d15b008a91bba4961fbccca4204f3ba3c5f6e87446eb2a5affb70f9",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/taca-de-boteco.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24560,
+      "sha256": "2b1ac47e153ecb2a1fea21e1f9b91ef23386f1c7ff291fef2bcc1a22dc057006",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/tapete-do-estadio.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 22286,
+      "sha256": "5670efa334b6c20f823470338f552929917bc5535000f34b4e56bafc1065c0d7",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/tatu-porteiro.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 24748,
+      "sha256": "6532026d169597290e6ed1a9290852d94228c481eea91f33b76f2b963a66980e",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/vampiro-da-meia-noite.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 21756,
+      "sha256": "833153809346ac0c09328c4ac5c6f4563890bb3d4bdd8acfb7b91d01a679ab9a",
+      "igual_ao_arquivo_local": true
+    },
+    {
+      "path": "/avatars/venda-da-nota.webp",
+      "http": 200,
+      "mime": "image/webp",
+      "formato": "WEBP",
+      "tamanho": [
+        224,
+        224
+      ],
+      "quadros": 1,
+      "modo": "RGBA",
+      "bytes": 23672,
+      "sha256": "c84af856da3eab0dc5d20e8e4f85d1e98b778d0529cab43f459a2fc98d685701",
+      "igual_ao_arquivo_local": true
+    }
+  ]
+}
