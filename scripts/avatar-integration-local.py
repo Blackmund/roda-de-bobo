@@ -2,15 +2,16 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright, expect
 import io
+import os
 import json
 import sys
 import re
 
 sys.stdout.reconfigure(encoding='utf-8')
 
-BASE = 'http://localhost:4182'
-OUT = Path(__file__).resolve().parent.parent / 'docs/avatares/integracao'
-OUT.mkdir(exist_ok=True)
+BASE = os.environ.get('BASE', 'http://localhost:4182')
+OUT = Path(os.environ.get('OUT') or Path(__file__).resolve().parent.parent / 'docs/avatares/integracao')
+OUT.mkdir(parents=True, exist_ok=True)
 MOBILE = dict(viewport={'width':360,'height':800}, is_mobile=True, has_touch=True, device_scale_factor=1)
 
 def tid(page, value):
@@ -235,6 +236,15 @@ def compare(chrome):
 
 with sync_playwright() as p:
     browser=p.chromium.launch()
+    problems=[]
+    _new_page=browser.new_page
+    def new_page(**kw):
+        page=_new_page(**kw)
+        page.on('requestfailed', lambda r: problems.append('falhou '+r.url+' '+str(r.failure)) if '/avatars/' in r.url or '/assets/' in r.url else None)
+        page.on('response', lambda r: problems.append(str(r.status)+' '+r.url) if r.status>=400 and r.url.startswith(BASE) else None)
+        page.on('pageerror', lambda e: problems.append('erro JS '+str(e)))
+        return page
+    browser.new_page=new_page
     option=sys.argv[1]
     if option=='local':
         local(browser)
@@ -245,3 +255,4 @@ with sync_playwright() as p:
         if option in ('desembola','limite'):
             game_setup(tv,option)
             (finish_desembola if option=='desembola' else finish_limite)(tv,a,b)
+    print('PROBLEMAS', len(problems), *problems[:20], sep='\n')
