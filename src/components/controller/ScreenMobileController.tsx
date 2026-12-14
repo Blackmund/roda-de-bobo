@@ -9,8 +9,8 @@ import {
 import { safeVibrate } from '../../utils/hapticFeedback';
 import { shuffleRoomTeams, switchPlayerTeam } from '../../utils/lobbyTeams';
 import { sounds } from '../../utils/soundEffects';
-import { RetroAvatarPicker } from '../RetroAvatarPicker';
-import { AvatarProfileTabs } from '../AvatarProfileTabs';
+import { AvatarFaceButton, AvatarSheet } from '../AvatarSheet';
+import { withPlayerAvatar } from '../../utils/avatarChoice';
 import {
   RefreshCw,
   LogOut,
@@ -33,6 +33,7 @@ export interface ScreenMobileControllerProps {
   onLeaveOrSwitchPlayer: () => void;
   onBuzzReady: () => void;
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
+  onChangeAvatar?: (playerId: string, avatar: string) => void;
   onStartMatchFromController?: (gameId: GameId, theme: string) => void;
   children?: React.ReactNode;
 }
@@ -71,10 +72,11 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
   onLeaveOrSwitchPlayer,
   onBuzzReady,
   onUpdateRoom,
+  onChangeAvatar,
   onStartMatchFromController,
   children
 }) => {
-  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
+  const [avatarSheetOpen, setAvatarSheetOpen] = useState(false);
   const [syncFlash, setSyncFlash] = useState(false);
   const [buzzCooldown, setBuzzCooldown] = useState(false);
   const [pingAlertActive, setPingAlertActive] = useState(false);
@@ -143,10 +145,8 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
     if (saved?.roomCode === room.roomId && saved.playerId === player.id) {
       saveLastPartySession({ ...saved, avatar, updatedAt: Date.now() });
     }
-    onUpdateRoom((prev) => ({
-      ...prev,
-      players: prev.players.map((seat) => seat.id === player.id ? { ...seat, avatar, lastActive: Date.now() } : seat)
-    }));
+    if (onChangeAvatar) onChangeAvatar(player.id, avatar);
+    else onUpdateRoom((prev) => withPlayerAvatar(prev, player.id, avatar));
   }
 
   return (
@@ -168,16 +168,16 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
               #{room.roomId}
             </span>
 
-            <button
-              type="button"
-              data-testid="mobile-controller-avatar-btn"
-              onClick={() => setProfileTab(profileTab === 'avatars' ? 'profile' : 'avatars')}
-              className="w-11 h-11 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 flex items-center justify-center text-lg shrink-0 cursor-pointer"
-              aria-label="Trocar avatar"
-              aria-expanded={profileTab === 'avatars'}
-            >
-              <PlayerMark p={player} />
-            </button>
+            <AvatarFaceButton
+              size="md"
+              testId="mobile-controller-avatar-btn"
+              name={player.name}
+              avatar={player.avatar}
+              onClick={() => {
+                sounds.playTick();
+                setAvatarSheetOpen(true);
+              }}
+            />
 
             <div className="min-w-0 flex-1">
               <div
@@ -227,20 +227,17 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
           </div>
         </div>
 
-        {/* Seletor rápido de modo: Jogador vs Controle Mestre */}
-        <AvatarProfileTabs
-          value={profileTab}
-          onChange={setProfileTab}
-          avatars={
-            <RetroAvatarPicker
-              selectedAvatar={player.avatar}
-              playerName={player.name}
-              playerId={player.id}
-              fixedPlayerId={player.fixedPlayerId}
-              onSelectAvatar={changeAvatar}
-            />
-          }
-          profile={<div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80">
+        {/* Seletor rápido de modo: Jogador vs Controle Mestre, sempre à vista */}
+        <AvatarSheet
+          open={avatarSheetOpen}
+          onClose={() => setAvatarSheetOpen(false)}
+          selectedAvatar={player.avatar}
+          playerName={player.name}
+          playerId={player.id}
+          fixedPlayerId={player.fixedPlayerId}
+          onSelectAvatar={changeAvatar}
+        />
+        <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80">
           <button
             type="button"
             data-testid="mobile-controller-mode-player"
@@ -271,8 +268,7 @@ export const ScreenMobileController: React.FC<ScreenMobileControllerProps> = ({
           >
             Controle Mestre (VIP)
           </button>
-        </div>}
-        />
+        </div>
       </header>
 
       {/* Banner de Ping Recebido da TV */}

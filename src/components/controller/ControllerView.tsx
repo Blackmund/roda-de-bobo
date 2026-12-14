@@ -70,6 +70,8 @@ import { ScreenMobileJoin } from './ScreenMobileJoin';
 import { JoinWaiting } from './JoinWaiting';
 import type { PendingSeat } from '../../utils/roomManager';
 import { ScreenMobileController } from './ScreenMobileController';
+import { ControllerAvatarBar } from './ControllerAvatarBar';
+import { isBetweenRounds } from '../../utils/avatarChoice';
 import { resolveSwapPair } from '../../utils/limiteSwap';
 import { MobileStandaloneGameView } from './MobileStandaloneGameView';
 import {
@@ -131,6 +133,8 @@ interface ControllerViewProps {
   onUpdateRoom: (updater: (prev: GameRoom) => GameRoom) => void;
   onSwitchToHostMode?: () => void;
   onBuzzReady?: (playerId: string) => void;
+  /** Troca de avatar do próprio jogador: chega à TV como pedido, também no meio do Desembola. */
+  onChangeAvatar?: (playerId: string, avatar: string) => void;
   onStartMatchFromController?: (gameId: GameId, theme: string) => void;
   onNextRound?: () => void;
   onForceSync?: () => void;
@@ -154,6 +158,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
   onUpdateRoom,
   onSwitchToHostMode,
   onBuzzReady,
+  onChangeAvatar,
   onStartMatchFromController,
   onNextRound,
   onForceSync,
@@ -601,6 +606,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
           }
         }}
         onUpdateRoom={onUpdateRoom}
+        onChangeAvatar={onChangeAvatar}
         onStartMatchFromController={onStartMatchFromController && ((gameId, theme) => {
           // Desembola só com celulares: quem manda começar também joga, então vai para o tabuleiro e não para o painel.
           if (gameId === 'desembola' && room.connectionMode === 'multi') setIsMasterRemoteMode(false);
@@ -610,6 +616,16 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
     );
   }
 
+  // Entre rodadas e no fim da partida o topo ganha a cara do jogador, tocável. Durante a rodada, nunca.
+  const avatarMoment = viewTarget === 'game-over' ? 'Fim de partida' : isBetweenRounds(room) ? 'Rodada encerrada' : null;
+  const withAvatarBar = (content: React.ReactNode) =>
+    avatarMoment ? (
+      <>
+        <ControllerAvatarBar room={room} player={player} moment={avatarMoment} onUpdateRoom={onUpdateRoom} onChangeAvatar={onChangeAvatar} />
+        {content}
+      </>
+    ) : content;
+
   // --- TELA DE FIM DE JOGO (GAME OVER) NO CELULAR ---
   if (viewTarget === 'game-over') {
     const isMasterOrLeader =
@@ -618,7 +634,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
       Boolean(player.isMasterControl) ||
       room.players[0]?.id === player.id;
 
-    return (
+    return withAvatarBar(
       <MobileGameOverView
         room={room}
         player={player}
@@ -704,51 +720,51 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   // --- GAME 1: JOGO DO LIMITE CONTROLLER ---
   if (room.activeGame === 'limite' && room.limite) {
-    return <LimiteController room={room} player={player} selectedSwapTarget={selectedSwapTarget} selectedSwapTarget2={selectedSwapTarget2} limiteGuess={limiteGuess} setLimiteGuess={setLimiteGuess} setIsEditingLimiteGuess={setIsEditingLimiteGuess} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTimerBanner={renderMobileTimerBanner} isEditingLimiteGuess={isEditingLimiteGuess} setSelectedSwapTarget={setSelectedSwapTarget} setSelectedSwapTarget2={setSelectedSwapTarget2} />;
+    return withAvatarBar(<LimiteController room={room} player={player} selectedSwapTarget={selectedSwapTarget} selectedSwapTarget2={selectedSwapTarget2} limiteGuess={limiteGuess} setLimiteGuess={setLimiteGuess} setIsEditingLimiteGuess={setIsEditingLimiteGuess} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTimerBanner={renderMobileTimerBanner} isEditingLimiteGuess={isEditingLimiteGuess} setSelectedSwapTarget={setSelectedSwapTarget} setSelectedSwapTarget2={setSelectedSwapTarget2} />);
   }
 
   // --- GAME 2: JOGO DO DUVIDO CONTROLLER ---
   if (room.activeGame === 'duvido' && room.duvido) {
-    return <DuvidoController room={room} player={player} customBid={customBid} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} setCustomBid={setCustomBid} />;
+    return withAvatarBar(<DuvidoController room={room} player={player} customBid={customBid} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} setCustomBid={setCustomBid} />);
   }
 
   // --- GAME 3: JOGO DO PROIBIDO CONTROLLER ---
   if (room.activeGame === 'proibido' && room.proibido) {
-    return <ProibidoController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} onNextRound={onNextRound} />;
+    return withAvatarBar(<ProibidoController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} renderMobileTimerBanner={renderMobileTimerBanner} onNextRound={onNextRound} />);
   }
 
   // --- GAME 4: JOGO DA NOTA CONTROLLER ---
   if (room.activeGame === 'nota' && room.nota) {
-    return <NotaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} />;
+    return withAvatarBar(<NotaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} />);
   }
 
   // --- GAME 5: TEM OU NÃO TEM CONTROLLER ---
   if (room.activeGame === 'tem-ou-nao-tem' && room.temOuNaoTem) {
-    return <TemOuNaoTemController room={room} player={player} temGuess={temGuess} onUpdateRoom={onUpdateRoom} setTemGuess={setTemGuess} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} />;
+    return withAvatarBar(<TemOuNaoTemController room={room} player={player} temGuess={temGuess} onUpdateRoom={onUpdateRoom} setTemGuess={setTemGuess} wrapIfMultiMode={wrapIfMultiMode} renderMobileTurnSpotlightBanner={renderMobileTurnSpotlightBanner} />);
   }
 
   // --- GAME 6: PERGUNTAS E VERDADES (O JOGO DO DIABO) CONTROLLER ---
   if (room.activeGame === 'perguntas-e-verdades' && room.perguntasEVerdades) {
-    return <PerguntasEVerdadesController room={room} player={player} pvCalcQuestionNum={pvCalcQuestionNum} onUpdateRoom={onUpdateRoom} pvBidInput={pvBidInput} wrapIfMultiMode={wrapIfMultiMode} setPvCalcQuestionNum={setPvCalcQuestionNum} setPvBidInput={setPvBidInput} />;
+    return withAvatarBar(<PerguntasEVerdadesController room={room} player={player} pvCalcQuestionNum={pvCalcQuestionNum} onUpdateRoom={onUpdateRoom} pvBidInput={pvBidInput} wrapIfMultiMode={wrapIfMultiMode} setPvCalcQuestionNum={setPvCalcQuestionNum} setPvBidInput={setPvBidInput} />);
   }
 
   // NOV-07: Como eu pinto no celular. Quem desenha ve a palavra e desenha aqui; os outros veem o desenho.
   if (room.activeGame === 'como-eu-pinto' && room.comoEuPinto) {
-    return <ComoEuPintoController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} pintoColor={pintoColor} setPintoColor={setPintoColor} />;
+    return withAvatarBar(<ComoEuPintoController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} pintoColor={pintoColor} setPintoColor={setPintoColor} />);
   }
 
   // Com Terra no celular: loja, pre-escolha, posicionamento e confirmacao em dois passos.
   if (room.activeGame === 'com-terra' && room.comTerra) {
-    return <ComTerraController room={room} player={player} onUpdateRoom={onUpdateRoom} onNextRound={onNextRound} />;
+    return withAvatarBar(<ComTerraController room={room} player={player} onUpdateRoom={onUpdateRoom} onNextRound={onNextRound} />);
   }
 
   if (room.activeGame === 'na-sua-faixa' && room.naSuaFaixa) {
-    return wrapIfMultiMode(<NaSuaFaixaController key={room.naSuaFaixa.id} room={room} player={player} onUpdateRoom={onUpdateRoom} />);
+    return withAvatarBar(wrapIfMultiMode(<NaSuaFaixaController key={room.naSuaFaixa.id} room={room} player={player} onUpdateRoom={onUpdateRoom} />));
   }
 
   // Desembola no celular: tem cabecalho e comandos de anfitriao proprios, para sobrar tela para o tabuleiro.
   if (room.activeGame === 'desembola' && room.desembola && sendDesembolaAction) {
-    return (
+    return withAvatarBar(
       <DesembolaController
         room={room}
         player={player}
@@ -765,42 +781,42 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
 
   // Adedanha no celular: escrever, STOP e votar.
   if (room.activeGame === 'adedanha' && room.adedanha) {
-    return <AdedanhaController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<AdedanhaController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // GeoGuess no celular: cada um escreve o palpite da imagem atual; o diretor julga na TV.
   if (room.activeGame === 'estadios' && room.geoguess) {
-    return <GeoGuessController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<GeoGuessController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // Jogo dos Pontinhos no celular (somente leitura): dicas liberadas e de quem e a vez; o diretor julga na TV.
   if (room.activeGame === 'pontinhos' && room.pontinhos) {
-    return <PontinhosController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<PontinhosController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // NOV-08: Respostas sem perguntas no celular. Quem esta na vez escolhe a palavra a revelar; o diretor julga o palpite na TV.
   if (room.activeGame === 'respostas-sem-perguntas' && room.respostasSemPerguntas) {
-    return <RespostasSemPerguntasController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<RespostasSemPerguntasController room={room} player={player} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // NOV-05: Repetente no celular. O jogador escreve a propria palavra em segredo; os outros nao a veem.
   if (room.activeGame === 'repetente' && room.repetente) {
-    return <RepetenteController room={room} player={player} repetenteDraft={repetenteDraft} setRepetenteDraft={setRepetenteDraft} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<RepetenteController room={room} player={player} repetenteDraft={repetenteDraft} setRepetenteDraft={setRepetenteDraft} onUpdateRoom={onUpdateRoom} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // NOV-03: Mega Resenha no celular. Somente leitura: quem da as dicas ve a palavra; o parceiro nao pode olhar.
   if (room.activeGame === 'mega-resenha' && room.megaResenha) {
-    return <MegaResenhaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<MegaResenhaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // NOV-02: Quem sou eu no celular. Mostra a identidade de todos, menos a do proprio jogador.
   if ((room.activeGame === 'quem-sou-eu' || room.activeGame === 'onde-estou') && room.quemSouEu) {
-    return <QuemSouEuController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<QuemSouEuController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   // NOV-01: Mimica no celular. Somente leitura: acertar/pular e confirmado pelo diretor na TV.
   if (room.activeGame === 'mimica' && room.mimica) {
-    return <MimicaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />;
+    return withAvatarBar(<MimicaController room={room} player={player} wrapIfMultiMode={wrapIfMultiMode} />);
   }
 
   return (

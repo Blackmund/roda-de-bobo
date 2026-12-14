@@ -1,6 +1,7 @@
 import { isVisualTheme } from './utils/themeUtils';
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
+import { AvatarChangeToast } from './components/host/AvatarChangeToast';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGameRoom, type DesembolaStartRequest } from './utils/roomManager';
 import { isOwnRoom, rememberOwnRoom } from './utils/ownRooms';
@@ -236,6 +237,7 @@ export default function App() {
     switchPlayerTeam,
     setRoomTeamCount,
     updatePlayerAvatar,
+    changeOwnAvatar,
     pingPlayerDevice,
     buzzReadyOnTv,
     regenerateRoomCode,
@@ -814,6 +816,7 @@ export default function App() {
             onUpdateRoom={broadcastState}
             onSwitchToHostMode={showTvScreen}
             onBuzzReady={buzzReadyOnTv}
+            onChangeAvatar={changeOwnAvatar}
             sendDesembolaAction={sendDesembolaAction}
             desembolaOwnWords={desembolaOwnWords}
             desembolaHost={desembolaHost}
@@ -1168,6 +1171,8 @@ export default function App() {
         </AnimatePresence>
         </ScreenErrorBoundary>
       </WindowWrapper>
+
+      <AvatarChangeToast players={room.players} />
 
       {/* Dev Multi-Player Simulator Drawer */}
       {devMode && (

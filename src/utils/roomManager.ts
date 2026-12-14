@@ -60,6 +60,7 @@ import { actsAsRoomHost, ownsDesembola, type DesembolaDevice } from '../app/dese
 import {
   acceptFromOutside, inDesembolaMatch, isFarFuture, isImpossibleForPhone, resumeOwnMatch, revisionToBeat, takesOccupiedSeat
 } from './desembolaGuard';
+import { acceptRemoteAvatarRequest, applyAvatarRequest } from './avatarChoice';
 import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, removeStored } from './desembolaStore';
 import { isOwnRoom, rememberOwnRoom } from './ownRooms';
 import { setSeatNotice } from './seatNotice';
@@ -766,6 +767,12 @@ export function useGameRoom(
         }
         if (action.actionType === 'DESEMBOLA_ACTION') {
           desembolaEndpoint.current?.receive(action.payload);
+        }
+        if (action.actionType === 'SET_AVATAR') {
+          // Pedido do celular: a TV aplica, inclusive no Desembola, em que ela não aceita a sala inteira vinda de fora.
+          const avatar = validPlayerAvatar(action.payload?.avatar);
+          // Só no lobby, entre rodadas e no fim, e só para o lugar do próprio aparelho.
+          if (avatar) broadcastState((prev) => acceptRemoteAvatarRequest(prev, action.playerId, action.clientId, avatar));
         }
       },
       onClientPing: (ping) => {
@@ -1588,6 +1595,14 @@ export function useGameRoom(
     });
   };
 
+  /** Troca de avatar feita pelo próprio jogador no celular: vale aqui na hora e chega à TV como pedido. */
+  const changeOwnAvatar = (playerId: string, newAvatar: string) => {
+    const avatar = validPlayerAvatar(newAvatar);
+    if (!avatar) return;
+    if (!acting) cloudTransportRef.current?.sendPlayerAction(playerId, 'SET_AVATAR', { avatar });
+    broadcastState((prev) => applyAvatarRequest(prev, playerId, undefined, avatar));
+  };
+
   const buzzReadyOnTv = (playerId: string) => {
     if (!acting) {
       cloudTransportRef.current?.sendPlayerAction(playerId, 'BUZZ_READY');
@@ -1694,6 +1709,7 @@ export function useGameRoom(
     registerPlayer,
     addLobbyPlayer,
     updatePlayerAvatar,
+    changeOwnAvatar,
     removePlayer,
     switchPlayerTeam,
     setRoomTeamCount,
