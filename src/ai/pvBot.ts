@@ -21,6 +21,7 @@ import {
   formatOfficialQuestionText,
   PV_VALUE_LABELS,
   verifyTruthDeclaration,
+  normalizePVSumPositions,
   type PVCard,
   type PVQuestionParams
 } from '../utils/perguntasEVerdadesEngine';
@@ -260,7 +261,7 @@ export const pvAdapter = (room: GameRoom, bot: Player): BotMove | null => {
             ...p,
             selectedQuestionNumber: plan.q,
             targetOpponentId: target.id,
-            ...(plan.params.positions1Based ? { selectedPositionsQ1: plan.params.positions1Based as [number, number, number] } : {}),
+            ...(plan.q === 1 ? { selectedPositionsQ1: normalizePVSumPositions(plan.params.positions1Based ?? plan.params.positions) } : {}),
             ...(plan.params.targetValue ? { selectedValueQ7: plan.params.targetValue as never } : {}),
             ...(plan.params.targetSuit ? { selectedSuitQ8: plan.params.targetSuit } : {}),
             questionHistory: [entry, ...(p.questionHistory || [])]

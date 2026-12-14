@@ -297,3 +297,14 @@
 @media (prefers-reduced-motion: reduce) {
   .faixa-bar, .faixa-cover, .faixa-tv .faixa-line { animation: none; transition: none; }
 }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 530px) {
+  .faixa-mobile-content { max-width: 46rem; padding: 0.5rem; }
+  .faixa-mobile-content > :not(:last-child) { margin-block-end: 0.4rem; }
+  .faixa-mobile-content > header { padding-bottom: 0.35rem; }
+  .faixa-mobile-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faixa-mobile-sides > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}

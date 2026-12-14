@@ -333,9 +333,19 @@ export function dealValidRandomHand(excludeCardIds: string[] = []): PVCard[] {
   return autoSortSameSuitCards(hand);
 }
 
-/**
- * Formats an official question with its dynamic parameters (#1 positions, #7 value, #8 suit) for the TV banner.
- */
+/** Recupera as três posições distintas de estados salvos em versões anteriores. */
+export function normalizePVSumPositions(
+  positions: readonly number[] = [],
+  excluded?: number
+): [number, number, number] {
+  const valid = [...new Set([...(Array.isArray(positions) ? positions : []), 1, 2, 3, 4, 5, 6, 7, 8])].filter(
+    (pos) => Number.isInteger(pos) && pos >= 1 && pos <= 8 && pos !== excluded
+  );
+  const [first, second, third] = valid.slice(0, 3).sort((a, b) => a - b);
+  return [first, second, third];
+}
+
+/** Formats an official question with its dynamic parameters (#1 positions, #7 value, #8 suit) for the TV banner. */
 export function formatOfficialQuestionText(
   questionId: number,
   params: PVQuestionParams = {}
@@ -344,8 +354,7 @@ export function formatOfficialQuestionText(
   if (!def) return '';
 
   if (questionId === 1) {
-    const rawPos = params.positions1Based || params.positions || [1, 2, 3];
-    const pos = rawPos.slice(0, 3).sort((a, b) => a - b);
+    const pos = normalizePVSumPositions(params.positions1Based ?? params.positions);
     const formattedPos = pos.map((p) => `${p}ª`).join(', ').replace(/, ([^,]*)$/, ' e $1');
     return `Qual é a soma das cartas nas posições ${formattedPos}?`;
   }
@@ -395,8 +404,7 @@ export function computeOfficialQuestionAnswer(
 
   switch (questionId) {
     case 1: {
-      const rawPos = params.positions1Based || params.positions || [1, 2, 3];
-      const positions = rawPos.slice(0, 3).sort((a, b) => a - b);
+      const positions = normalizePVSumPositions(params.positions1Based ?? params.positions);
       const picked = positions.map((pos) => hand[pos - 1]?.value || 0);
       const sum = picked.reduce((acc, v) => acc + v, 0);
       return withSummary(`SOMA = ${sum}`, `Resultado da soma das 3 posições selecionadas: ${sum}`);

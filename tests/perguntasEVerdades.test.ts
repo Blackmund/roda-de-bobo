@@ -5,6 +5,8 @@ import {
   autoSortSameSuitCards,
   dealValidRandomHand,
   computeOfficialQuestionAnswer,
+  formatOfficialQuestionText,
+  normalizePVSumPositions,
   computeTokenAlertLight,
   resolveTokenAuction,
   verifyTruthDeclaration,
@@ -70,6 +72,11 @@ describe('Perguntas e Verdades Engine (O Jogo do Diabo)', () => {
 
     // Q1: Sum of positions [1, 2, 4] = 1 + 2 + 7 = 10
     assert.ok(computeOfficialQuestionAnswer(1, hand, { positions1Based: [1, 2, 4] }).summary.includes('10'));
+    const repeated = { positions1Based: [2, 3, 3] };
+    assert.match(formatOfficialQuestionText(1, repeated), /1ª, 2ª e 3ª/);
+    assert.equal(computeOfficialQuestionAnswer(1, hand, repeated).summary, 'SOMA = 6');
+    assert.deepEqual(normalizePVSumPositions([1, 3, 6], 1), [2, 3, 6]);
+    assert.deepEqual(normalizePVSumPositions([8, 8, 9, -1, 6.5, 4]), [1, 4, 8]);
     // Q2: Sum of all 8 cards = 1+2+3+7+7+8+11+12 = 51
     assert.ok(computeOfficialQuestionAnswer(2, hand).summary.includes('51'));
     // Q3: Sum of letters (J=11, Q=12) = 23

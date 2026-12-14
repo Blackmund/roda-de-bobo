@@ -659,6 +659,14 @@ export default function App() {
   const renderConnectionBadge = () => {
     const isConnected = connectionStatus === 'Connected';
     const isReconnecting = connectionStatus === 'Reconnecting';
+    const waitingForSeat = !isPadRoute && ((seat && !seat.accepted) || !room.players.some(
+      (player) => player.id === currentUserId || player.deviceClientId === currentUserId
+    ));
+    if (isConnected && waitingForSeat) {
+      return <span className="border border-amber-400/70 bg-amber-950/60 text-amber-300 px-2 py-1 font-mono-code">
+        {seat ? 'Aguardando confirmação' : 'Rede disponível'}
+      </span>;
+    }
     const statusLabel = isConnected ? 'Conectado' : isReconnecting ? 'Reconectando' : 'Sem conexão';
 
     return (

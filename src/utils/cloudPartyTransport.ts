@@ -87,6 +87,7 @@ export interface CloudPartyTransportOptions {
   /** Só celulares: data da cópia guardada neste aparelho. A mensagem retida mais velha que ela não vale. */
   savedAt?: number;
   onStatusChange?: (status: TransportStatus, details?: string) => void;
+  onReady?: () => void;
   onStateUpdate?: (state: GameRoom) => void;
   onJoinRequest?: (req: {
     clientId: string;
@@ -145,6 +146,7 @@ export class CloudPartyTransport {
   private offerTimer: ReturnType<typeof setTimeout> | null = null;
 
   private onStatusChange?: (status: TransportStatus, details?: string) => void;
+  private onReady?: () => void;
   private onStateUpdate?: (state: GameRoom) => void;
   private onJoinRequest?: CloudPartyTransportOptions['onJoinRequest'];
   private onPlayerAction?: CloudPartyTransportOptions['onPlayerAction'];
@@ -162,6 +164,7 @@ export class CloudPartyTransport {
     this.topic = getRoomMqttTopic(this.roomCode);
 
     this.onStatusChange = options.onStatusChange;
+    this.onReady = options.onReady;
     this.onStateUpdate = options.onStateUpdate;
     this.onJoinRequest = options.onJoinRequest;
     this.onPlayerAction = options.onPlayerAction;
@@ -313,6 +316,7 @@ export class CloudPartyTransport {
             }
           }
         }
+        this.onReady?.();
       };
 
       ws.onmessage = (event) => {
@@ -405,11 +409,10 @@ export class CloudPartyTransport {
           client.end();
           return;
         }
-        this.updateStatus('connected', `Conectado à nuvem (${this.roomCode})`);
-
         // Subscribe to room topic
         client.subscribe(this.topic, { qos: 0 }, (err) => {
-          if (!err) {
+          if (!err && !this.isDestroyed && this.client === client) {
+            this.updateStatus('connected', `Conectado à nuvem (${this.roomCode})`);
             // Flush any queued messages first
             if (this.pendingMessages.length > 0) {
               const queue = [...this.pendingMessages];
@@ -430,6 +433,7 @@ export class CloudPartyTransport {
               // Host broadcasts latest snapshot with retain: true
               this.announce(this.lastKnownState);
             }
+            this.onReady?.();
           }
         });
       });
@@ -617,6 +621,7 @@ export class CloudPartyTransport {
         // ignore
       }
     } else if (msg.type === 'PLAYER_JOIN_REQUEST' || msg.type === 'PLAYER_ACTION') {
+      if (msg.type === 'PLAYER_JOIN_REQUEST') this.cancelJoinRequest();
       this.pendingMessages.push(msg);
       if (this.pendingMessages.length > 15) {
         this.pendingMessages.shift();
@@ -726,6 +731,10 @@ export class CloudPartyTransport {
       fixedPlayerId: player.fixedPlayerId,
       timestamp: Date.now()
     });
+  }
+
+  public cancelJoinRequest() {
+    this.pendingMessages = this.pendingMessages.filter((msg) => msg.type !== 'PLAYER_JOIN_REQUEST');
   }
 
   /**

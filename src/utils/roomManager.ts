@@ -150,6 +150,7 @@ export interface PendingSeat {
   roomCode: string;
   late: boolean;
   at: number;
+  accepted?: boolean;
 }
 /** Por quanto tempo quem conduz protege um lugar novo de uma sala montada por quem ainda não o conhecia. */
 const NEW_SEAT_MS = 5000;
@@ -255,7 +256,7 @@ export function useGameRoom(
     role: PartyRole;
     fixedPlayerId?: string;
   } | null>(null);
-  const [seat, setSeat] = useState<(PendingSeat & { accepted?: boolean }) | null>(null);
+  const [seat, setSeat] = useState<PendingSeat | null>(null);
   const seatRef = useRef(seat);
   seatRef.current = seat;
   const pendingSeatRef = useRef<typeof pendingJoinRequestRef.current>(null);
@@ -682,6 +683,13 @@ export function useGameRoom(
       initialState: speaks ? firstState : undefined,
       savedAt: !speaks && localSaved?.connectionMode === 'multi' ? localSaved.lastUpdated : undefined,
       isPad,
+      onReady: () => {
+        const pending = seatRef.current;
+        const join = pendingSeatRef.current;
+        if (join?.roomCode !== activeRoomCode || pending?.roomCode !== activeRoomCode) return;
+        if (pending.accepted) cloudTransport.requestSync();
+        else cloudTransport.sendJoinRequest(join);
+      },
       onStatusChange: (status) => {
         if (unmountedRef.current) return;
         setCloudStatus(status);
@@ -701,7 +709,17 @@ export function useGameRoom(
       onStateUpdate: (newState) => {
         if (unmountedRef.current) return;
         const normalized = normalizeRoomState(newState);
-        if (normalized) seatFromCloud(normalized);
+        if (normalized) {
+          seatFromCloud(normalized);
+          const pending = seatRef.current;
+          const join = pendingSeatRef.current;
+          if (pending?.late && !pending.accepted && join?.roomCode === activeRoomCode &&
+              normalized.roomId === activeRoomCode && normalized.hostId && normalized.hostId !== 'host_server' &&
+              normalized.lastUpdated && !roomRef.current.lastUpdated) {
+            // A primeira resposta da TV também pode chegar depois da janela normal de tentativas.
+            setSeat((current) => current === pending ? { ...current, late: false, at: Date.now() } : current);
+          }
+        }
         applyRemoteState(newState);
       },
       onJoinRequest: (req) => {
@@ -727,7 +745,7 @@ export function useGameRoom(
           if (action.payload?.clientId === currentUserId) {
             seatOkRef.current = true;
             setSeatNotice({ oldHost: false });
-            setSeat((prev) => prev && { ...prev, accepted: true, late: false });
+            if (seatRef.current && !seatRef.current.accepted) cloudTransport.requestSync();
           }
           return;
         }
@@ -1080,13 +1098,17 @@ export function useGameRoom(
   const seated = room.players.some((p) => p.id === currentUserId || p.deviceClientId === currentUserId);
   const seatAt = seat?.at;
   useEffect(() => {
-    if (seat?.accepted && seated) setSeat(null);
+    if (seat?.accepted && seated) {
+      cloudTransportRef.current?.cancelJoinRequest();
+      setSeat(null);
+    }
   }, [seat, seated]);
   const askSeat = useCallback(() => {
     const join = pendingSeatRef.current;
     const cloud = cloudTransportRef.current;
-    if (!join || !cloud) return;
-    if (seatRef.current?.accepted) {
+    const pending = seatRef.current;
+    if (!join || !cloud || pending?.roomCode !== join.roomCode || roomRef.current.roomId !== join.roomCode) return;
+    if (pending.accepted) {
       cloud.requestSync();
       return;
     }
@@ -1120,6 +1142,7 @@ export function useGameRoom(
   const cancelSeat = useCallback(() => {
     pendingJoinRequestRef.current = null;
     pendingSeatRef.current = null;
+    cloudTransportRef.current?.cancelJoinRequest();
     setSeat(null);
   }, []);
 

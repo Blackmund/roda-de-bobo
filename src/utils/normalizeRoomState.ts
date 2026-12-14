@@ -4,6 +4,7 @@ import { publicFaixaRoom } from './naSuaFaixaEngine';
 import { TEAM_META } from './teamUtils';
 import { DEFAULT_AVATAR } from './avatarCatalog';
 import { validPlayerAvatar } from './retroAvatars';
+import { normalizePVSumPositions } from './perguntasEVerdadesEngine';
 
 /**
  * Porta única de entrada para todo estado de sala que chega de fora (servidor, MQTT, BroadcastChannel,
@@ -86,6 +87,12 @@ export function normalizeRoomState(raw: unknown): GameRoom | null {
   // tela de jogo sem jogo ativo renderizaria em branco: volta ao lobby
   if ((room.screen === 'playing' || room.screen === 'rules' || room.screen === 'game-over') && !room.activeGame) {
     room.screen = 'lobby';
+  }
+  if (room.perguntasEVerdades) {
+    room.perguntasEVerdades = {
+      ...room.perguntasEVerdades,
+      selectedPositionsQ1: normalizePVSumPositions(room.perguntasEVerdades.selectedPositionsQ1)
+    };
   }
   return publicFaixaRoom(room);
 }

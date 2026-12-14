@@ -204,9 +204,16 @@ export function dismissPadPassGate(prev: ComoEuPintoState, hasTimer: boolean): C
 const pendingIndexes = (s: ComoEuPintoState) => s.outcomes.map((o, i) => (o === 'pending' ? i : -1)).filter((i) => i >= 0);
 export const remainingWords = (s: ComoEuPintoState): number => pendingIndexes(s).length;
 
+function archiveCurrentDrawing(state: ComoEuPintoState): DrawStroke[][] {
+  const { drawings, currentIndex, strokes, liveStroke } = state;
+  // A TV pode pontuar antes de chegar a confirmação do traço espelhado.
+  const visible = liveStroke && strokes.length < MAX_STROKES ? [...strokes, liveStroke] : strokes;
+  return drawings.map((drawing, index) => index === currentIndex ? visible : drawing);
+}
+
 /** Guarda o desenho da palavra atual e passa para a proxima que ainda falta (ou fecha a rodada). */
 function advance(prev: ComoEuPintoState, outcomes: ComoEuPintoState['outcomes']): ComoEuPintoState {
-  const drawings = prev.drawings.map((d, i) => (i === prev.currentIndex ? prev.strokes : d));
+  const drawings = archiveCurrentDrawing(prev);
   const n = outcomes.length;
   let next = -1;
   for (let step = 1; step <= n; step++) {
@@ -254,7 +261,7 @@ export function skipWord(prev: ComoEuPintoState): ComoEuPintoState {
   if (prev.phase !== 'PLAYING') return prev;
   const pend = pendingIndexes(prev);
   if (pend.length <= 1) return prev;
-  const drawings = prev.drawings.map((d, i) => (i === prev.currentIndex ? prev.strokes : d));
+  const drawings = archiveCurrentDrawing(prev);
   const n = prev.outcomes.length;
   let next = prev.currentIndex;
   for (let step = 1; step <= n; step++) {
@@ -290,7 +297,7 @@ export function skipWord(prev: ComoEuPintoState): ComoEuPintoState {
 /** Fim do tempo ou do desenho: se faltam palavras e ha dupla rival, ela tenta roubar; senao, resumo. */
 export function endDrawing(prev: ComoEuPintoState): ComoEuPintoState {
   if (prev.phase !== 'PLAYING') return prev;
-  const drawings = prev.drawings.map((d, i) => (i === prev.currentIndex ? prev.strokes : d));
+  const drawings = archiveCurrentDrawing(prev);
   const base = { ...prev, drawings, liveStroke: null, tvRevealGate: false, padPassGate: false, timerActive: false };
   if (remainingWords(prev) > 0 && prev.rivalTeam) return { ...base, phase: 'STEAL' };
   return { ...base, phase: 'SUMMARY' };

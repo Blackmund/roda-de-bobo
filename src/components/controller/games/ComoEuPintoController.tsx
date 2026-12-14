@@ -44,13 +44,19 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
 
   // Palavra nova: aparece em tela cheia por alguns segundos e some sozinha (o tempo ja esta correndo).
   const [intro, setIntro] = useState<string | null>(null);
+  const introButton = useRef<HTMLButtonElement>(null);
+  const pencilButton = useRef<HTMLButtonElement>(null);
+  const closeIntro = () => {
+    if (document.activeElement === introButton.current) pencilButton.current?.focus();
+    setIntro(null);
+  };
   const showWord = c?.phase === 'PLAYING' && isDrawerHere && !c?.padPassGate;
   const introKey = showWord ? `${room.roundNumber}-${c?.drawerPlayerId}-${c?.currentIndex}` : '';
   useEffect(() => {
     if (!introKey || !c) return;
     setIntro(c.words[c.currentIndex] || null);
     sounds.playFlip();
-    const t = window.setTimeout(() => setIntro(null), 2200);
+    const t = window.setTimeout(closeIntro, 2200);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introKey]);
@@ -136,12 +142,22 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
 
   const content = (
     <div data-testid="controller-pinto-view" className="rdb-pad">
-      {intro && (
-        <div className="rdb-pad-intro" data-testid="controller-pinto-intro" onClick={() => setIntro(null)}>
+      {showWord && intro && (
+        <button
+          ref={introButton}
+          autoFocus
+          type="button"
+          className="rdb-pad-intro"
+          data-testid="controller-pinto-intro"
+          onClick={closeIntro}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') closeIntro();
+          }}
+        >
           <span>Desenhe</span>
           <strong>{intro}</strong>
-          <small>Sem letras e sem números · toque para fechar</small>
-        </div>
+          <small>Sem letras e sem números · Fechar abertura</small>
+        </button>
       )}
       {alert && (
         <div key={alert.id} className={'rdb-pad-alert' + (alert.big ? ' is-big' : '')} data-testid="controller-pinto-alert">
@@ -225,6 +241,7 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
             <button
               type="button"
               data-testid="controller-pinto-pen"
+              ref={pencilButton}
               aria-label="Lápis"
               aria-pressed={tool === 'pen'}
               onClick={() => setTool('pen')}
@@ -279,6 +296,7 @@ export const ComoEuPintoController: React.FC<ComoEuPintoControllerProps> = ({
 
           <div className="rdb-pad-sheet">
             <DrawingCanvas
+              key={`${room.roundNumber}:${c.drawerPlayerId}:${c.currentIndex}`}
               testId="controller-pinto-canvas"
               strokes={c.strokes}
               liveStroke={c.liveStroke}

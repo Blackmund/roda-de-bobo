@@ -143,6 +143,19 @@ test('sem resposta de quem abriu a sala, o celular não diz que o lugar está co
   await until(() => shows(/Assento Confirmado/), 'confirmar', 10000);
 });
 
+test('a primeira resposta de uma TV atrasada retoma a entrada sem criar outro lugar', { timeout: 30000 }, async () => {
+  const owner = fakeOwner(await at.lobby('host'));
+  owner.answers = false;
+  await openRoot();
+  await enter();
+  await until(() => $('join-retry'), 'avisar após as tentativas iniciais', 15000);
+  assert.ok(!shows(/Assento Confirmado/));
+  owner.answers = true;
+  owner.wire.sendState(owner.room);
+  await until(() => shows(/Assento Confirmado/), 'confirmar sem novo toque', 7000);
+  assert.equal(owner.room.players.filter((p) => p.deviceClientId === 'zeca' || p.id === 'zeca').length, 1);
+});
+
 for (const mode of ['host', 'multi'] as const) {
   test(`${mode === 'host' ? 'TV' : 'quem abriu a sala'} com a versão anterior do site: o celular entra pela lista, para de pedir e avisa`, { timeout: 120000 }, async () => {
     const owner = fakeOwner(await at.partida(mode));

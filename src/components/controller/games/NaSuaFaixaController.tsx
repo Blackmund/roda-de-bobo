@@ -42,13 +42,13 @@ export function NaSuaFaixaController({ room, player, onUpdateRoom }: {
 
   return (
     <main data-testid="faixa-mobile" className="faixa-mobile bg-[#172432] text-[#f5f2eb]">
-      <div className="mx-auto max-w-md space-y-4 p-4">
+      <div className="faixa-mobile-content mx-auto max-w-md space-y-4 p-4">
         <header className="flex items-center justify-between gap-2 border-b border-slate-500 pb-3">
           <h1 className="font-anton text-2xl uppercase text-amber-200">Na Sua Faixa</h1>
           <span className="font-mono text-xs">Rodada {room.roundNumber} · Meta {FAIXA_TARGET}</span>
         </header>
         <p className="font-bold text-teal-200">{isSubject ? 'Você está na mira' : `${subject} na mira`}</p>
-        {phase === 'CARD' && isSubject && <fieldset className="grid gap-2">
+        {phase === 'CARD' && isSubject && <fieldset className="faixa-mobile-sides grid gap-2">
           <legend className="mb-2 font-bold">Qual lado você quer jogar?</legend>
           {round.card.faces.map((side, i) => <div key={side.pergunta} className="space-y-2 border border-slate-500 p-2">
             <FaixaScale face={side} />
