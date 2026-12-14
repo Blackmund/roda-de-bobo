@@ -4,6 +4,8 @@ O site já oferece o cartão **Quem é você?**, a gaveta e a troca de avatar no
 
 [Site publicado](https://roda-de-bobo.vercel.app/) · [Inventário dos arquivos, quadros e hashes](inventario-producao.json) · [Comparação lado a lado da entrada, gaveta, controle e lobby da TV](comparacao-completa.png) · [Detalhe da entrada e da gaveta](comparacao-entrada-gaveta.png)
 
+A investigação complementar confirmou o padrão de arte estática com animações CSS em uma sala do Toggle publicado. [Referência do Toggle e plano de adaptação](TOGGLE.md)
+
 ## Onde aparece quadrado
 
 | Superfície | Observação |
