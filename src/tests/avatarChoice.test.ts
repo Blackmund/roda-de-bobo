@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AVATAR_ILLUSTRATIONS } from '../utils/avatarCatalog.ts';
-import { acceptRemoteAvatarRequest, applyAvatarRequest, avatarChangeMessage, canChangeAvatarNow, freeAvatarForNewSeat, isBetweenRounds, pickStarterAvatar, withPlayerAvatar } from '../utils/avatarChoice.ts';
+import { acceptRemoteAvatarRequest, applyAvatarRequest, avatarChangeMessage, canChangeAvatarNow, freeAvatarForSeat, isBetweenRounds, pickStarterAvatar, withPlayerAvatar } from '../utils/avatarChoice.ts';
 import { claimOrRegisterPlayerInRoom } from '../utils/partyNetworkEngine.ts';
 import { JOIN_COPY } from '../components/joinCopy.ts';
 import { createDefaultRoom } from '../utils/roomManager.ts';
@@ -94,15 +94,25 @@ test('entrada por código: a TV não deixa o lugar novo repetir o avatar de quem
   const biaAvatar = bia.players.find((p) => p.name === 'Bia')?.avatar;
   assert.notEqual(biaAvatar, 'tapete-do-estadio');
   assert.ok(ids.includes(biaAvatar!), 'Bia continua com uma ilustração');
+  // o celular repete o mesmo pedido de entrada: a Bia continua com a figura que a TV deu
+  const repetido = claimOrRegisterPlayerInRoom(bia, { clientId: 'cel-bia', playerName: 'Bia', role: 'player', roomCode: 'ABC123', avatar: 'tapete-do-estadio' } as any).nextRoom;
+  assert.equal(repetido.players.find((p) => p.name === 'Bia')?.avatar, biaAvatar);
+  assert.equal(repetido.players.find((p) => p.name === 'Ana')?.avatar, 'tapete-do-estadio');
   // o mesmo celular voltando mantém a figura dele
   const volta = claimOrRegisterPlayerInRoom(bia, { clientId: 'cel-ana', playerName: 'Ana', role: 'player', roomCode: 'ABC123', avatar: 'tapete-do-estadio' } as any).nextRoom;
   assert.equal(volta.players.find((p) => p.name === 'Ana')?.avatar, 'tapete-do-estadio');
 });
 
 test('avatar livre e iniciais passam sem troca na entrada', () => {
-  assert.equal(freeAvatarForNewSeat([{ avatar: ids[0] }], ids[1]), ids[1]);
-  assert.equal(freeAvatarForNewSeat([{ avatar: 'initials' }], 'initials'), 'initials');
-  assert.notEqual(freeAvatarForNewSeat([{ avatar: ids[0] }], ids[0], () => 0), ids[0]);
+  const ana = { id: 'a', avatar: ids[0] };
+  assert.equal(freeAvatarForSeat([ana], undefined, ids[1]), ids[1]);
+  assert.equal(freeAvatarForSeat([{ id: 'a', avatar: 'initials' }], undefined, 'initials'), 'initials');
+  assert.notEqual(freeAvatarForSeat([ana], undefined, ids[0], () => 0), ids[0]);
+  // o próprio lugar pedindo a figura que já tem não conta como repetida
+  assert.equal(freeAvatarForSeat([ana], ana, ids[0]), ids[0]);
+  // lugar que já tem figura livre fica com ela quando pede a de outra pessoa
+  const bia = { id: 'b', avatar: ids[4] };
+  assert.equal(freeAvatarForSeat([ana, bia], bia, ids[0]), ids[4]);
 });
 
 test('a TV recusa SET_AVATAR com a rodada rolando ou sem o aparelho do dono do lugar', () => {

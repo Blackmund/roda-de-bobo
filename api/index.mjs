@@ -74988,51 +74988,6 @@ var FIXED_PLAYERS = [
   }
 ];
 
-// src/utils/teamUtils.ts
-var ALL_TEAM_IDS = ["A", "B", "C", "D"];
-function getTeamCount(roomOrCount, overrideCount) {
-  const playerCount = typeof roomOrCount === "object" && roomOrCount !== null && Array.isArray(roomOrCount.players) ? roomOrCount.players.length : void 0;
-  let count = 2;
-  if (typeof overrideCount === "number" && (overrideCount === 2 || overrideCount === 3 || overrideCount === 4)) {
-    count = overrideCount;
-  } else if (typeof roomOrCount === "number") {
-    if (roomOrCount === 3) count = 3;
-    else if (roomOrCount === 4) count = 4;
-    else count = 2;
-  } else {
-    const explicit = roomOrCount?.teamCount || roomOrCount?.customConfig?.teamCount;
-    if (explicit === 3 || explicit === 4) count = explicit;
-    else if (roomOrCount?.players?.some((p2) => p2.team === "D")) count = 4;
-    else if (roomOrCount?.players?.some((p2) => p2.team === "C")) count = 3;
-    else count = 2;
-  }
-  if (playerCount !== void 0 && playerCount > 0) {
-    if (playerCount <= 2 && count > 2) {
-      count = 2;
-    } else if (playerCount === 3 && count > 3) {
-      count = 3;
-    }
-  }
-  return count;
-}
-function getActiveTeamIds(roomOrCount, overrideCount) {
-  const count = getTeamCount(roomOrCount, overrideCount);
-  return ALL_TEAM_IDS.slice(0, count);
-}
-function pickLeastPopulatedTeam(players, activeTeamIds = ["A", "B"]) {
-  const validTeams = activeTeamIds.length > 0 ? activeTeamIds : ["A", "B"];
-  let bestTeam = validTeams[0];
-  let bestCount = Number.POSITIVE_INFINITY;
-  for (const tid of validTeams) {
-    const count = players.filter((p2) => p2.team === tid).length;
-    if (count < bestCount) {
-      bestCount = count;
-      bestTeam = tid;
-    }
-  }
-  return bestTeam;
-}
-
 // src/utils/avatarIllustrations.json
 var avatarIllustrations_default = [
   { id: "caze", name: "Caz\xE9", category: "bancada" },
@@ -75302,6 +75257,17 @@ function saveLastSelectedAvatar(avatar, customStorage) {
     }
   }
 }
+function loadLastSelectedAvatar(fallback = RETRO_AVATARS[0], customStorage) {
+  const storage = getDefaultStorage(customStorage);
+  if (storage) {
+    try {
+      const saved = validPlayerAvatar(storage.getItem(LAST_SELECTED_AVATAR_STORAGE_KEY));
+      if (saved) return saved;
+    } catch {
+    }
+  }
+  return fallback;
+}
 function resolvePlayerAvatar(options, customStorage) {
   const explicit = validPlayerAvatar(options.explicitAvatar);
   if (explicit) return explicit;
@@ -75320,6 +75286,70 @@ function resolvePlayerAvatar(options, customStorage) {
   if (fallback) return fallback;
   const idx = Math.max(0, options.indexFallback ?? 0);
   return RETRO_AVATARS[idx % RETRO_AVATARS.length];
+}
+
+// src/utils/avatarChoice.ts
+function pickStarterAvatar(players, options = {}) {
+  const used = new Set(players.map((p2) => p2.avatar).filter(Boolean));
+  const last = options.last ?? loadLastSelectedAvatar("");
+  if (getAvatarIllustration(last) && !used.has(last)) return last;
+  const free = AVATAR_ILLUSTRATIONS.filter((item) => !used.has(item.id));
+  const pool = free.length ? free : AVATAR_ILLUSTRATIONS;
+  const random = options.random ?? Math.random;
+  return pool[Math.floor(random() * pool.length)]?.id ?? last;
+}
+function freeAvatarForSeat(players, seat, avatar, random) {
+  if (!getAvatarIllustration(avatar)) return avatar;
+  const others = seat ? players.filter((p2) => p2.id !== seat.id) : players;
+  const taken = (id) => others.some((p2) => p2.avatar === id);
+  if (!taken(avatar)) return avatar;
+  if (seat?.avatar && !taken(seat.avatar)) return seat.avatar;
+  return pickStarterAvatar(others, { last: "", random });
+}
+
+// src/utils/teamUtils.ts
+var ALL_TEAM_IDS = ["A", "B", "C", "D"];
+function getTeamCount(roomOrCount, overrideCount) {
+  const playerCount = typeof roomOrCount === "object" && roomOrCount !== null && Array.isArray(roomOrCount.players) ? roomOrCount.players.length : void 0;
+  let count = 2;
+  if (typeof overrideCount === "number" && (overrideCount === 2 || overrideCount === 3 || overrideCount === 4)) {
+    count = overrideCount;
+  } else if (typeof roomOrCount === "number") {
+    if (roomOrCount === 3) count = 3;
+    else if (roomOrCount === 4) count = 4;
+    else count = 2;
+  } else {
+    const explicit = roomOrCount?.teamCount || roomOrCount?.customConfig?.teamCount;
+    if (explicit === 3 || explicit === 4) count = explicit;
+    else if (roomOrCount?.players?.some((p2) => p2.team === "D")) count = 4;
+    else if (roomOrCount?.players?.some((p2) => p2.team === "C")) count = 3;
+    else count = 2;
+  }
+  if (playerCount !== void 0 && playerCount > 0) {
+    if (playerCount <= 2 && count > 2) {
+      count = 2;
+    } else if (playerCount === 3 && count > 3) {
+      count = 3;
+    }
+  }
+  return count;
+}
+function getActiveTeamIds(roomOrCount, overrideCount) {
+  const count = getTeamCount(roomOrCount, overrideCount);
+  return ALL_TEAM_IDS.slice(0, count);
+}
+function pickLeastPopulatedTeam(players, activeTeamIds = ["A", "B"]) {
+  const validTeams = activeTeamIds.length > 0 ? activeTeamIds : ["A", "B"];
+  let bestTeam = validTeams[0];
+  let bestCount = Number.POSITIVE_INFINITY;
+  for (const tid of validTeams) {
+    const count = players.filter((p2) => p2.team === tid).length;
+    if (count < bestCount) {
+      bestCount = count;
+      bestTeam = tid;
+    }
+  }
+  return bestTeam;
 }
 
 // src/utils/partyNetworkEngine.ts
@@ -75384,7 +75414,7 @@ function claimOrRegisterPlayerInRoom(room, request) {
     (p2) => isSeatFreeToClaimByName(p2) && (fixedPlayerId && p2.fixedPlayerId === fixedPlayerId || norm(p2.name) === norm(requestedName))
   );
   const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
-  const finalAvatar = resolvePlayerAvatar({
+  const resolvedAvatar = resolvePlayerAvatar({
     explicitAvatar: validPlayerAvatar(request.avatar) ?? validPlayerAvatar(existingSeat?.avatar),
     playerId: existingSeat?.id || request.clientId,
     name: finalName,
@@ -75392,6 +75422,7 @@ function claimOrRegisterPlayerInRoom(room, request) {
     fixedDefaultAvatar: fixedDef?.avatar,
     indexFallback: room.players.length
   });
+  const finalAvatar = fixedDef ? resolvedAvatar : freeAvatarForSeat(room.players, existingSeat, resolvedAvatar);
   const finalColor = request.color || existingSeat?.color || fixedDef?.color || DEFAULT_COLORS[room.players.length % DEFAULT_COLORS.length];
   savePlayerAvatarPreference([existingSeat?.id || request.clientId, finalName, fixedPlayerId], finalAvatar);
   saveLastSelectedAvatar(finalAvatar);
