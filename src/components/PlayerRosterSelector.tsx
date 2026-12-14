@@ -90,7 +90,8 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
     loadLastSelectedAvatar(RETRO_AVATARS[0])
   );
   const [showGuestAvatarModal, setShowGuestAvatarModal] = useState(false);
-  const [editingAvatarPlayer, setEditingAvatarPlayer] = useState<Player | null>(null);
+  const [editingAvatarPlayerId, setEditingAvatarPlayerId] = useState<string | null>(null);
+  const editingAvatarPlayer = players.find((p) => p.id === editingAvatarPlayerId);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [starterDrawBanner, setStarterDrawBanner] = useState<string | null>(null);
 
@@ -248,6 +249,22 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
     setGuestName('');
     setGuestTeam((prev) => cyclePlayerTeamId(prev, activeTeamIds));
   };
+
+  function renderAvatar(player: Player) {
+    if (!onUpdatePlayerAvatar) return <PlayerMark p={player} />;
+    return (
+      <button
+        type="button"
+        data-testid={`roster-edit-avatar-btn-${player.id}`}
+        aria-label={`Trocar avatar de ${player.name}`}
+        aria-haspopup="dialog"
+        onClick={() => setEditingAvatarPlayerId(player.id)}
+        className="grid size-11 shrink-0 place-items-center text-xl hover:bg-white/10"
+      >
+        <PlayerMark p={player} />
+      </button>
+    );
+  }
 
   const isCompactCards = players.length > 4;
 
@@ -408,12 +425,13 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
           </div>
           <div className="flex flex-wrap gap-1.5">
             {FIXED_PLAYERS.map((fp) => {
-              const isSelected = players.some(
+              const activePlayer = players.find(
                 (p) =>
                   (p.fixedPlayerId && p.fixedPlayerId === fp.id) ||
                   p.name.trim().toLowerCase() === fp.name.trim().toLowerCase()
               );
-              const displayAvatar = resolvePlayerAvatar({
+              const isSelected = Boolean(activePlayer);
+              const displayAvatar = activePlayer?.avatar ?? resolvePlayerAvatar({
                 playerId: `fix-${fp.id}`,
                 playerName: fp.name,
                 fixedPlayerId: fp.id,
@@ -433,7 +451,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                       : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
-                  <PlayerMark p={fp} />
+                  <PlayerMark p={{ name: fp.name, avatar: displayAvatar }} />
                   <span>{fp.name}</span>
                   {isSelected ? (
                     <Check size={14} strokeWidth={4} />
@@ -455,9 +473,16 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
             + Adicionar Convidado:
           </label>
           <div className="flex items-center gap-1.5">
-            <span className="shrink-0 text-base" data-testid="pregame-guest-avatar-btn" aria-hidden="true">
-              <PlayerMark p={{ name: guestName.trim() || '?' }} />
-            </span>
+            <button
+              type="button"
+              data-testid="pregame-guest-avatar-btn"
+              aria-label="Escolher avatar do convidado"
+              aria-haspopup="dialog"
+              onClick={() => setShowGuestAvatarModal(true)}
+              className="grid size-11 shrink-0 place-items-center text-xl hover:bg-white/10"
+            >
+              <PlayerMark p={{ name: guestName.trim() || '?', avatar: selectedGuestAvatar }} />
+            </button>
             <input
               id="pregame-guest-input"
               data-testid="pregame-guest-input"
@@ -568,9 +593,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="text-base shrink-0" data-testid={`roster-edit-avatar-btn-${player.id}`}>
-                      <PlayerMark p={player} />
-                    </span>
+                    {renderAvatar(player)}
                     <span className="font-bold text-white truncate">{player.name}</span>
                     {(sessionTrophies[player.id] || 0) > 0 && (
                       <span
@@ -664,9 +687,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                                 } transition-colors`}
                               >
                                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                  <span className="text-base shrink-0" data-testid={`roster-edit-avatar-btn-${player.id}`}>
-                                    <PlayerMark p={player} />
-                                  </span>
+                                  {renderAvatar(player)}
                                   <span className="font-bold text-white truncate">
                                     {player.name}
                                   </span>
@@ -732,10 +753,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
         <RetroAvatarModal
           selectedAvatar={selectedGuestAvatar}
           playerName={guestName.trim() || 'Novo Convidado'}
-          onSelect={(avatar) => {
-            setSelectedGuestAvatar(avatar);
-            saveLastSelectedAvatar(avatar);
-          }}
+          onSelect={setSelectedGuestAvatar}
           onClose={() => setShowGuestAvatarModal(false)}
         />
       )}
@@ -746,19 +764,8 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
           playerName={editingAvatarPlayer.name}
           playerId={editingAvatarPlayer.id}
           fixedPlayerId={editingAvatarPlayer.fixedPlayerId}
-          onSelect={(newAvatar) => {
-            savePlayerAvatarPreference({
-              playerId: editingAvatarPlayer.id,
-              playerName: editingAvatarPlayer.name,
-              fixedPlayerId: editingAvatarPlayer.fixedPlayerId,
-              avatar: newAvatar
-            });
-            if (onUpdatePlayerAvatar) {
-              onUpdatePlayerAvatar(editingAvatarPlayer.id, newAvatar);
-            }
-            setEditingAvatarPlayer((prev) => (prev ? { ...prev, avatar: newAvatar } : null));
-          }}
-          onClose={() => setEditingAvatarPlayer(null)}
+          onSelect={(newAvatar) => onUpdatePlayerAvatar?.(editingAvatarPlayer.id, newAvatar)}
+          onClose={() => setEditingAvatarPlayerId(null)}
         />
       )}
     </div>

@@ -477,16 +477,18 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                     }}
                     placeholder="Ou digite seu apelido..."
                     maxLength={24}
-                    className="flex-1 bg-black border-2 border-slate-700 focus:border-cyan-400 focus:outline-none rounded px-3 py-2 text-white font-bold text-sm placeholder:text-slate-600"
+                    className="min-w-0 flex-1 bg-black border-2 border-slate-700 focus:border-cyan-400 focus:outline-none rounded px-3 py-2 text-white font-bold text-sm placeholder:text-slate-600"
                   />
 
-                  <span
+                  <button
+                    type="button"
                     data-testid="join-room-avatar-btn"
-                    aria-hidden="true"
-                    className="h-[42px] px-2 flex items-center justify-center text-xl shrink-0"
+                    aria-label="Escolher avatar"
+                    onClick={() => setProfileTab('avatars')}
+                    className="grid size-12 shrink-0 place-items-center border border-white/30 text-2xl hover:border-[#17b8b8] focus-visible:outline-white"
                   >
                     <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
-                  </span>
+                  </button>
                 </div>
               </div>}
               />

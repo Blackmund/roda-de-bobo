@@ -327,7 +327,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
 
           {/* Input de Nome + Seletor de Avatar Embutido */}
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <input
                 ref={nameInputRef}
                 id="mobile-join-player-name"
@@ -347,13 +347,15 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               />
             </div>
 
-            <span
+            <button
+              type="button"
               data-testid="mobile-join-avatar-btn"
-              aria-hidden="true"
-              className="h-[48px] px-2 flex items-center justify-center text-2xl shrink-0"
+              aria-label="Escolher avatar"
+              onClick={() => setProfileTab('avatars')}
+              className="grid size-12 shrink-0 place-items-center border border-white/30 text-2xl hover:border-[#17b8b8] focus-visible:outline-white"
             >
               <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
-            </span>
+            </button>
           </div>
         </div>}
         />

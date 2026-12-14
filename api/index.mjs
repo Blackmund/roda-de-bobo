@@ -75040,6 +75040,7 @@ var avatarIllustrations_default = [
   { id: "lff", name: "LFF (Luisinho)", category: "bancada" },
   { id: "igor-rodrigues", name: "Igor Rodrigues", category: "bancada" },
   { id: "beltrao", name: "Beltr\xE3o", category: "bancada" },
+  { id: "chico-moedas", name: "Chico Moedas", category: "bancada" },
   { id: "bobo-da-roda", name: "Bobo da Roda", category: "resenha" },
   { id: "jabutilha", name: "Jabutilha", category: "resenha" },
   { id: "palavra-proibida", name: "Palavra proibida", category: "resenha" },
@@ -75103,9 +75104,18 @@ var avatarIllustrations_default = [
 // src/utils/avatarCatalog.ts
 var DEFAULT_AVATAR = "initials";
 var AVATAR_ILLUSTRATIONS = avatarIllustrations_default;
-var byId = new Map(AVATAR_ILLUSTRATIONS.map((avatar) => [avatar.id, avatar]));
+function avatarValue(id, format) {
+  return format === "static" && id !== DEFAULT_AVATAR ? `static:${id}` : id;
+}
+var choices = /* @__PURE__ */ new Map();
+for (const item of AVATAR_ILLUSTRATIONS) {
+  for (const format of ["animated", "static"]) {
+    const value = avatarValue(item.id, format);
+    choices.set(value, { ...item, format, value });
+  }
+}
 function getAvatarIllustration(value) {
-  return typeof value === "string" ? byId.get(value) : void 0;
+  return typeof value === "string" ? choices.get(value) : void 0;
 }
 
 // src/utils/retroAvatars.ts

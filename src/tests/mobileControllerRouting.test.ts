@@ -202,8 +202,8 @@ test('resolveControllerViewTarget routes game-over to game-over screen for both 
 });
 
 test('MobileGameOverView renders champion, ranking and host vs player actions', () => {
-  const p1 = makePlayer({ id: 'p1', name: 'Marco', score: 120, isVip: true });
-  const p2 = makePlayer({ id: 'p2', name: 'Ana', score: 80, isVip: false, isMasterControl: false });
+  const p1 = makePlayer({ id: 'p1', name: 'Marco', avatar: 'caze', score: 120, isVip: true });
+  const p2 = makePlayer({ id: 'p2', name: 'Ana', avatar: 'jabutilha', score: 80, isVip: false, isMasterControl: false });
   const room = makeRoom({
     screen: 'game-over',
     activeGame: 'limite',
@@ -237,6 +237,11 @@ test('MobileGameOverView renders champion, ranking and host vs player actions', 
     })
   );
   assert.ok(guestHtml.includes('data-testid="mobile-gameover-waiting-host"'));
+  for (const screen of [hostHtml, guestHtml]) {
+    assert.ok(screen.includes('src="/avatars/caze.svg"'));
+    assert.ok(screen.includes('src="/avatars/jabutilha.svg"'));
+    assert.ok(screen.includes('srcSet="/avatars/static/jabutilha.webp"'));
+  }
 });
 
 test('MobileStandaloneGameView renders titles for newer games like adedanha and com-terra', () => {

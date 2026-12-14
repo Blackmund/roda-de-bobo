@@ -15,12 +15,26 @@ type Illustration = { id: string; name: string; category: AvatarCategory };
 
 // Os IDs são gravados na sala. Renomeie os rótulos sem alterar os IDs.
 export const AVATAR_ILLUSTRATIONS = illustrations as Illustration[];
-const byId = new Map(AVATAR_ILLUSTRATIONS.map((avatar) => [avatar.id, avatar]));
+export type AvatarFormat = 'animated' | 'static';
+type AvatarChoice = Illustration & { format: AvatarFormat; value: string };
 
-export function getAvatarIllustration(value: unknown): Illustration | undefined {
-  return typeof value === 'string' ? byId.get(value) : undefined;
+// Os IDs existentes continuam apontando para a versão animada. A sala guarda só a chave da escolha.
+export function avatarValue(id: string, format: AvatarFormat): string {
+  return format === 'static' && id !== DEFAULT_AVATAR ? `static:${id}` : id;
 }
 
-export function avatarImageUrl(avatar: Illustration): string {
-  return `/avatars/${avatar.id}.webp`;
+const choices = new Map<string, AvatarChoice>();
+for (const item of AVATAR_ILLUSTRATIONS) {
+  for (const format of ['animated', 'static'] as const) {
+    const value = avatarValue(item.id, format);
+    choices.set(value, { ...item, format, value });
+  }
+}
+
+export function getAvatarIllustration(value: unknown): AvatarChoice | undefined {
+  return typeof value === 'string' ? choices.get(value) : undefined;
+}
+
+export function avatarImageUrl(avatar: Illustration & { format?: AvatarFormat }): string {
+  return avatar.format === 'static' ? `/avatars/static/${avatar.id}.webp` : `/avatars/${avatar.id}.svg`;
 }

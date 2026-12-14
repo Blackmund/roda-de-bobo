@@ -94,7 +94,10 @@ export function computePlayerRanking(
   currentPlayers.forEach((p) => {
     const key = p.name.trim().toLowerCase();
     const existing = map.get(key);
-    if (!existing) {
+    if (existing) {
+      // A sala define o avatar atual sem alterar os resultados acumulados.
+      if (p.avatar) existing.avatar = p.avatar;
+    } else {
       map.set(key, {
         id: p.id,
         name: p.name,

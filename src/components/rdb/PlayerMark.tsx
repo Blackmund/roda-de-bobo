@@ -35,21 +35,31 @@ export const PlayerMark: React.FC<{ p: Markable; className?: string }> = ({ p, c
   const tone = name ? playerTone(name) : 'cream';
   const illustration = getAvatarIllustration(p?.avatar);
   const [failedId, setFailedId] = useState<string>();
-  const image = illustration && failedId !== illustration.id ? illustration : undefined;
+  const image = illustration && failedId !== illustration.value ? illustration : undefined;
+  const url = image && avatarImageUrl(image);
   return (
     <span
       className={`rdb-mark rdb-mark--${tone}${className ? ' ' + className : ''}`}
-      data-avatar-id={image?.id}
+      data-avatar-id={image?.value}
       aria-hidden="true"
     >
       {image ? (
-        <img
-          src={avatarImageUrl(image)}
-          alt=""
-          decoding="async"
-          className="block w-full h-full min-h-0 min-w-0 object-contain"
-          onError={() => setFailedId(image.id)}
-        />
+        <picture className="contents">
+          {/* O navegador pode retomar a animação de um SVG em cache mesmo com #still. */}
+          {image.format === 'animated' && (
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet={avatarImageUrl({ ...image, format: 'static' })}
+            />
+          )}
+          <img
+            src={url}
+            alt=""
+            decoding="async"
+            className="block w-full h-full min-h-0 min-w-0 object-contain"
+            onError={() => setFailedId(image.value)}
+          />
+        </picture>
       ) : <span>{initials || '?'}</span>}
     </span>
   );

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Shuffle, X } from 'lucide-react';
+import { Check, Clapperboard, Image, Shuffle, X } from 'lucide-react';
 import {
   AVATAR_CATEGORIES,
   AVATAR_ILLUSTRATIONS,
   DEFAULT_AVATAR,
-  avatarImageUrl,
+  type AvatarFormat,
+  avatarValue,
   getAvatarIllustration
 } from '../utils/avatarCatalog';
 import {
@@ -43,6 +44,8 @@ export function RetroAvatarPicker({
   testIdPrefix = 'retro-avatar-picker'
 }: RetroAvatarPickerProps) {
   const selected = getAvatarIllustration(selectedAvatar);
+  const [preferredFormat, setPreferredFormat] = useState<AvatarFormat>(selected?.format ?? 'animated');
+  const format = selected?.format ?? preferredFormat;
   const categories = AVATAR_CATEGORIES.filter((category) =>
     AVATAR_ILLUSTRATIONS.some((item) => item.category === category.id)
   );
@@ -55,7 +58,20 @@ export function RetroAvatarPicker({
     amber: 'border-[#ffc93c] bg-[#ffc93c] text-[#0a0b1e]'
   }[accentColor];
 
-  function choose(avatar: string) {
+  // Ao sortear ou reabrir a galeria, revele a escolha sem deslocar a página do celular.
+  useEffect(() => {
+    const panel = grid.current;
+    const active = panel?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!panel || !active) return;
+    const top = active.offsetTop;
+    if (top < panel.scrollTop || top + active.offsetHeight > panel.scrollTop + panel.clientHeight) {
+      panel.scrollTop = top - (panel.clientHeight - active.offsetHeight) / 2;
+    }
+  }, [activeCategory, selectedAvatar]);
+
+  function choose(id: string, nextFormat = format) {
+    const avatar = avatarValue(id, nextFormat);
+    setPreferredFormat(nextFormat);
     sounds.playTick();
     if (remember && playerKeyForStorage) savePlayerAvatarPreference(playerKeyForStorage, avatar);
     if (remember && (playerId || playerName || fixedPlayerId)) {
@@ -66,8 +82,14 @@ export function RetroAvatarPicker({
     onSelect?.(avatar);
   }
 
+  function changeFormat(next: AvatarFormat) {
+    if (format === next) return;
+    if (selected) choose(selected.id, next);
+    else setPreferredFormat(next);
+  }
+
   function chooseRandom() {
-    const candidates = AVATAR_ILLUSTRATIONS.filter((item) => item.id !== selectedAvatar);
+    const candidates = AVATAR_ILLUSTRATIONS.filter((item) => item.id !== selected?.id);
     const item = candidates[Math.floor(Math.random() * candidates.length)];
     if (!item) return;
     changeCategory(item.category);
@@ -80,26 +102,48 @@ export function RetroAvatarPicker({
   }
 
   return (
-    <div data-testid={testIdPrefix} className={`space-y-2 border-2 border-[#17b8b8]/45 bg-[#10122b] ${compact ? 'p-2' : 'p-3'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-xl">
-          <PlayerMark p={{ name: playerName, avatar: selectedAvatar }} />
-          <p aria-live="polite" className="text-sm font-bold text-[#f5f2eb]">
-            {selected?.name ?? 'Iniciais do jogador'}
-          </p>
+    <div data-testid={testIdPrefix} className={`@container space-y-2 border-2 border-[#17b8b8]/45 bg-[#10122b] ${compact ? 'p-2' : 'p-3'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 text-[38px] @[268px]:text-[44px]">
+          <span key={selected?.value ?? DEFAULT_AVATAR} className="avatar-preview relative grid shrink-0">
+            <PlayerMark p={{ name: playerName, avatar: selectedAvatar }} />
+          </span>
+          <div className="min-w-0 text-sm font-bold leading-tight text-[#f5f2eb]">
+            <span className="block text-[10px] uppercase tracking-widest text-white/70">Seu avatar</span>
+            <p aria-live="polite" className="[overflow-wrap:anywhere]">{selected?.name ?? 'Iniciais'}</p>
+          </div>
         </div>
         <button
           type="button"
           data-testid={`${testIdPrefix}-random-btn`}
           disabled={!AVATAR_ILLUSTRATIONS.length}
           onClick={chooseRandom}
-          className="flex min-h-11 items-center gap-1.5 border border-[#ffc93c] px-2 text-xs font-bold text-[#ffc93c] hover:bg-[#ffc93c] hover:text-[#0a0b1e] disabled:opacity-50"
+          aria-label="Sortear avatar"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 border border-[#ffc93c] px-2 text-xs font-bold text-[#ffc93c] hover:bg-[#ffc93c] hover:text-[#0a0b1e] disabled:opacity-50"
         >
-          <Shuffle size={14} aria-hidden="true" /> Sortear
+          <Shuffle size={16} aria-hidden="true" /> <span className="hidden @[250px]:inline">Sortear</span>
         </button>
       </div>
 
-      <div role="group" aria-label="Categorias de avatares" className="flex gap-1.5 overflow-x-auto pb-1">
+      <div role="group" aria-label="Estilo do avatar" className="grid grid-cols-2 gap-1 bg-black/30 p-1">
+        {([
+          ['animated', 'Animado', Clapperboard],
+          ['static', 'Estático', Image]
+        ] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            data-testid={`${testIdPrefix}-format-${key}`}
+            aria-pressed={format === key}
+            onClick={() => changeFormat(key)}
+            className={`flex min-h-11 items-center justify-center gap-1.5 border text-xs font-bold ${format === key ? 'border-[#ffc93c] bg-[#ffc93c] text-[#0a0b1e]' : 'border-transparent text-white hover:border-white/60'}`}
+          >
+            <Icon size={16} aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="group" aria-label="Categorias de avatares" className="flex flex-wrap gap-1">
         {categories.map((category) => (
           <button
             key={category.id}
@@ -107,7 +151,7 @@ export function RetroAvatarPicker({
             data-testid={`${testIdPrefix}-tab-${category.id}`}
             aria-pressed={category.id === activeCategory}
             onClick={() => changeCategory(category.id)}
-            className={`min-h-11 shrink-0 border px-2.5 text-xs font-bold ${category.id === activeCategory ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
+            className={`min-h-11 grow border px-1 text-[11px] @[250px]:px-2 @[250px]:text-xs font-bold ${category.id === activeCategory ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
           >
             {category.name}
           </button>
@@ -119,10 +163,9 @@ export function RetroAvatarPicker({
         role="group"
         aria-label="Escolher avatar"
         data-testid={`${testIdPrefix}-grid`}
-        className="grid max-h-[min(56dvh,20rem)] grid-cols-[repeat(auto-fit,minmax(60px,1fr))] content-start gap-1.5 overflow-y-auto overscroll-y-contain p-0.5"
+        className="relative grid max-h-[clamp(12rem,46dvh,21rem)] grid-cols-3 @[348px]:grid-cols-[repeat(auto-fit,minmax(80px,1fr))] content-start gap-1.5 overflow-y-auto p-0.5"
       >
         {[{ id: DEFAULT_AVATAR, name: 'Iniciais' }, ...items].map((item) => {
-          const illustration = getAvatarIllustration(item.id);
           const isSelected = (selected?.id ?? DEFAULT_AVATAR) === item.id;
           return (
             <button
@@ -131,15 +174,14 @@ export function RetroAvatarPicker({
               aria-pressed={isSelected}
               data-testid={`${testIdPrefix}-option-${item.id}`}
               onClick={() => choose(item.id)}
-              className={`relative flex min-h-[74px] min-w-0 flex-col items-center justify-center gap-1 border p-1 text-center text-[11px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${isSelected ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
+              aria-label={item.name}
+              className={`avatar-choice relative flex min-h-[102px] min-w-0 flex-col items-center gap-1 border-2 px-0.5 py-1 text-center text-[11px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${isSelected ? changedStyle : 'border-transparent bg-white/5 text-white hover:border-white/60'}`}
             >
-              {illustration ? (
-                <img src={avatarImageUrl(illustration)} alt="" width={48} height={48} loading="lazy" decoding="async" />
-              ) : (
-                <span className="grid h-12 place-items-center text-xl"><PlayerMark p={{ name: playerName }} /></span>
-              )}
-              <span>{item.name}</span>
-              {isSelected && <Check aria-hidden="true" size={15} className="absolute right-0.5 top-0.5 rounded-full bg-[#0a0b1e] p-0.5 text-white" />}
+              <span className="avatar-thumbnail grid h-16 place-items-center text-[36px] @[268px]:text-[39px]">
+                <PlayerMark p={{ name: playerName, avatar: avatarValue(item.id, format) }} />
+              </span>
+              <span className="my-auto [overflow-wrap:anywhere]">{item.name}</span>
+              {isSelected && <Check aria-hidden="true" size={18} strokeWidth={3} className="absolute right-0 top-0 rounded-full bg-[#0a0b1e] p-0.5 text-white" />}
             </button>
           );
         })}
@@ -196,7 +238,8 @@ export function RetroAvatarModal({
           type="button"
           data-testid="retro-avatar-modal-close-btn"
           onClick={onClose}
-          className="flex min-h-11 items-center gap-1.5 border border-[#e6194b] bg-[#e6194b] px-3 text-xs font-bold text-white"
+          aria-label="Fechar"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 border border-[#e6194b] bg-[#e6194b] px-3 text-xs font-bold text-white"
         >
           <X size={16} aria-hidden="true" /> Fechar
         </button>

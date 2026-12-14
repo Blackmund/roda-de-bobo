@@ -1901,3 +1901,79 @@
 @media (min-width: 1024px) {
   .rdb-grid.rdb-grid--modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.rdb-mark[data-avatar-id] {
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.avatar-choice[aria-pressed="true"] .avatar-thumbnail {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-preview,
+  .avatar-choice[aria-pressed="true"] .avatar-thumbnail {
+    transform-origin: 50% 65%;
+    animation: avatar-pop 570ms cubic-bezier(.26, .08, .25, 1);
+  }
+
+  .avatar-preview { animation-delay: 65ms; }
+
+  .avatar-preview .rdb-mark[data-avatar-id] img {
+    animation: avatar-settle 560ms ease-in-out 85ms;
+    transform-origin: 50% 78%;
+  }
+
+  .avatar-preview::before,
+  .avatar-preview::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    width: .46em;
+    aspect-ratio: 1;
+    background: #ffc93c;
+    clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+    pointer-events: none;
+    opacity: 0;
+    animation: avatar-spark 395ms ease-out 245ms;
+  }
+
+  .avatar-preview::before { top: 9%; right: -4%; }
+  .avatar-preview::after {
+    bottom: 5%;
+    left: 0;
+    width: .32em;
+    background: #fff3cc;
+    animation-delay: 315ms;
+  }
+}
+
+@keyframes avatar-pop {
+  0% { transform: scale(1); }
+  16% {
+    transform: translateY(2px) rotate(3deg) scale(1.07, .85);
+    animation-timing-function: cubic-bezier(.14, .66, .31, 1);
+  }
+  41% {
+    transform: translateY(-6px) rotate(-6deg) scale(1.04, 1.13);
+    animation-timing-function: cubic-bezier(.55, 0, .84, .48);
+  }
+  63% { transform: translateY(1px) rotate(2deg) scale(1.1, .94); }
+  79% { transform: translateY(-2px) rotate(-1deg) scale(1.04, 1.08); }
+  91% { transform: translateY(.5px) scale(1.05, 1.02); }
+}
+
+@keyframes avatar-settle {
+  0%, 100% { transform: rotate(0); }
+  28% { transform: rotate(4deg); }
+  52% { transform: rotate(-6deg); }
+  78% { transform: rotate(2deg); }
+}
+
+@keyframes avatar-spark {
+  0% { transform: rotate(-30deg) scale(0); }
+  35%, 55% { opacity: 1; transform: scale(1.15); }
+  100% { transform: translateY(-5px) rotate(35deg) scale(.2); }
+}
