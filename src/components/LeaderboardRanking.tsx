@@ -113,7 +113,7 @@ export const LeaderboardRanking: React.FC<LeaderboardRankingProps> = ({
 
                     {/* Player Photo / Avatar Card with Red Outline */}
                     <div
-                      className="w-7 h-7 sm:w-10 sm:h-10 shrink-0 border-2 border-red-600 bg-slate-900/90 flex items-center justify-center text-sm sm:text-xl shadow-md overflow-hidden"
+                      className="w-7 h-7 sm:w-10 sm:h-10 shrink-0 rounded-full border-2 border-red-600 bg-slate-900/90 flex items-center justify-center text-sm sm:text-xl shadow-md overflow-hidden"
                       style={{ borderColor: entry.color || '#E6194B' }}
                     >
                       <PlayerMark p={entry} />

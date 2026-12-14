@@ -5,7 +5,6 @@ import {
   AVATAR_CATEGORIES,
   AVATAR_ILLUSTRATIONS,
   DEFAULT_AVATAR,
-  avatarImageUrl,
   getAvatarIllustration
 } from '../utils/avatarCatalog';
 import {
@@ -13,7 +12,8 @@ import {
   savePlayerAvatarPreference
 } from '../utils/retroAvatars';
 import { sounds } from '../utils/soundEffects';
-import { PlayerMark } from './rdb/PlayerMark';
+import { PlayerMark, playerInitials } from './rdb/PlayerMark';
+import { AvatarPortrait } from './rdb/AvatarPortrait';
 
 interface RetroAvatarPickerProps {
   selectedAvatar?: string;
@@ -83,7 +83,7 @@ export function RetroAvatarPicker({
     <div data-testid={testIdPrefix} className={`space-y-2 border-2 border-[#17b8b8]/45 bg-[#10122b] ${compact ? 'p-2' : 'p-3'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-xl">
-          <PlayerMark p={{ name: playerName, avatar: selectedAvatar }} />
+          <PlayerMark p={{ name: playerName, avatar: selectedAvatar }} priority={3} />
           <p aria-live="polite" className="text-sm font-bold text-[#f5f2eb]">
             {selected?.name ?? 'Iniciais do jogador'}
           </p>
@@ -134,7 +134,13 @@ export function RetroAvatarPicker({
               className={`relative flex min-h-[74px] min-w-0 flex-col items-center justify-center gap-1 border p-1 text-center text-[11px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${isSelected ? changedStyle : 'border-white/25 text-white hover:border-white'}`}
             >
               {illustration ? (
-                <img src={avatarImageUrl(illustration)} alt="" width={48} height={48} loading="lazy" decoding="async" />
+                <span className="block size-12 shrink-0" aria-hidden="true">
+                  <AvatarPortrait
+                    avatar={(isSelected && selectedAvatar) || illustration.id}
+                    fallback={playerInitials(illustration.name)}
+                    priority={-1}
+                  />
+                </span>
               ) : (
                 <span className="grid h-12 place-items-center text-xl"><PlayerMark p={{ name: playerName }} /></span>
               )}

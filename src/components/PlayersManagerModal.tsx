@@ -75,6 +75,11 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
   const [newLocalPlayerName, setNewLocalPlayerName] = useState('');
 
   const fixedStatsMap = loadFixedPlayersStats();
+  const activePlayer = (profile: { id?: string; name: string }) =>
+    room?.players.find((player) => (
+      (profile.id && (player.fixedPlayerId === profile.id || player.id === `fix-${profile.id}`)) ||
+      player.name.trim().toLowerCase() === profile.name.trim().toLowerCase()
+    ));
 
   const selectedFixedDef = FIXED_PLAYERS.find((fp) => fp.id === selectedPlayerId);
   const selectedStats: FixedPlayerLifetimeStats | undefined =
@@ -416,12 +421,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto">
                   {FIXED_PLAYERS.map((fp) => {
-                    const alreadyInRoom = room?.players.some(
-                      (p) =>
-                        p.fixedPlayerId === fp.id ||
-                        p.id === `fix-${fp.id}` ||
-                        p.name.trim().toLowerCase() === fp.name.trim().toLowerCase()
-                    );
+                    const alreadyInRoom = activePlayer(fp);
 
                     return (
                       <div
@@ -437,7 +437,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                           className="flex items-center gap-1.5 truncate cursor-pointer flex-1"
                           title="Ver histórico e estatísticas deste jogador"
                         >
-                          <span className="text-lg"><PlayerMark p={fp} /></span>
+                          <span className="text-lg"><PlayerMark p={alreadyInRoom ?? fp} /></span>
                           <span className="font-anton uppercase truncate text-white">{fp.name}</span>
                         </div>
 
@@ -536,7 +536,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                     : 'bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
-                <span><PlayerMark p={fp} /></span>
+                <span><PlayerMark p={activePlayer(fp) ?? fp} /></span>
                 <span className="font-anton uppercase">{fp.name}</span>
               </button>
             ))}
@@ -546,10 +546,10 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
           <div className="p-4 bg-gradient-to-r from-[#0e121d] via-[#090b12] to-[#140b12] border-2 border-red-900/60 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div
-                className="w-16 h-16 border-2 flex items-center justify-center text-4xl shadow-xl bg-black/80 shrink-0"
+                className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-4xl shadow-xl bg-black/80 shrink-0"
                 style={{ borderColor: selectedStats.color || '#E6194B' }}
               >
-                <PlayerMark p={selectedStats} />
+                <PlayerMark p={activePlayer(selectedStats) ?? selectedStats} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -788,7 +788,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                   className="p-3 bg-[#0d101a] border border-white/10 flex items-center justify-between gap-2.5 rounded hover:border-cyan-400/50 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-2xl shrink-0"><PlayerMark p={g} /></span>
+                    <span className="text-2xl shrink-0"><PlayerMark p={activePlayer(g) ?? g} /></span>
                     <div className="min-w-0">
                       <div className="font-anton text-sm text-white uppercase truncate">
                         {g.name}

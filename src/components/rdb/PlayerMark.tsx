@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { avatarImageUrl, getAvatarIllustration } from '../../utils/avatarCatalog';
+import React from 'react';
+import { getAvatarIllustration } from '../../utils/avatarCatalog';
+import { AvatarPortrait } from './AvatarPortrait';
 
 /**
  * Marca do jogador na identidade do programa. O tamanho acompanha a fonte de quem envolve.
@@ -29,28 +30,21 @@ export function playerTone(name: string): (typeof TONES)[number] {
   return TONES[h % TONES.length];
 }
 
-export const PlayerMark: React.FC<{ p: Markable; className?: string }> = ({ p, className }) => {
+export const PlayerMark: React.FC<{ p: Markable; className?: string; priority?: number }> = ({ p, className, priority }) => {
   const name = (p?.name || p?.playerName || '').trim();
   const initials = name ? playerInitials(name) : '';
   const tone = name ? playerTone(name) : 'cream';
   const illustration = getAvatarIllustration(p?.avatar);
-  const [failedId, setFailedId] = useState<string>();
-  const image = illustration && failedId !== illustration.id ? illustration : undefined;
+  const avatar = illustration ? p?.avatar : undefined;
   return (
     <span
       className={`rdb-mark rdb-mark--${tone}${className ? ' ' + className : ''}`}
-      data-avatar-id={image?.id}
+      data-avatar-id={avatar}
       aria-hidden="true"
     >
-      {image ? (
-        <img
-          src={avatarImageUrl(image)}
-          alt=""
-          decoding="async"
-          className="block w-full h-full min-h-0 min-w-0 object-contain"
-          onError={() => setFailedId(image.id)}
-        />
-      ) : <span>{initials || '?'}</span>}
+      {avatar
+        ? <AvatarPortrait key={avatar} avatar={avatar} fallback={initials || '?'} priority={priority} />
+        : <span>{initials || '?'}</span>}
     </span>
   );
 };
