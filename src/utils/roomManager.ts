@@ -406,7 +406,9 @@ export function useGameRoom(
       const pendingJoin = pendingJoinRequestRef.current;
       if (pendingJoin && newState.roomId === pendingJoin.roomCode &&
           newState.players.some((p) => p.deviceClientId === pendingJoin.clientId &&
-            (pendingJoin.avatar === undefined || p.avatar === pendingJoin.avatar))) {
+            (pendingJoin.avatar === undefined || p.avatar === pendingJoin.avatar ||
+              // a TV deu outra figura porque esta já era de alguém: a entrada valeu
+              newState.players.some((o) => o !== p && o.avatar === pendingJoin.avatar)))) {
         pendingJoinRequestRef.current = null;
       }
 

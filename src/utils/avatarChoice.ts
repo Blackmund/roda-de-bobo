@@ -52,13 +52,23 @@ export function acceptRemoteAvatarRequest(room: GameRoom, playerId: string, clie
 }
 
 /**
- * Lugar novo que pede um avatar ilustrado já usado por outra pessoa da sala (o celular sorteou sem ver a sala,
- * como na entrada por código): a TV sorteia outro livre. Iniciais ficam como estão.
+ * Entrada que pede um avatar ilustrado já usado por outra pessoa da sala (o celular sorteou sem ver a sala,
+ * como na entrada por código): fica a figura que o lugar já tinha, se estiver livre; senão a TV sorteia outra livre.
+ * O celular repete o pedido de entrada, então o mesmo pedido de novo não pode mudar a figura outra vez.
+ * Iniciais ficam como estão.
  */
-export function freeAvatarForNewSeat(players: Seated[], avatar: string, random?: () => number): string {
+export function freeAvatarForSeat(
+  players: Array<Seated & Pick<Player, 'id'>>,
+  seat: (Seated & Pick<Player, 'id'>) | undefined,
+  avatar: string,
+  random?: () => number
+): string {
   if (!getAvatarIllustration(avatar)) return avatar;
-  if (!players.some((p) => p.avatar === avatar)) return avatar;
-  return pickStarterAvatar(players, { last: '', random });
+  const others = seat ? players.filter((p) => p.id !== seat.id) : players;
+  const taken = (id?: string) => others.some((p) => p.avatar === id);
+  if (!taken(avatar)) return avatar;
+  if (seat?.avatar && !taken(seat.avatar)) return seat.avatar;
+  return pickStarterAvatar(others, { last: '', random });
 }
 
 /**
