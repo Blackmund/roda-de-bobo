@@ -5,8 +5,6 @@ import { validateNewPlayerName } from '../utils/roomManager';
 import { sounds } from '../utils/soundEffects';
 import { RetroAvatarModal } from './RetroAvatarPicker';
 import {
-  RETRO_AVATARS,
-  loadLastSelectedAvatar,
   resolvePlayerAvatar,
   saveLastSelectedAvatar,
   savePlayerAvatarPreference
@@ -30,6 +28,7 @@ import {
   ArrowRightLeft
 } from 'lucide-react';
 import { PlayerMark } from './rdb/PlayerMark';
+import { pickStarterAvatar } from '../utils/avatarChoice';
 
 interface PlayerRosterSelectorProps {
   players: Player[];
@@ -86,9 +85,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
 
   const [guestName, setGuestName] = useState('');
   const [guestTeam, setGuestTeam] = useState<TeamId>('A');
-  const [selectedGuestAvatar, setSelectedGuestAvatar] = useState<string>(() =>
-    loadLastSelectedAvatar(RETRO_AVATARS[0])
-  );
+  const [selectedGuestAvatar, setSelectedGuestAvatar] = useState<string>(() => pickStarterAvatar(players));
   const [showGuestAvatarModal, setShowGuestAvatarModal] = useState(false);
   const [editingAvatarPlayer, setEditingAvatarPlayer] = useState<Player | null>(null);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
@@ -246,6 +243,8 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
       isFixedPlayer: false
     });
     setGuestName('');
+    // o próximo convidado já ganha outra cara, que ninguém da sala usa
+    setSelectedGuestAvatar(pickStarterAvatar([...players, { avatar: selectedGuestAvatar }], { last: '' }));
     setGuestTeam((prev) => cyclePlayerTeamId(prev, activeTeamIds));
   };
 
@@ -455,9 +454,19 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
             + Adicionar Convidado:
           </label>
           <div className="flex items-center gap-1.5">
-            <span className="shrink-0 text-base" data-testid="pregame-guest-avatar-btn" aria-hidden="true">
-              <PlayerMark p={{ name: guestName.trim() || '?' }} />
-            </span>
+            <button
+              type="button"
+              className="shrink-0 text-2xl cursor-pointer border-2 border-transparent hover:border-[#ffc93c] focus-visible:border-[#ffc93c]"
+              data-testid="pregame-guest-avatar-btn"
+              aria-label="Escolher o avatar do convidado"
+              title="Escolher o avatar do convidado"
+              onClick={() => {
+                sounds.playTick();
+                setShowGuestAvatarModal(true);
+              }}
+            >
+              <PlayerMark p={{ name: guestName.trim() || '?', avatar: selectedGuestAvatar }} />
+            </button>
             <input
               id="pregame-guest-input"
               data-testid="pregame-guest-input"
@@ -511,7 +520,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                   </strong>
                 </span>
                 <span className="hidden sm:inline text-slate-400">
-                  Toque no avatar para personalizar
+                  Toque na figura para trocar o avatar
                 </span>
               </>
             ) : isIndividualMode ? (
@@ -523,7 +532,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                   </strong>
                 </span>
                 <span className="hidden sm:inline text-[#17B8B8]">
-                  Toque no ícone para trocar avatar
+                  Toque na figura para trocar o avatar
                 </span>
               </>
             ) : (
@@ -568,9 +577,19 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="text-base shrink-0" data-testid={`roster-edit-avatar-btn-${player.id}`}>
+                    <button
+                      type="button"
+                      className="text-xl shrink-0 cursor-pointer border-2 border-transparent hover:border-[#ffc93c] focus-visible:border-[#ffc93c]"
+                      data-testid={`roster-edit-avatar-btn-${player.id}`}
+                      aria-label={`Trocar o avatar de ${player.name}`}
+                      title="Trocar avatar"
+                      onClick={() => {
+                        sounds.playTick();
+                        setEditingAvatarPlayer(player);
+                      }}
+                    >
                       <PlayerMark p={player} />
-                    </span>
+                    </button>
                     <span className="font-bold text-white truncate">{player.name}</span>
                     {(sessionTrophies[player.id] || 0) > 0 && (
                       <span
@@ -664,9 +683,19 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                                 } transition-colors`}
                               >
                                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                  <span className="text-base shrink-0" data-testid={`roster-edit-avatar-btn-${player.id}`}>
+                                  <button
+                                    type="button"
+                                    className="text-xl shrink-0 cursor-pointer border-2 border-transparent hover:border-[#ffc93c] focus-visible:border-[#ffc93c]"
+                                    data-testid={`roster-edit-avatar-btn-${player.id}`}
+                                    aria-label={`Trocar o avatar de ${player.name}`}
+                                    title="Trocar avatar"
+                                    onClick={() => {
+                                      sounds.playTick();
+                                      setEditingAvatarPlayer(player);
+                                    }}
+                                  >
                                     <PlayerMark p={player} />
-                                  </span>
+                                  </button>
                                   <span className="font-bold text-white truncate">
                                     {player.name}
                                   </span>

@@ -10,8 +10,9 @@ import {
 } from '../utils/partyNetworkEngine';
 import { saveLastSelectedAvatar } from '../utils/retroAvatars';
 import { DEFAULT_AVATAR } from '../utils/avatarCatalog';
-import { RetroAvatarPicker } from './RetroAvatarPicker';
-import { AvatarProfileTabs } from './AvatarProfileTabs';
+import { pickStarterAvatar } from '../utils/avatarChoice';
+import { WhoAreYouCard } from './WhoAreYouCard';
+import { JOIN_COPY } from './joinCopy';
 import { DynamicQRCode } from './DynamicQRCode';
 import { resolvePublicShareOrigin } from '../utils/multiplayerRoomEngine';
 import { sounds } from '../utils/soundEffects';
@@ -21,14 +22,12 @@ import {
   X,
   ClipboardPaste,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   Copy,
   Check,
   Smartphone,
   Layers
 } from 'lucide-react';
-import { PlayerMark } from './rdb/PlayerMark';
 
 export interface ScreenJoinRoomProps {
   isOpen: boolean;
@@ -80,7 +79,8 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     undefined
   );
   const [selectedRole, setSelectedRole] = useState<PartyRole>('player');
-  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
+  // Ninguém entra sem cara: começa com o último avatar usado ou um sorteado que ninguém da sala tem.
+  const [starterAvatar] = useState<string>(() => pickStarterAvatar(room.players));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -125,9 +125,12 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
     room,
     currentClientId
   );
-  const selectedAvatar = chosenAvatar ?? quickSelectOptions.find(
+  const matchedSeat = quickSelectOptions.find(
     (seat) => seat.name.toLowerCase() === playerName.trim().toLowerCase()
-  )?.avatar ?? DEFAULT_AVATAR;
+  );
+  // Amigo da casa mantém o avatar dele; os outros ficam com o sorteado até trocar.
+  const selectedAvatar = chosenAvatar ?? (matchedSeat ? matchedSeat.avatar || DEFAULT_AVATAR : starterAvatar);
+  const avatarToSend = chosenAvatar ?? (matchedSeat ? undefined : starterAvatar);
 
   const handlePasteCode = async () => {
     sounds.playTick();
@@ -138,15 +141,15 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
         const cleaned = sanitizeRoomCode(clipText);
         if (cleaned) {
           setRoomCode(cleaned);
-          setPasteFeedback('✓ Código colado!');
+          setPasteFeedback(JOIN_COPY.pasted);
           window.setTimeout(() => setPasteFeedback(null), 2000);
           return;
         }
       }
-      setPasteFeedback('Digite manualmente');
+      setPasteFeedback(JOIN_COPY.pasteFailed);
       window.setTimeout(() => setPasteFeedback(null), 2000);
     } catch {
-      setPasteFeedback('Digite manualmente');
+      setPasteFeedback(JOIN_COPY.pasteFailed);
       window.setTimeout(() => setPasteFeedback(null), 2000);
     }
   };
@@ -176,26 +179,25 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
 
     if (cleanCode.length < 4) {
       sounds.playBuzzer();
-      setErrorMessage('Digite o código da sala de 4 a 6 caracteres (ex: K9X4M2).');
+      setErrorMessage(JOIN_COPY.errorCode);
       return;
     }
 
     if (!cleanName) {
-      setProfileTab('profile');
       sounds.playBuzzer();
-      setErrorMessage('Selecione seu nome da casa ou digite seu apelido para entrar.');
+      setErrorMessage(JOIN_COPY.errorName);
+      nameInputRef.current?.focus();
       return;
     }
 
     // nome repetido ou de IA nao toma o lugar de ninguem: avisa e sugere "Carla 2"
     const nameCheck = checkJoinName(cleanCode === room.roomId ? room : { players: [] }, cleanName, currentClientId);
     if (!nameCheck.ok) {
-      setProfileTab('profile');
       sounds.playBuzzer();
       if (nameCheck.suggestion) setPlayerName(nameCheck.suggestion);
       setErrorMessage(
         nameCheck.suggestion
-          ? `${nameCheck.message} Que tal "${nameCheck.suggestion}"? Toque em entrar de novo.`
+          ? JOIN_COPY.nameTaken(nameCheck.message, nameCheck.suggestion)
           : nameCheck.message
       );
       return;
@@ -211,7 +213,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
       const payload = {
         roomCode: cleanCode,
         playerName: cleanName,
-        avatar: chosenAvatar,
+        avatar: avatarToSend,
         role: selectedRole,
         fixedPlayerId: selectedFixedPlayerId,
         color: selectedColor
@@ -263,7 +265,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                 </span>
               </div>
               <p className="text-[11px] font-mono-code text-slate-400">
-                Escolha como entrar: digitando o código ou escaneando o QR Code pelo smartphone
+                {JOIN_COPY.intro}
               </p>
             </div>
           </div>
@@ -331,7 +333,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                       htmlFor="join-room-code-input"
                       className="text-xs font-mono-code font-bold uppercase tracking-wider text-cyan-300"
                     >
-                      1. CÓDIGO DA SALA (6 DÍGITOS)
+                      {JOIN_COPY.codeLabel}
                     </label>
                     <button
                       type="button"
@@ -340,7 +342,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                       className="px-2.5 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-300 font-mono-code text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <ClipboardPaste size={12} />
-                      <span>{pasteFeedback || 'Colar código'}</span>
+                      <span>{pasteFeedback || JOIN_COPY.paste}</span>
                     </button>
                   </div>
 
@@ -369,10 +371,12 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                   </div>
                 </div>
 
+                <p className="text-[11px] font-mono-code text-slate-400">{JOIN_COPY.codeHint}</p>
+
                 {/* Papel na Sala */}
                 <div className="space-y-1.5 pt-2 border-t border-white/10">
                   <span className="text-[10px] font-mono-code font-bold uppercase text-slate-400 block">
-                    Modo de Conexão:
+                    {JOIN_COPY.roleLabel}
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -388,7 +392,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                           : 'border-slate-800 bg-black text-slate-400 hover:text-white'
                       }`}
                     >
-                      <span>🙋‍♂️ Jogador</span>
+                      <span>{JOIN_COPY.rolePlayer}</span>
                     </button>
                     <button
                       type="button"
@@ -403,93 +407,30 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                           : 'border-slate-800 bg-black text-slate-400 hover:text-white'
                       }`}
                     >
-                      <span>👑 Anfitrião / Telão</span>
+                      <span>{JOIN_COPY.roleMaster}</span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* Coluna Direita: Identificação, Jogadores da Casa e Avatar */}
-              <AvatarProfileTabs
-                value={profileTab}
-                onChange={setProfileTab}
-                avatars={
-                  <RetroAvatarPicker
-                    selectedAvatar={selectedAvatar}
-                    playerName={playerName.trim() || 'Jogador'}
-                    remember={false}
-                    onSelectAvatar={setChosenAvatar}
-                  />
-                }
-                profile={<div className="space-y-3 bg-[#0d101a] border border-white/10 p-4 rounded">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="join-room-name-input"
-                    className="text-xs font-mono-code font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1"
-                  >
-                    <Sparkles size={12} />
-                    <span>2. IDENTIFICAÇÃO DO JOGADOR</span>
-                  </label>
-                  <span className="text-[10px] font-mono-code text-slate-400">
-                    1 clique no elenco
-                  </span>
-                </div>
-
-                {/* Elenco Rápido */}
-                <div
-                  data-testid="join-room-quick-seats"
-                  className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"
-                >
-                  {quickSelectOptions.map((seat) => {
-                    const isSelected =
-                      playerName.trim().toLowerCase() === seat.name.trim().toLowerCase();
-                    return (
-                      <button
-                        key={seat.id}
-                        type="button"
-                        data-testid={`join-room-seat-${seat.id}`}
-                        onClick={() => handleSelectQuickSeat(seat)}
-                        className={`px-2.5 py-1 border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer rounded ${
-                          isSelected
-                            ? 'bg-cyan-500/25 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.35)]'
-                            : 'bg-black border-slate-700 hover:border-cyan-400 text-slate-200'
-                        }`}
-                      >
-                        <span><PlayerMark p={seat} /></span>
-                        <span>{seat.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Input de Nome e Seletor de Avatar */}
-                <div className="flex items-center gap-2 pt-1 border-t border-white/10">
-                  <input
-                    ref={nameInputRef}
-                    id="join-room-name-input"
-                    data-testid="join-room-name-input"
-                    type="text"
-                    value={playerName}
-                    onChange={(e) => {
-                      setPlayerName(e.target.value);
-                      setSelectedFixedPlayerId(undefined);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    placeholder="Ou digite seu apelido..."
-                    maxLength={24}
-                    className="flex-1 bg-black border-2 border-slate-700 focus:border-cyan-400 focus:outline-none rounded px-3 py-2 text-white font-bold text-sm placeholder:text-slate-600"
-                  />
-
-                  <span
-                    data-testid="join-room-avatar-btn"
-                    aria-hidden="true"
-                    className="h-[42px] px-2 flex items-center justify-center text-xl shrink-0"
-                  >
-                    <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
-                  </span>
-                </div>
-              </div>}
-              />
+              {/* Coluna Direita: quem é você, com a cara e o nome juntos */}
+              <div className="bg-[#0d101a] border border-white/10 p-4 rounded">
+                <WhoAreYouCard
+                  testIdPrefix="join-room"
+                  seatTestId={(id) => `join-room-seat-${id}`}
+                  playerName={playerName}
+                  onNameChange={(name) => {
+                    setPlayerName(name);
+                    setSelectedFixedPlayerId(undefined);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  quickSelectOptions={quickSelectOptions}
+                  onSelectSeat={handleSelectQuickSeat}
+                  selectedAvatar={selectedAvatar}
+                  onSelectAvatar={setChosenAvatar}
+                  nameInputRef={nameInputRef}
+                />
+              </div>
             </div>
 
             {errorMessage && (
@@ -508,8 +449,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
               disabled={isSubmitting}
               className="w-full py-3.5 rounded font-anton text-lg uppercase tracking-wider bg-gradient-to-r from-cyan-400 via-[#17B8B8] to-rose-500 text-black font-black shadow-[0_0_25px_rgba(23,184,184,0.45)] hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
             >
-              <span>{isSubmitting ? 'SINCRONIZANDO SALA...' : 'ENTRAR NA SALA AGORA'}</span>
-              <ArrowRight size={18} />
+              <span>{isSubmitting ? JOIN_COPY.submitting : JOIN_COPY.submit}</span>
             </button>
           </form>
         ) : (

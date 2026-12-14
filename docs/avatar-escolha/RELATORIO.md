@@ -183,3 +183,26 @@ Todas estão em [capturas/](capturas/):
 | `34-socel-anfitriao-desembola.png` | Só celulares: o dono só escolhe o avatar depois de iniciar o jogo |
 | `37-socel-convidado-depois.png` | Só celulares: Desembola no celular convidado |
 | `38-umatela-jogadores.png` | Uma tela só: "Toque no avatar para personalizar", e o toque não funciona |
+
+## Implementado (P1 + P2)
+
+Capturas do depois em [capturas-depois/](capturas-depois/), servidor local com TV e celulares emulados (Pixel 7).
+
+| Antes | Depois |
+|---|---|
+| `04-cel-entrada-aba-avatares.png` (abas Perfil/Avatares) | `01-cel-entrada-qr.png` e `02-cel-gaveta-aberta.png`: cartão "Quem é você?" com avatar sorteado, selo TROCAR e gaveta |
+| `10-cel2-entrar-por-codigo.png` (outra tela, "?") | `06-cel2-entrada-codigo.png`: mesmo cartão e mesmos textos |
+| `12-cel2-controle-sem-avatar.png` (iniciais) | `07-cel2-controle-avatar-sorteado.png`: entra já com avatar |
+| `14-cel2-lobby-aba-avatares.png` (picker empurra a tela) | `09-cel2-lobby-gaveta.png`: gaveta por cima; `10-tv-aviso-troca.png`: aviso na TV |
+| `23-cel2-desembola-jogando.png` | `12`/`17b`: sem troca durante a rodada; `13`, `15`, `19`, `20`: troca entre rodadas e no fim, com aviso na TV |
+| `27-cel1-limite.png` | `22`: sem troca na rodada; `24`/`25`: troca depois da revelação; `27`: fim |
+| `37-socel-convidado-depois.png` | `30`–`32`: Só celulares, entrada e aviso no celular do anfitrião |
+| `38-umatela-jogadores.png` (toque não funcionava) | `41`–`44`: Uma tela só, a gaveta abre para convidado e para amigo da casa |
+
+O que mudou no código:
+
+* Cartão compartilhado `WhoAreYouCard` nas duas entradas, com textos em `joinCopy.ts`. O avatar inicial vem de `pickStarterAvatar`: o último escolhido, se estiver livre; se não, um sorteado entre os livres. Amigo da casa tocado na lista mantém nome e avatar dele.
+* `AvatarSheet` (gaveta de baixo, por cima da tela) reaproveita o `RetroAvatarPicker` com Sortear, categorias e grade.
+* No controle: avatar grande com TROCAR no topo do lobby, sem abas. Também aparece a barra `ControllerAvatarBar` entre rodadas e no fim da partida, só nos momentos que `isBetweenRounds` reconhece.
+* A troca vai como ação `SET_AVATAR`, que a TV aplica mesmo durante o Desembola, quando ela recusa estado inteiro vindo do celular. A TV mostra `AvatarChangeToast` por 3,5 s.
+* Uma tela só: o botão do convidado e o avatar de cada jogador da lista abrem o `RetroAvatarModal`. A frase passou a ser "Toque na figura para trocar o avatar".

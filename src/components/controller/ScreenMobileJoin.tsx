@@ -8,12 +8,12 @@ import {
   sanitizeRoomCode
 } from '../../utils/partyNetworkEngine';
 import { saveLastSelectedAvatar } from '../../utils/retroAvatars';
-import { RetroAvatarPicker } from '../RetroAvatarPicker';
-import { AvatarProfileTabs } from '../AvatarProfileTabs';
+import { WhoAreYouCard } from '../WhoAreYouCard';
+import { JOIN_COPY } from '../joinCopy';
+import { pickStarterAvatar } from '../../utils/avatarChoice';
 import { DEFAULT_AVATAR } from '../../utils/avatarCatalog';
 import { sounds } from '../../utils/soundEffects';
 import { RdbLogo } from '../rdb/RdbLogo';
-import { PlayerMark } from '../rdb/PlayerMark';
 
 export interface ScreenMobileJoinProps {
   room: GameRoom;
@@ -53,7 +53,8 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     undefined
   );
   const [selectedRole, setSelectedRole] = useState<PartyRole>('player');
-  const [profileTab, setProfileTab] = useState<'profile' | 'avatars'>('profile');
+  // Ninguém entra sem cara: começa com o último avatar usado ou um sorteado que ninguém da sala tem.
+  const [starterAvatar] = useState<string>(() => pickStarterAvatar(room.players));
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
@@ -64,9 +65,12 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
     room,
     currentClientId
   );
-  const selectedAvatar = chosenAvatar ?? quickSelectOptions.find(
+  const matchedSeat = quickSelectOptions.find(
     (seat) => seat.name.toLowerCase() === playerName.trim().toLowerCase()
-  )?.avatar ?? DEFAULT_AVATAR;
+  );
+  // Amigo da casa mantém o avatar dele; os outros ficam com o sorteado até trocar.
+  const selectedAvatar = chosenAvatar ?? (matchedSeat ? matchedSeat.avatar || DEFAULT_AVATAR : starterAvatar);
+  const avatarToSend = chosenAvatar ?? (matchedSeat ? undefined : starterAvatar);
 
   // If opened via QR Code with ?room=XXXX, focus straight on the name input
   useEffect(() => {
@@ -84,15 +88,15 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
         const cleaned = sanitizeRoomCode(clipText);
         if (cleaned) {
           setRoomCode(cleaned);
-          setPasteFeedback('✓ Código colado!');
+          setPasteFeedback(JOIN_COPY.pasted);
           window.setTimeout(() => setPasteFeedback(null), 2000);
           return;
         }
       }
-      setPasteFeedback('Área de transferência vazia');
+      setPasteFeedback(JOIN_COPY.pasteFailed);
       window.setTimeout(() => setPasteFeedback(null), 2000);
     } catch {
-      setPasteFeedback('Digite o código manualmente');
+      setPasteFeedback(JOIN_COPY.pasteFailed);
       window.setTimeout(() => setPasteFeedback(null), 2000);
     }
   };
@@ -113,26 +117,25 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
 
     if (cleanCode.length < 3) {
       sounds.playBuzzer();
-      setErrorMessage('Digite um código de sala válido (ex: BOBO).');
+      setErrorMessage(JOIN_COPY.errorCode);
       return;
     }
 
     if (!cleanName) {
-      setProfileTab('profile');
       sounds.playBuzzer();
-      setErrorMessage('Escolha seu nome acima ou digite seu apelido para entrar.');
+      setErrorMessage(JOIN_COPY.errorName);
+      nameInputRef.current?.focus();
       return;
     }
 
     // nome repetido ou de IA nao toma o lugar de ninguem: avisa e sugere "Carla 2"
     const nameCheck = checkJoinName(cleanCode === room.roomId ? room : { players: [] }, cleanName, currentClientId);
     if (!nameCheck.ok) {
-      setProfileTab('profile');
       sounds.playBuzzer();
       if (nameCheck.suggestion) setPlayerName(nameCheck.suggestion);
       setErrorMessage(
         nameCheck.suggestion
-          ? `${nameCheck.message} Que tal "${nameCheck.suggestion}"? Toque em entrar de novo.`
+          ? JOIN_COPY.nameTaken(nameCheck.message, nameCheck.suggestion)
           : nameCheck.message
       );
       return;
@@ -148,7 +151,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
       onJoinSession({
         roomCode: cleanCode,
         playerName: cleanName,
-        avatar: chosenAvatar,
+        avatar: avatarToSend,
         role: selectedRole,
         fixedPlayerId: selectedFixedPlayerId,
         color: selectedColor
@@ -201,7 +204,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
         </header>
 
         <p className="text-xs text-slate-300 text-center px-2 leading-relaxed">
-          Digite o código exibido na tela principal da TV, escolha seu nome e entre na partida.
+          {JOIN_COPY.intro}
         </p>
       </div>
 
@@ -218,7 +221,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               htmlFor="mobile-join-room-code"
               className="text-xs font-mono-code font-black uppercase tracking-wider text-slate-200"
             >
-              CÓDIGO DA SALA
+              {JOIN_COPY.codeLabel}
             </label>
             <button
               type="button"
@@ -226,7 +229,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               onClick={handlePasteCode}
               className="min-h-[44px] px-2.5 py-2 text-xs font-mono-code font-bold text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer flex items-center gap-1"
             >
-              <span>{pasteFeedback || 'Colar código'}</span>
+              <span>{pasteFeedback || JOIN_COPY.paste}</span>
             </button>
           </div>
 
@@ -255,113 +258,38 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               data-testid="mobile-join-qr-badge"
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-mono-code font-bold"
             >
-              <span>✓ Sala encontrada via QR Code</span>
+              <span>✓ Sala encontrada pelo QR Code</span>
             </div>
           )}
 
           <p className="text-[11px] text-slate-400 font-mono-code">
-            Código de 4 a 6 letras/números exibido no topo da TV.
+            {JOIN_COPY.codeHint}
           </p>
         </div>
 
-        {/* Campo 2 — Seu Nome (Your Name) + Atalho de 1-Toque ("Quem é você?") */}
-        <AvatarProfileTabs
-          value={profileTab}
-          onChange={setProfileTab}
-          avatars={
-            <RetroAvatarPicker
-              selectedAvatar={selectedAvatar}
-              playerName={playerName.trim() || 'Jogador'}
-              remember={false}
-              onSelectAvatar={setChosenAvatar}
-            />
-          }
-          profile={<div className="space-y-2.5 pt-1 border-t border-slate-800/80">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="mobile-join-player-name"
-              className="text-xs font-mono-code font-black uppercase tracking-wider text-slate-200"
-            >
-              SEU NOME • QUEM É VOCÊ?
-            </label>
-            <span className="text-[10px] font-mono-code text-cyan-400">
-              Toque em 1 clique ou digite
-            </span>
-          </div>
-
-          {/* Pílulas de Seleção Rápida ("Quem é você?") */}
-          <div
-            data-testid="mobile-join-quick-seats"
-            className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-0.5"
-          >
-            {quickSelectOptions.map((seat) => {
-              const isSelected =
-                playerName.trim().toLowerCase() === seat.name.trim().toLowerCase();
-
-              return (
-                <button
-                  key={seat.id}
-                  type="button"
-                  data-testid={`mobile-join-seat-pill-${seat.id}`}
-                  onClick={() => handleSelectQuickSeat(seat)}
-                  className={`min-h-[44px] rounded-full px-3.5 py-2 border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.35)]'
-                      : 'bg-slate-800/80 border-slate-700 hover:border-cyan-400 text-slate-200'
-                  }`}
-                >
-                  <span className="text-sm leading-none"><PlayerMark p={seat} /></span>
-                  <span>{seat.name}</span>
-                  {seat.isAlreadyInRoomOnTv && !seat.isClaimedByAnotherPhone && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-mono-code uppercase">
-                      TV
-                    </span>
-                  )}
-                  {seat.isClaimedByAnotherPhone && (
-                    <span className="text-[9px] font-mono-code text-emerald-400">●</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Input de Nome + Seletor de Avatar Embutido */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <input
-                ref={nameInputRef}
-                id="mobile-join-player-name"
-                data-testid="mobile-join-name-input"
-                type="text"
-                value={playerName}
-                onChange={(e) => {
-                  setPlayerName(e.target.value);
-                  setSelectedFixedPlayerId(undefined);
-                  if (errorMessage) setErrorMessage(null);
-                }}
-                placeholder="Seu nome ou apelido..."
-                maxLength={24}
-                autoComplete="nickname"
-                enterKeyHint="go"
-                className="w-full bg-slate-950 border-2 border-slate-800 focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-3 text-white font-bold text-base placeholder:text-slate-600 transition-colors"
-              />
-            </div>
-
-            <span
-              data-testid="mobile-join-avatar-btn"
-              aria-hidden="true"
-              className="h-[48px] px-2 flex items-center justify-center text-2xl shrink-0"
-            >
-              <PlayerMark p={{ name: playerName.trim() || '?', avatar: selectedAvatar }} />
-            </span>
-          </div>
-        </div>}
-        />
+        {/* Campo 2 — Quem é você: a cara e o nome juntos */}
+        <div className="pt-1 border-t border-slate-800/80">
+          <WhoAreYouCard
+            testIdPrefix="mobile-join"
+            seatTestId={(id) => `mobile-join-seat-pill-${id}`}
+            playerName={playerName}
+            onNameChange={(name) => {
+              setPlayerName(name);
+              setSelectedFixedPlayerId(undefined);
+              if (errorMessage) setErrorMessage(null);
+            }}
+            quickSelectOptions={quickSelectOptions}
+            onSelectSeat={handleSelectQuickSeat}
+            selectedAvatar={selectedAvatar}
+            onSelectAvatar={setChosenAvatar}
+            nameInputRef={nameInputRef}
+          />
+        </div>
 
         {/* Seletor de Papel na Sala (Modo Individual vs. Controle Mestre) */}
         <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
           <div className="text-[10px] font-mono-code text-slate-400 uppercase font-bold">
-            SEU PAPEL NA PARTIDA:
+            {JOIN_COPY.roleLabel}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -377,7 +305,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'
               }`}
             >
-              <span>Entrar como Jogador</span>
+              <span>{JOIN_COPY.rolePlayer}</span>
             </button>
 
             <button
@@ -393,7 +321,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'
               }`}
             >
-              <span>Controle Mestre (VIP)</span>
+              <span>{JOIN_COPY.roleMaster}</span>
             </button>
           </div>
         </div>
@@ -414,7 +342,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
           disabled={isConnecting}
           className="w-full py-4 rounded-full font-black text-lg uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-rose-500 text-white shadow-[0_0_25px_rgba(6,182,212,0.4)] hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
         >
-          {isConnecting ? 'CONECTANDO À TV...' : 'ENTRAR NA SESSÃO ➔'}
+          {isConnecting ? JOIN_COPY.submitting : JOIN_COPY.submit}
         </button>
       </form>
 
