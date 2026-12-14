@@ -1,5 +1,6 @@
 import { GameRoom, Player, TeamId } from '../types/game';
 import { FIXED_PLAYERS } from './fixedPlayers';
+import { freeAvatarForNewSeat } from './avatarChoice';
 import { getActiveTeamIds, pickLeastPopulatedTeam } from './teamUtils';
 import {
   RETRO_AVATARS,
@@ -460,7 +461,7 @@ export function claimOrRegisterPlayerInRoom(
   // nome ja usado por outro lugar (que nao da para assumir): entra como "Carla 2"
   const finalName = existingSeat ? requestedName : suggestFreeName(room, requestedName);
 
-  const finalAvatar = resolvePlayerAvatar({
+  const resolvedAvatar = resolvePlayerAvatar({
     explicitAvatar: validPlayerAvatar(request.avatar) ?? validPlayerAvatar(existingSeat?.avatar),
     playerId: existingSeat?.id || request.clientId,
     name: finalName,
@@ -468,6 +469,8 @@ export function claimOrRegisterPlayerInRoom(
     fixedDefaultAvatar: fixedDef?.avatar,
     indexFallback: room.players.length
   });
+  // lugar novo não repete a figura de quem já está na sala (o celular pode ter sorteado sem ver a sala)
+  const finalAvatar = existingSeat || fixedDef ? resolvedAvatar : freeAvatarForNewSeat(room.players, resolvedAvatar);
 
   const finalColor =
     request.color ||

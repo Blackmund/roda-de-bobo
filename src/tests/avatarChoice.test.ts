@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AVATAR_ILLUSTRATIONS } from '../utils/avatarCatalog.ts';
-import { applyAvatarRequest, avatarChangeMessage, isBetweenRounds, pickStarterAvatar, withPlayerAvatar } from '../utils/avatarChoice.ts';
+import { acceptRemoteAvatarRequest, applyAvatarRequest, avatarChangeMessage, canChangeAvatarNow, freeAvatarForNewSeat, isBetweenRounds, pickStarterAvatar, withPlayerAvatar } from '../utils/avatarChoice.ts';
+import { claimOrRegisterPlayerInRoom } from '../utils/partyNetworkEngine.ts';
+import { JOIN_COPY } from '../components/joinCopy.ts';
 import { createDefaultRoom } from '../utils/roomManager.ts';
 import type { GameRoom, Player } from '../types/game.ts';
 
@@ -82,4 +84,50 @@ test('o pedido de troca do celular só vale para o lugar desse celular', () => {
   assert.equal(applyAvatarRequest(room, 'z', 'cel-ana', ids[7]), room, 'jogador que não está na sala');
   assert.equal(applyAvatarRequest(room, 'a', 'cel-ana', ids[0]), room, 'mesmo avatar não republica a sala');
   assert.equal(applyAvatarRequest(room, 'b', undefined, ids[9]).players[1].avatar, ids[9], 'troca feita no próprio aparelho');
+});
+
+test('entrada por código: a TV não deixa o lugar novo repetir o avatar de quem já está na sala', () => {
+  const room = createDefaultRoom('ABC123', 'host');
+  const ana = claimOrRegisterPlayerInRoom(room, { clientId: 'cel-ana', playerName: 'Ana', role: 'player', roomCode: 'ABC123', avatar: 'tapete-do-estadio' } as any).nextRoom;
+  assert.equal(ana.players.find((p) => p.name === 'Ana')?.avatar, 'tapete-do-estadio');
+  const bia = claimOrRegisterPlayerInRoom(ana, { clientId: 'cel-bia', playerName: 'Bia', role: 'player', roomCode: 'ABC123', avatar: 'tapete-do-estadio' } as any).nextRoom;
+  const biaAvatar = bia.players.find((p) => p.name === 'Bia')?.avatar;
+  assert.notEqual(biaAvatar, 'tapete-do-estadio');
+  assert.ok(ids.includes(biaAvatar!), 'Bia continua com uma ilustração');
+  // o mesmo celular voltando mantém a figura dele
+  const volta = claimOrRegisterPlayerInRoom(bia, { clientId: 'cel-ana', playerName: 'Ana', role: 'player', roomCode: 'ABC123', avatar: 'tapete-do-estadio' } as any).nextRoom;
+  assert.equal(volta.players.find((p) => p.name === 'Ana')?.avatar, 'tapete-do-estadio');
+});
+
+test('avatar livre e iniciais passam sem troca na entrada', () => {
+  assert.equal(freeAvatarForNewSeat([{ avatar: ids[0] }], ids[1]), ids[1]);
+  assert.equal(freeAvatarForNewSeat([{ avatar: 'initials' }], 'initials'), 'initials');
+  assert.notEqual(freeAvatarForNewSeat([{ avatar: ids[0] }], ids[0], () => 0), ids[0]);
+});
+
+test('a TV recusa SET_AVATAR com a rodada rolando ou sem o aparelho do dono do lugar', () => {
+  const players = [
+    { id: 'a', name: 'Ana', avatar: ids[0], team: 'A', deviceClientId: 'cel-ana' },
+    { id: 'b', name: 'Beto', avatar: ids[1], team: 'B', deviceClientId: 'cel-beto' }
+  ] as Player[];
+  const lobby = { ...createDefaultRoom('ABC123', 'host'), players } as GameRoom;
+  const des = (phase: string) => ({ ...lobby, screen: 'playing', activeGame: 'desembola', desembola: { phase } }) as unknown as GameRoom;
+  const fim = { ...lobby, screen: 'game-over' } as GameRoom;
+
+  assert.equal(canChangeAvatarNow(lobby), true);
+  assert.equal(canChangeAvatarNow(fim), true);
+  assert.equal(canChangeAvatarNow(des('reveal')), true);
+  assert.equal(canChangeAvatarNow(des('playing')), false);
+
+  assert.equal(acceptRemoteAvatarRequest(lobby, 'a', 'cel-ana', ids[7]).players[0].avatar, ids[7], 'lobby');
+  assert.equal(acceptRemoteAvatarRequest(des('reveal'), 'a', 'cel-ana', ids[7]).players[0].avatar, ids[7], 'entre rodadas');
+  assert.equal(acceptRemoteAvatarRequest(fim, 'a', 'cel-ana', ids[7]).players[0].avatar, ids[7], 'fim da partida');
+  const rolando = des('playing');
+  assert.equal(acceptRemoteAvatarRequest(rolando, 'a', 'cel-ana', ids[7]), rolando, 'rodada rolando');
+  assert.equal(acceptRemoteAvatarRequest(lobby, 'a', 'cel-beto', ids[7]), lobby, 'aparelho de outro jogador');
+  assert.equal(acceptRemoteAvatarRequest(lobby, 'a', undefined, ids[7]), lobby, 'pedido sem aparelho');
+});
+
+test('o campo do nome tem uma dica curta, que cabe em 360 px ao lado da figura', () => {
+  assert.ok(JOIN_COPY.namePlaceholder.length <= 16, JOIN_COPY.namePlaceholder);
 });

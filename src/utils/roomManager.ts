@@ -60,7 +60,7 @@ import { actsAsRoomHost, ownsDesembola, type DesembolaDevice } from '../app/dese
 import {
   acceptFromOutside, inDesembolaMatch, isFarFuture, isImpossibleForPhone, resumeOwnMatch, revisionToBeat, takesOccupiedSeat
 } from './desembolaGuard';
-import { applyAvatarRequest } from './avatarChoice';
+import { acceptRemoteAvatarRequest, applyAvatarRequest } from './avatarChoice';
 import { bindDesembolaDevice, desembolaHostKey, forgetDesembolaDevice, removeStored } from './desembolaStore';
 import { isOwnRoom, rememberOwnRoom } from './ownRooms';
 import { setSeatNotice } from './seatNotice';
@@ -771,7 +771,8 @@ export function useGameRoom(
         if (action.actionType === 'SET_AVATAR') {
           // Pedido do celular: a TV aplica, inclusive no Desembola, em que ela não aceita a sala inteira vinda de fora.
           const avatar = validPlayerAvatar(action.payload?.avatar);
-          if (avatar) broadcastState((prev) => applyAvatarRequest(prev, action.playerId, action.clientId, avatar));
+          // Só no lobby, entre rodadas e no fim, e só para o lugar do próprio aparelho.
+          if (avatar) broadcastState((prev) => acceptRemoteAvatarRequest(prev, action.playerId, action.clientId, avatar));
         }
       },
       onClientPing: (ping) => {

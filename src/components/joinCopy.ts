@@ -6,6 +6,8 @@ export const JOIN_COPY = {
   paste: 'Colar código',
   pasted: '✓ Código colado!',
   pasteFailed: 'Digite o código',
+  /** curto para caber ao lado da figura em 360 px */
+  namePlaceholder: 'Nome ou apelido',
   roleLabel: 'Como você entra',
   rolePlayer: 'Jogador',
   roleMaster: 'Controle mestre (VIP)',

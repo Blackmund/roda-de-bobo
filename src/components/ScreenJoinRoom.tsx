@@ -80,7 +80,11 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
   );
   const [selectedRole, setSelectedRole] = useState<PartyRole>('player');
   // Ninguém entra sem cara: começa com o último avatar usado ou um sorteado que ninguém da sala tem.
-  const [starterAvatar] = useState<string>(() => pickStarterAvatar(room.players));
+  const [starterAvatar, setStarterAvatar] = useState<string>(() => pickStarterAvatar(room.players));
+  // a sala chegou ou mudou e alguém já usa a figura sorteada: sorteia outra livre
+  useEffect(() => {
+    if (room.players.some((p) => p.avatar === starterAvatar)) setStarterAvatar(pickStarterAvatar(room.players));
+  }, [room.players, starterAvatar]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);

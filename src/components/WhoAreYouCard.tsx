@@ -3,6 +3,7 @@ import type { QuickSelectSeatOption } from '../utils/partyNetworkEngine';
 import { AvatarFaceButton, AvatarSheet } from './AvatarSheet';
 import { PlayerMark } from './rdb/PlayerMark';
 import { sounds } from '../utils/soundEffects';
+import { JOIN_COPY } from './joinCopy';
 
 interface WhoAreYouCardProps {
   /** Prefixo dos data-testid: cada tela de entrada mantém os seus. */
@@ -39,7 +40,7 @@ export function WhoAreYouCard({
         Quem é você?
       </label>
 
-      <div className="flex items-center gap-3 border-2 border-[#17b8b8] bg-[#10122b] p-3">
+      <div className="flex items-center gap-2 border-2 border-[#17b8b8] bg-[#10122b] p-2.5 min-[400px]:gap-3 min-[400px]:p-3">
         <AvatarFaceButton
           testId={`${testIdPrefix}-avatar-btn`}
           name={shownName}
@@ -57,11 +58,11 @@ export function WhoAreYouCard({
             type="text"
             value={playerName}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder="Seu nome ou apelido"
+            placeholder={JOIN_COPY.namePlaceholder}
             maxLength={24}
             autoComplete="nickname"
             enterKeyHint="go"
-            className="w-full border-2 border-[#17b8b8] bg-black px-3 py-2.5 text-base font-bold text-white placeholder:text-slate-500 focus:border-[#ffc93c] focus:outline-none"
+            className="w-full min-w-0 border-2 border-[#17b8b8] bg-black px-2.5 py-2.5 text-base font-bold text-white placeholder:text-slate-500 focus:border-[#ffc93c] focus:outline-none"
           />
           <p className="text-xs text-[#b9bdd4]">Toque na figura para trocar</p>
         </div>

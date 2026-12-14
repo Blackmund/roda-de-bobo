@@ -37,6 +37,30 @@ export function applyAvatarRequest(room: GameRoom, playerId: string, clientId: s
   return withPlayerAvatar(room, playerId, avatar);
 }
 
+/** Momentos em que dá para trocar o avatar: fora da partida (lobby, preparação, fim) ou no fim de uma rodada. */
+export function canChangeAvatarNow(room: GameRoom): boolean {
+  return room.screen !== 'playing' || isBetweenRounds(room);
+}
+
+/**
+ * Pedido SET_AVATAR que chega à TV vindo de um celular. Sem aparelho identificado, ou com a rodada rolando,
+ * a TV recusa e devolve a mesma sala.
+ */
+export function acceptRemoteAvatarRequest(room: GameRoom, playerId: string, clientId: string | undefined, avatar: string): GameRoom {
+  if (!clientId || !canChangeAvatarNow(room)) return room;
+  return applyAvatarRequest(room, playerId, clientId, avatar);
+}
+
+/**
+ * Lugar novo que pede um avatar ilustrado já usado por outra pessoa da sala (o celular sorteou sem ver a sala,
+ * como na entrada por código): a TV sorteia outro livre. Iniciais ficam como estão.
+ */
+export function freeAvatarForNewSeat(players: Seated[], avatar: string, random?: () => number): string {
+  if (!getAvatarIllustration(avatar)) return avatar;
+  if (!players.some((p) => p.avatar === avatar)) return avatar;
+  return pickStarterAvatar(players, { last: '', random });
+}
+
 /**
  * Fim de rodada de cada jogo: o placar está na tela e ninguém está jogando, então dá para trocar o avatar
  * sem atrapalhar a partida. Jogo que não está aqui não deixa trocar durante a partida.
