@@ -74995,6 +74995,7 @@ var avatarIllustrations_default = [
   { id: "lff", name: "LFF (Luisinho)", category: "bancada" },
   { id: "igor-rodrigues", name: "Igor Rodrigues", category: "bancada" },
   { id: "beltrao", name: "Beltr\xE3o", category: "bancada" },
+  { id: "chico-moedas", name: "Chico Moedas", category: "bancada" },
   { id: "bobo-da-roda", name: "Bobo da Roda", category: "resenha" },
   { id: "jabutilha", name: "Jabutilha", category: "resenha" },
   { id: "palavra-proibida", name: "Palavra proibida", category: "resenha" },
@@ -75060,7 +75061,8 @@ var DEFAULT_AVATAR = "initials";
 var AVATAR_ILLUSTRATIONS = avatarIllustrations_default;
 var byId = new Map(AVATAR_ILLUSTRATIONS.map((avatar) => [avatar.id, avatar]));
 function getAvatarIllustration(value) {
-  return typeof value === "string" ? byId.get(value) : void 0;
+  if (typeof value !== "string") return void 0;
+  return byId.get(value.startsWith("static:") ? value.slice("static:".length) : value);
 }
 
 // src/utils/retroAvatars.ts
@@ -75290,9 +75292,10 @@ function resolvePlayerAvatar(options, customStorage) {
 
 // src/utils/avatarChoice.ts
 function pickStarterAvatar(players, options = {}) {
-  const used = new Set(players.map((p2) => p2.avatar).filter(Boolean));
+  const used = new Set(players.map((p2) => getAvatarIllustration(p2.avatar)?.id));
   const last = options.last ?? loadLastSelectedAvatar("");
-  if (getAvatarIllustration(last) && !used.has(last)) return last;
+  const lastIllustration = getAvatarIllustration(last);
+  if (lastIllustration && !used.has(lastIllustration.id)) return last;
   const free = AVATAR_ILLUSTRATIONS.filter((item) => !used.has(item.id));
   const pool = free.length ? free : AVATAR_ILLUSTRATIONS;
   const random = options.random ?? Math.random;
@@ -75301,7 +75304,10 @@ function pickStarterAvatar(players, options = {}) {
 function freeAvatarForSeat(players, seat, avatar, random) {
   if (!getAvatarIllustration(avatar)) return avatar;
   const others = seat ? players.filter((p2) => p2.id !== seat.id) : players;
-  const taken = (id) => others.some((p2) => p2.avatar === id);
+  const taken = (value) => {
+    const id = getAvatarIllustration(value)?.id;
+    return id !== void 0 && others.some((p2) => getAvatarIllustration(p2.avatar)?.id === id);
+  };
   if (!taken(avatar)) return avatar;
   if (seat?.avatar && !taken(seat.avatar)) return seat.avatar;
   return pickStarterAvatar(others, { last: "", random });

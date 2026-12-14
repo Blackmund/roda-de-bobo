@@ -94,7 +94,9 @@ export function computePlayerRanking(
   currentPlayers.forEach((p) => {
     const key = p.name.trim().toLowerCase();
     const existing = map.get(key);
-    if (!existing) {
+    if (existing) {
+      if (p.avatar) existing.avatar = p.avatar;
+    } else {
       map.set(key, {
         id: p.id,
         name: p.name,

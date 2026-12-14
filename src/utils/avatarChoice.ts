@@ -9,9 +9,10 @@ export function pickStarterAvatar(
   players: Seated[],
   options: { last?: string; random?: () => number } = {}
 ): string {
-  const used = new Set(players.map((p) => p.avatar).filter(Boolean));
+  const used = new Set(players.map((p) => getAvatarIllustration(p.avatar)?.id));
   const last = options.last ?? loadLastSelectedAvatar('');
-  if (getAvatarIllustration(last) && !used.has(last)) return last;
+  const lastIllustration = getAvatarIllustration(last);
+  if (lastIllustration && !used.has(lastIllustration.id)) return last;
   const free = AVATAR_ILLUSTRATIONS.filter((item) => !used.has(item.id));
   const pool = free.length ? free : AVATAR_ILLUSTRATIONS;
   const random = options.random ?? Math.random;
@@ -65,7 +66,10 @@ export function freeAvatarForSeat(
 ): string {
   if (!getAvatarIllustration(avatar)) return avatar;
   const others = seat ? players.filter((p) => p.id !== seat.id) : players;
-  const taken = (id?: string) => others.some((p) => p.avatar === id);
+  const taken = (value?: string) => {
+    const id = getAvatarIllustration(value)?.id;
+    return id !== undefined && others.some((p) => getAvatarIllustration(p.avatar)?.id === id);
+  };
   if (!taken(avatar)) return avatar;
   if (seat?.avatar && !taken(seat.avatar)) return seat.avatar;
   return pickStarterAvatar(others, { last: '', random });

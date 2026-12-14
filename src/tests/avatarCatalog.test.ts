@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AVATAR_CATEGORIES, AVATAR_ILLUSTRATIONS, DEFAULT_AVATAR, avatarImageUrl } from '../utils/avatarCatalog.ts';
+import { AVATAR_CATEGORIES, AVATAR_ILLUSTRATIONS, DEFAULT_AVATAR, avatarImageUrl, getAvatarIllustration } from '../utils/avatarCatalog.ts';
+import { freeAvatarForSeat, pickStarterAvatar } from '../utils/avatarChoice.ts';
 import { normalizeRoomState } from '../utils/normalizeRoomState.ts';
 import { claimOrRegisterPlayerInRoom, reconnectPlayerInRoom } from '../utils/partyNetworkEngine.ts';
 import { validPlayerAvatar } from '../utils/retroAvatars.ts';
@@ -9,16 +10,27 @@ import { createDefaultRoom } from '../utils/roomManager.ts';
 
 test('cada ilustração do catálogo tem um ID exclusivo e um arquivo próprio', () => {
   const ids = AVATAR_ILLUSTRATIONS.map(({ id }) => id);
-  assert.ok(ids.length >= 56);
+  assert.equal(ids.length, 64);
   assert.equal(new Set(ids).size, ids.length);
   for (const avatar of AVATAR_ILLUSTRATIONS) {
     assert.match(avatar.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     assert.ok(avatar.name.trim());
     assert.ok(AVATAR_CATEGORIES.some(({ id }) => id === avatar.category));
     assert.equal(validPlayerAvatar(avatar.id), avatar.id);
-    const file = new URL(`../../public${avatarImageUrl(avatar)}`, import.meta.url);
-    assert.ok(statSync(file).size > 0);
+    assert.equal(validPlayerAvatar(`static:${avatar.id}`), `static:${avatar.id}`);
+    assert.equal(getAvatarIllustration(`static:${avatar.id}`)?.id, avatar.id);
+    const svg = new URL(`../../public${avatarImageUrl(avatar)}`, import.meta.url);
+    assert.match(readFileSync(svg, 'utf8'), /@keyframes/);
+    const webp = new URL(`../../public${avatarImageUrl(avatar, 'static')}`, import.meta.url);
+    assert.equal(readFileSync(webp).subarray(8, 12).toString(), 'WEBP');
   }
+});
+
+test('o sorteio trata os formatos estático e animado como o mesmo personagem', () => {
+  const [first, second] = AVATAR_ILLUSTRATIONS;
+  const players = [{ id: 'ana', avatar: `static:${first.id}` }];
+  assert.equal(pickStarterAvatar(players, { last: first.id, random: () => 0 }), second.id);
+  assert.equal(freeAvatarForSeat(players, undefined, first.id, () => 0), second.id);
 });
 
 test('reentrada e reconexão mantêm o avatar da vaga quando não há uma nova escolha válida', () => {

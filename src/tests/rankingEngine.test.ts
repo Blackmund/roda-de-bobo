@@ -64,3 +64,26 @@ test('Ranking Engine: includes fixed players and breaks ties by total victories'
     assert.ok(entry.participations >= entry.victories);
   });
 });
+
+test('o ranking usa o avatar atual da sala sem mudar o histórico de convidados ou de jogadores fixos', () => {
+  const stats: SessionStats = {
+    totalMatches: 1, victoriesA: 1, victoriesB: 0, totalPointsA: 10, totalPointsB: 0,
+    history: [{
+      id: 'anterior', gameId: 'limite', gameName: 'Limite', timestamp: 1, theme: 'Geral',
+      scoreA: 10, scoreB: 0, roundsPlayed: 1, winnerTeam: 'A',
+      playerScores: [{ id: 'ana', name: 'Ana', team: 'A', score: 10, avatar: 'donan' }]
+    }]
+  };
+  const guest: Player = {
+    id: 'ana', name: 'Ana', team: 'A', avatar: 'caze', color: '#17B8B8', score: 0,
+    powerCards: { ligacao: true, troca: true, x2: true, menos1: true },
+    connected: true, lastActive: 0, isVip: false
+  };
+  const fixed = { ...guest, id: 'fix-gisele', name: 'Gisele', avatar: 'jabutilha' };
+  const ranking = computePlayerRanking(stats, [guest, fixed]);
+  const ana = ranking.find((p) => p.name === guest.name);
+  assert.equal(ana?.avatar, 'caze');
+  assert.equal(ana?.participations, 1);
+  assert.equal(stats.history[0].playerScores?.[0].avatar, 'donan');
+  assert.equal(ranking.find((p) => p.name === fixed.name && p.isFixedPlayer)?.avatar, 'jabutilha');
+});

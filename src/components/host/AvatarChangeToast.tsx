@@ -39,7 +39,7 @@ export function AvatarChangeToast({ players }: { players: Player[] }) {
       data-testid="tv-avatar-change-toast"
       className="pointer-events-none fixed left-1/2 top-20 z-[1200] flex -translate-x-1/2 items-center gap-3 border-2 border-[#0a0b1e] bg-[#17b8b8] py-2 pl-2 pr-5 text-[#0a0b1e] shadow-[6px_6px_0_#0a0b1e]"
     >
-      <span className="text-4xl leading-none"><PlayerMark p={notice.player} /></span>
+      <span className="text-4xl leading-none"><PlayerMark p={notice.player} priority={4} /></span>
       <span className="font-anton text-2xl uppercase tracking-wide">{notice.text}</span>
     </div>
   );

@@ -23,7 +23,7 @@ export function AvatarFaceButton({ name, avatar, size = 'lg', onClick, testId }:
       aria-label={`Trocar avatar${name ? ` de ${name}` : ''}`}
       className={`rdb-avatar-face relative shrink-0 cursor-pointer border-[3px] border-[#f5f2eb] bg-[#10122b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffc93c] ${box}`}
     >
-      <PlayerMark p={{ name: name || '?', avatar }} className="!block !h-full !w-full [&>span]:grid [&>span]:h-full [&>span]:place-items-center" />
+      <PlayerMark p={{ name: name || '?', avatar }} priority={2} className="!h-full !w-full" />
       <span
         aria-hidden="true"
         className={`absolute -bottom-2 -right-2 border-2 border-[#0a0b1e] bg-[#ffc93c] px-1.5 py-0.5 font-black uppercase leading-none text-[#0a0b1e] ${size === 'lg' ? 'text-[11px]' : 'text-[10px]'}`}

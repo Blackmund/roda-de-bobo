@@ -1,6 +1,10 @@
 # Avatares da Roda de Bobo
 
-A [prancha para aprovação](prancha.webp) mostra a coleção em tamanho ampliado e com uma amostra de cada arte a 48 px. Os arquivos do jogo ficam em `public/avatars/`, em WebP quadrado de 224 × 224 px. O manifesto `src/utils/avatarIllustrations.json` associa cada arquivo a um ID permanente, a um nome acessível em português e a uma categoria.
+A coleção tem 64 figuras. As [pranchas dos SVGs](colecao.png) e dos [WebPs estáticos](estaticos.png) registram as duas versões. O manifesto `src/utils/avatarIllustrations.json` associa cada figura a um ID permanente, a um nome em português e a uma categoria.
+
+- `public/avatars/<id>.svg` contém as animações e a composição circular.
+- `public/avatars/static/<id>.webp` contém a variante estática transparente de 384 × 384 px.
+- A [prancha anterior](prancha.webp) registra a coleção de 63 WebPs legados, ainda disponível nos endereços originais.
 
 ## Direção de arte
 
@@ -14,11 +18,15 @@ As ilustrações foram geradas individualmente pela ferramenta de imagem integra
 
 ## Integração com o Desembola
 
-- Reutilize `PlayerMark` com o jogador da sala, incluindo o campo `avatar`. A marca escolhe a figura pelo ID do catálogo e usa as iniciais quando a arte não se aplica ou falha ao carregar. Um nome visível continua identificando o jogador.
-- `AvatarProfileTabs` e `RetroAvatarPicker` são as peças de interface. A galeria só monta ao abrir a aba Avatares e só renderiza as imagens da categoria ativa.
-- A escolha usa o campo `Player.avatar` e o transporte existente da sala. Os valores legados continuam legíveis e o ID `initials` representa a escolha explícita de usar as iniciais. A entrada envia a escolha somente quando ela é feita, de modo que a vaga reconectada possa conservar o seu próprio avatar.
-- As duas branches do Desembola têm dois arquivos em comum com esta entrega. Em `roomManager` (motor), preserve a confirmação de entrada junto do tratamento de revisões da partida. Em `ScreenMobileController` (visual), preserve a aba do perfil e a opção do Desembola no controle. Se houver mudanças simultâneas no servidor, regenere `api/index.mjs` no estado integrado com `npm run build:api`.
+- Reutilize `PlayerMark` com o jogador da sala, incluindo o campo `avatar`. Ele compartilha com a gaveta o carregamento pela área visível. Até seis retratos simultâneos podem rodar em SVG animado por documento. Os demais retratos visíveis, e todos em dispositivos com movimento reduzido, usam WebP. Se os arquivos aplicáveis falharem, a marca usa as iniciais.
+- O cartão **Quem é você?** e o controle abrem `AvatarSheet`, que usa `RetroAvatarPicker`. A galeria mostra as opções da categoria ativa. A prévia e o aviso de troca têm prioridade sobre as miniaturas.
+- `Player.avatar` continua guardando o ID. `initials` representa a escolha explícita das iniciais. A leitura aceita também `static:<id>` da coleção de origem, e o sorteio trata as duas variantes como a mesma figura.
 
 ## Validação
 
 A conferência local usou Chromium com a TV e os celulares em contextos separados. Um jogador sem controle mestre escolheu o avatar na entrada, trocou o avatar na sala, recarregou e voltou à mesma vaga. A TV acompanhou a troca e a volta para as iniciais. A galeria foi testada por teclado, em 360 × 500 e 640 × 310 px, e a entrada sem avatar escolhido abriu sem requisitar arquivos da galeria.
+
+### Coleção animada
+
+- **Peso.** Os 64 SVGs somam 1,8 MB, ou 622 KB com gzip (média de 28 KB, máximo de 50 KB). Os 64 WebPs estáticos somam 3,1 MB (média de 48 KB, máximo de 59 KB). Nenhum arquivo entra no bundle. Cada retrato só pede o seu arquivo quando aparece na tela, e um retrato que sai da tela fica parado no WebP em vez de voltar às iniciais.
+- **Roteiro.** `python scripts/avatar-integration-local.py full|desembola|limite|local|compare` usa o servidor em `http://localhost:4182` (`NODE_ENV=production PORT=4182 npx tsx server.ts` depois de `npm run build`). As capturas e o GIF ficam em [`integracao/`](integracao/). O roteiro cobre a entrada por QR e por código, a gaveta, o topo do controle, a troca no lobby com aviso na TV, o movimento reduzido, Desembola e Limite até o fim, Uma tela só com oito convidados (6 animações e o resto em WebP) e o celular de 360 px.
