@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Boto galante</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -3.5s infinite}
+.tilt{animation:tilt 7.1s ease-in-out -3.5s infinite}
+.blink{animation:blink 4.6s linear -3.5s infinite}
+.wink{animation:wink 7.1s ease-in-out -3.5s infinite}
+.smirk{animation:smirk 7.1s ease-in-out -3.5s infinite}
+.hat{animation:hat 7.1s ease-in-out -3.5s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes tilt{0%{transform:none}4.23%{transform:rotate(-4deg)}18.31%{transform:rotate(4deg)}32.39%{transform:rotate(-4deg)}36.62%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes wink{0%{transform:none}4.23%{transform:none}18.14%{transform:none}20.34%{transform:scaleY(0.08)}26.2%{transform:scaleY(0.08)}28.39%{transform:none}40.85%{transform:none}45.07%,100%{transform:none}}
+@keyframes smirk{0%{transform:none}4.23%{transform:none}14.37%{transform:none}20.45%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}31.27%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}38.03%{transform:none}42.25%,100%{transform:none}}
+@keyframes hat{0%{transform:none}4.23%{transform:none}14.93%{transform:none}19.21%{transform:translateY(-5px) rotate(-6deg)}24.03%{transform:translateY(1px)}30.99%{transform:none}35.21%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<path d="M8 106 C10 90 22 84 34 82 H66 C78 84 90 90 92 106 Z">
+</path>
+<path d="M38 82 L50 104 L62 82 Z" stroke-width="7.6">
+</path>
+<g class="tilt" style="transform-origin:50px 86px">
+<path d="M24 50 C24 30 34 22 50 22 C66 22 76 30 76 50 C76 74 66 86 50 86 C34 86 24 74 24 50 Z">
+</path>
+<path d="M32 68 C32 56 40 55 50 55 C60 55 68 56 68 68 C68 78 60 82 50 82 C40 82 32 78 32 68 Z" stroke-width="7.8">
+</path>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(38 45) scale(0.88)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="wink" style="transform-origin:50px 45px">
+<g transform="translate(62 45) scale(0.88)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="smirk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(1)">
+<path d="M-8 2 C-2 4 5 2 9 -3 M10.4 -5 C12 -3.4 11.6 -1.6 10 -0.4" fill="none" stroke-width="8">
+</path>
+</g>
+</g>
+<g class="hat" style="transform-origin:50px 30px">
+<path d="M28 28 C28 12 34 5 42 7 C46 9 54 9 58 7 C66 5 72 12 72 28 Z">
+</path>
+<path d="M28 20 C40 24 60 24 72 20 V29 H28 Z" stroke-width="7">
+</path>
+<path d="M8 29 C20 24 80 24 92 29 C86 38 70 36 50 36 C30 36 14 38 8 29 Z">
+</path>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<path d="M8 106 C10 90 22 84 34 82 H66 C78 84 90 90 92 106 Z" fill="#f5f2eb">
+</path>
+<path d="M38 82 L50 104 L62 82 Z" fill="#17b8b8" stroke-width="2.6">
+</path>
+<g class="tilt" style="transform-origin:50px 86px">
+<path d="M24 50 C24 30 34 22 50 22 C66 22 76 30 76 50 C76 74 66 86 50 86 C34 86 24 74 24 50 Z" fill="#e6194b">
+</path>
+<path d="M32 68 C32 56 40 55 50 55 C60 55 68 56 68 68 C68 78 60 82 50 82 C40 82 32 78 32 68 Z" fill="#f5f2eb" stroke-width="2.8">
+</path>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(38 45) scale(0.88)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="wink" style="transform-origin:50px 45px">
+<g transform="translate(62 45) scale(0.88)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="smirk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(1)">
+<path d="M-8 2 C-2 4 5 2 9 -3 M10.4 -5 C12 -3.4 11.6 -1.6 10 -0.4" fill="none" stroke-width="3">
+</path>
+</g>
+</g>
+<g class="hat" style="transform-origin:50px 30px">
+<path d="M28 28 C28 12 34 5 42 7 C46 9 54 9 58 7 C66 5 72 12 72 28 Z" fill="#f5f2eb">
+</path>
+<path d="M28 20 C40 24 60 24 72 20 V29 H28 Z" fill="#0a0b1e" stroke-width="2">
+</path>
+<path d="M8 29 C20 24 80 24 92 29 C86 38 70 36 50 36 C30 36 14 38 8 29 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

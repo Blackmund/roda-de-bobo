@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Ninja Furtivo</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -1.8s infinite}
+.look{animation:look 6.1s ease-in-out -1.8s infinite}
+.wag{animation:wag 6.1s ease-in-out -1.8s infinite}
+.blink{animation:blink 4.6s linear -1.8s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes look{0%{transform:none}4.92%{transform:none}13.18%{transform:none}18.69%{transform:translateX(-2.4px)}27.87%{transform:translateX(-2.4px)}33.38%{transform:translateX(2.4px)}43.48%{transform:translateX(2.4px)}50.82%{transform:none}55.74%,100%{transform:none}}
+@keyframes wag{0%{transform:none}4.92%{transform:rotate(-6deg)}15.57%{transform:rotate(6deg)}26.23%{transform:rotate(-6deg)}36.89%{transform:rotate(6deg)}47.54%{transform:rotate(-6deg)}52.46%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="look" style="transform-origin:50px 50px">
+<g class="wag" style="transform-origin:82px 34px">
+<path d="M80 32 L98 20 L95 34 L100 47 L82 42 Z">
+</path>
+</g>
+<path d="M12 104 C13 88 24 82 50 82 C76 82 87 88 88 104 Z">
+</path>
+<path d="M16 50 C16 24 30 9 50 9 C70 9 84 24 84 50 C84 74 70 88 50 88 C30 88 16 74 16 50 Z" stroke-width="7.6">
+</path>
+<path d="M17 34 C36 27 64 27 83 34 L84 43 C64 36 36 36 16 43 Z" stroke-width="7.4">
+</path>
+<path d="M22 50 C34 43 66 43 78 50 C78 62 68 66 50 64 C32 66 22 62 22 50 Z">
+</path>
+<g class="blink" style="transform-origin:50px 54px">
+<g transform="translate(38 54) scale(0.96)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 54px">
+<g transform="translate(62 54) scale(0.96)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path d="M31 46 L45 50.6 M69 46 L55 50.6" stroke-width="9.4">
+</path>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="look" style="transform-origin:50px 50px">
+<g class="wag" style="transform-origin:82px 34px">
+<path d="M80 32 L98 20 L95 34 L100 47 L82 42 Z" fill="#17b8b8">
+</path>
+</g>
+<path d="M12 104 C13 88 24 82 50 82 C76 82 87 88 88 104 Z" fill="#0a0b1e">
+</path>
+<path d="M16 50 C16 24 30 9 50 9 C70 9 84 24 84 50 C84 74 70 88 50 88 C30 88 16 74 16 50 Z" fill="#0a0b1e" stroke="#f5f2eb" stroke-width="2.6">
+</path>
+<path d="M17 34 C36 27 64 27 83 34 L84 43 C64 36 36 36 16 43 Z" fill="#17b8b8" stroke-width="2.4">
+</path>
+<path d="M22 50 C34 43 66 43 78 50 C78 62 68 66 50 64 C32 66 22 62 22 50 Z" fill="#f5f2eb">
+</path>
+<g class="blink" style="transform-origin:50px 54px">
+<g transform="translate(38 54) scale(0.96)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 54px">
+<g transform="translate(62 54) scale(0.96)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path d="M31 46 L45 50.6 M69 46 L55 50.6" stroke-width="4.4">
+</path>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

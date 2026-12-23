@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Disquete 3.5"</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.6s infinite}
+.tilt{animation:tilt 6.4s ease-in-out -0.6s infinite}
+.slide{animation:slide 6.4s ease-in-out -0.6s infinite}
+.blink{animation:blink 4.6s linear -0.6s infinite}
+.talk{animation:talk 6.4s ease-in-out -0.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes tilt{0%{transform:none}4.69%{transform:rotate(-4deg)}20.31%{transform:rotate(4deg)}35.94%{transform:rotate(-4deg)}40.63%,100%{transform:none}}
+@keyframes slide{0%{transform:none}4.69%{transform:none}17.34%{transform:translateX(-11px)}22.97%{transform:translateX(-11px)}32.81%{transform:none}37.5%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.69%{transform:none}11.72%{transform:scale(0.94, 0.6)}18.75%{transform:none}25.78%{transform:scale(0.94, 0.6)}32.81%{transform:none}37.5%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<path d="M14 12 H76 L87 23 V88 H14 Z">
+</path>
+<g class="slide" style="transform-origin:50px 20px">
+<rect x="29" y="12" width="40" height="22">
+</rect>
+<rect x="54" y="16" width="8" height="14" stroke="none">
+</rect>
+</g>
+<rect x="22" y="43" width="57" height="45">
+</rect>
+<path d="M22 50 H79" stroke-width="8.6">
+</path>
+<g class="blink" style="transform-origin:50px 62px">
+<g transform="translate(39.5 62) scale(0.9)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 62px">
+<g transform="translate(60.5 62) scale(0.9)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 72.6px">
+<g transform="translate(50 74.6) scale(0.74)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<path d="M14 12 H76 L87 23 V88 H14 Z" fill="#17b8b8">
+</path>
+<g class="slide" style="transform-origin:50px 20px">
+<rect x="29" y="12" width="40" height="22" fill="#f5f2eb">
+</rect>
+<rect x="54" y="16" width="8" height="14" fill="#0a0b1e" stroke="none">
+</rect>
+</g>
+<rect x="22" y="43" width="57" height="45" fill="#f5f2eb">
+</rect>
+<path d="M22 50 H79" stroke="#e6194b" stroke-width="3.6">
+</path>
+<g class="blink" style="transform-origin:50px 62px">
+<g transform="translate(39.5 62) scale(0.9)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 62px">
+<g transform="translate(60.5 62) scale(0.9)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 72.6px">
+<g transform="translate(50 74.6) scale(0.74)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

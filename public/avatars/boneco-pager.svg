@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Pager Retrô</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.8s infinite}
+.shake{animation:shake 5.7s linear -0.8s infinite}
+.blink{animation:blink 4.6s linear -0.8s infinite}
+.talk{animation:talk 5.7s ease-in-out -0.8s infinite}
+.pulse{animation:pulse 5.7s ease-in-out -0.8s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shake{0%{transform:none}5.26%{transform:none}6.74%{transform:translateX(-2.2px) rotate(-2.4deg)}8.7%{transform:translateX(2.2px) rotate(2.4deg)}10.67%{transform:translateX(-2.2px) rotate(-2.4deg)}12.63%{transform:translateX(2.2px) rotate(2.4deg)}14.6%{transform:translateX(-2.2px) rotate(-2.4deg)}16.56%{transform:none}29.82%{transform:none}31.3%{transform:translateX(-2.2px) rotate(-2.4deg)}33.26%{transform:translateX(2.2px) rotate(2.4deg)}35.23%{transform:translateX(-2.2px) rotate(-2.4deg)}37.19%{transform:translateX(2.2px) rotate(2.4deg)}39.16%{transform:translateX(-2.2px) rotate(-2.4deg)}41.12%{transform:none}54.39%{transform:none}59.65%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}5.26%{transform:none}13.16%{transform:scale(0.94, 0.6)}21.05%{transform:none}28.95%{transform:scale(0.94, 0.6)}36.84%{transform:none}42.11%,100%{transform:none}}
+@keyframes pulse{0%{transform:none;opacity:1}5.26%{transform:scale(0.94);opacity:0.55}13.16%{transform:scale(1.06);opacity:1}21.05%{transform:scale(0.94);opacity:0.55}28.95%{transform:scale(1.06);opacity:1}36.84%{transform:scale(0.94);opacity:0.55}42.11%,100%{transform:none;opacity:1}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shake" style="transform-origin:50px 50px">
+<path d="M15 28 C15 23 18 20 23 20 H77 C82 20 85 23 85 28 V74 C85 79 82 82 77 82 H23 C18 82 15 79 15 74 Z">
+</path>
+<rect x="23" y="28" width="54" height="29" rx="4">
+</rect>
+<g class="blink" style="transform-origin:50px 42.4px">
+<g transform="translate(38 42.4) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 42.4px">
+<g transform="translate(62 42.4) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(0.8)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="8">
+</path>
+</g>
+</g>
+<circle cx="28" cy="69" r="5" stroke-width="7.6">
+</circle>
+<circle cx="72" cy="69" r="5" stroke-width="7.6">
+</circle>
+<g class="pulse" style="transform-origin:50px 50px">
+<path d="M8 36 V64 M92 36 V64" stroke-width="9" fill="none">
+</path>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shake" style="transform-origin:50px 50px">
+<path d="M15 28 C15 23 18 20 23 20 H77 C82 20 85 23 85 28 V74 C85 79 82 82 77 82 H23 C18 82 15 79 15 74 Z" fill="#e6194b">
+</path>
+<rect x="23" y="28" width="54" height="29" rx="4" fill="#17b8b8">
+</rect>
+<g class="blink" style="transform-origin:50px 42.4px">
+<g transform="translate(38 42.4) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 42.4px">
+<g transform="translate(62 42.4) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(0.8)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="3">
+</path>
+</g>
+</g>
+<circle cx="28" cy="69" r="5" fill="#f5f2eb" stroke-width="2.6">
+</circle>
+<circle cx="72" cy="69" r="5" fill="#f5f2eb" stroke-width="2.6">
+</circle>
+<g class="pulse" style="transform-origin:50px 50px">
+<path d="M8 36 V64 M92 36 V64" stroke-width="4" fill="none">
+</path>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

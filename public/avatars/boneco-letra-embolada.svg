@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Letra embolada</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -3.5s infinite}
+.roll{animation:roll 6.5s ease-in-out -3.5s infinite}
+.blink{animation:blink 4.6s linear -3.5s infinite}
+.shout{animation:shout 6.5s ease-in-out -3.5s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes roll{0%{transform:none}4.62%{transform:rotate(-13deg)}24.62%{transform:rotate(13deg)}44.62%{transform:rotate(-13deg)}49.23%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes shout{0%{transform:none}4.62%{transform:scale(0.8, 0.5)}10.03%{transform:scale(1.12, 1.3)}16.43%{transform:scale(1.04, 1.16)}22.83%{transform:scale(1.12, 1.3)}29.23%{transform:scale(0.8, 0.5)}33.85%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="roll" style="transform-origin:50px 50px">
+<g transform="rotate(-8 50 50)">
+<rect x="21" y="18" width="58" height="62" rx="4">
+</rect>
+<g class="blink" style="transform-origin:50px 40px">
+<g transform="translate(38 40) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 40px">
+<g transform="translate(62 40) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="shout" style="transform-origin:50px 58px">
+<g transform="translate(50 60) scale(1.2)">
+<path d="M-9 7 C-10 -2 -5 -6 0 -6 C5 -6 10 -2 9 7 C4 4.6 -4 4.6 -9 7 Z" stroke-width="7.6">
+</path>
+<path d="M-4.6 4.4 C-2 0.8 2 0.8 4.6 4.4 C2 3.6 -2 3.6 -4.6 4.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g>
+<path d="M14 66 C30 58 38 78 54 72 S78 62 90 74" stroke-width="16" fill="none">
+</path>
+<path d="M14 66 C30 58 38 78 54 72 S78 62 90 74" stroke-width="10" fill="none">
+</path>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<clipPath id="f"><circle cx="100" cy="106" r="83.5"/></clipPath>
+<g clip-path="url(#f)"><g transform="translate(14 18) scale(1.72)" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<path d="M-4 60 C10 20 34 18 30 44 S4 74 24 86 S70 100 84 78 S70 40 92 34 S110 60 100 70" stroke-width="11" fill="none">
+</path>
+<path d="M-4 60 C10 20 34 18 30 44 S4 74 24 86 S70 100 84 78 S70 40 92 34 S110 60 100 70" stroke="#17b8b8" stroke-width="5" fill="none">
+</path>
+</g></g>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="roll" style="transform-origin:50px 50px">
+<g transform="rotate(-8 50 50)">
+<rect x="21" y="18" width="58" height="62" rx="4" fill="#f5f2eb">
+</rect>
+<g class="blink" style="transform-origin:50px 40px">
+<g transform="translate(38 40) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 40px">
+<g transform="translate(62 40) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="shout" style="transform-origin:50px 58px">
+<g transform="translate(50 60) scale(1.2)">
+<path d="M-9 7 C-10 -2 -5 -6 0 -6 C5 -6 10 -2 9 7 C4 4.6 -4 4.6 -9 7 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-4.6 4.4 C-2 0.8 2 0.8 4.6 4.4 C2 3.6 -2 3.6 -4.6 4.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g>
+<path d="M14 66 C30 58 38 78 54 72 S78 62 90 74" stroke-width="11" fill="none">
+</path>
+<path d="M14 66 C30 58 38 78 54 72 S78 62 90 74" stroke="#17b8b8" stroke-width="5" fill="none">
+</path>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

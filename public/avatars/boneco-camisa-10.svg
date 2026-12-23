@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Camisa 10</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.6s infinite}
+.roll{animation:roll 6.7s ease-in-out -0.6s infinite}
+.blink{animation:blink 4.6s linear -0.6s infinite}
+.talk{animation:talk 6.7s ease-in-out -0.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes roll{0%{transform:none}4.48%{transform:rotate(-13deg)}23.88%{transform:rotate(13deg)}43.28%{transform:rotate(-13deg)}47.76%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.48%{transform:none}11.19%{transform:scale(0.94, 0.6)}17.91%{transform:none}24.63%{transform:scale(0.94, 0.6)}31.34%{transform:none}35.82%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="roll" style="transform-origin:50px 50px">
+<circle cx="50" cy="50" r="43">
+</circle>
+<path d="M37 8.6 L50 17 L63 8.6 C55 6 45 6 37 8.6 Z M7.6 44 L18 52 L14 67 L10.6 66 C7 58 6.4 51 7.6 44 Z M92.4 44 L82 52 L86 67 L89.4 66 C93 58 93.6 51 92.4 44 Z M34 90 L38 79 H62 L66 90 C56 94 44 94 34 90 Z" stroke-width="7">
+</path>
+<path d="M50 17 V26 M18 52 L25 50 M82 52 L75 50 M38 79 L35 72 M62 79 L65 72" stroke-width="7.8" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(37.5 43) scale(1.18)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(62.5 43) scale(1.18)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 60px">
+<g transform="translate(50 62) scale(1.12)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="roll" style="transform-origin:50px 50px">
+<circle cx="50" cy="50" r="43" fill="#f5f2eb">
+</circle>
+<path d="M37 8.6 L50 17 L63 8.6 C55 6 45 6 37 8.6 Z M7.6 44 L18 52 L14 67 L10.6 66 C7 58 6.4 51 7.6 44 Z M92.4 44 L82 52 L86 67 L89.4 66 C93 58 93.6 51 92.4 44 Z M34 90 L38 79 H62 L66 90 C56 94 44 94 34 90 Z" fill="#0a0b1e" stroke-width="2">
+</path>
+<path d="M50 17 V26 M18 52 L25 50 M82 52 L75 50 M38 79 L35 72 M62 79 L65 72" stroke-width="2.8" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(37.5 43) scale(1.18)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(62.5 43) scale(1.18)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 60px">
+<g transform="translate(50 62) scale(1.12)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

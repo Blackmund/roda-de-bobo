@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Cyber Bot</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -1.9s infinite}
+.tilt{animation:tilt 6.9s ease-in-out -1.9s infinite}
+.press{animation:press 6.9s ease-in-out -1.9s infinite}
+.blink{animation:blink 4.6s linear -1.9s infinite}
+.talk{animation:talk 6.9s ease-in-out -1.9s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes tilt{0%{transform:none}4.35%{transform:rotate(-4deg)}18.84%{transform:rotate(4deg)}33.33%{transform:rotate(-4deg)}37.68%,100%{transform:none}}
+@keyframes press{0%{transform:none}4.35%{transform:none}10.14%{transform:scale(0.72)}15.94%{transform:none}21.74%{transform:scale(0.72)}27.54%{transform:none}33.33%{transform:scale(0.72)}39.13%{transform:none}43.48%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.35%{transform:none}10.87%{transform:scale(0.94, 0.6)}17.39%{transform:none}23.91%{transform:scale(0.94, 0.6)}30.43%{transform:none}34.78%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<path d="M50 24 V12" stroke-width="9" fill="none">
+</path>
+<g class="press" style="transform-origin:50px 11px">
+<circle cx="50" cy="11" r="6">
+</circle>
+</g>
+<path d="M18 44 H9 V62 H18 M82 44 H91 V62 H82">
+</path>
+<rect x="18" y="24" width="64" height="58" rx="9">
+</rect>
+<rect x="26" y="33" width="48" height="24" rx="7">
+</rect>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(38 45) scale(0.86)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(62 45) scale(0.86)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 69px">
+<rect x="32" y="63" width="36" height="12" rx="3" stroke-width="8">
+</rect>
+<path d="M41 63 V75 M50 63 V75 M59 63 V75" stroke-width="7.6" fill="none">
+</path>
+</g>
+<path d="M38 82 V92 M62 82 V92" stroke-width="12" fill="none">
+</path>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<path d="M50 24 V12" stroke-width="4" fill="none">
+</path>
+<g class="press" style="transform-origin:50px 11px">
+<circle cx="50" cy="11" r="6" fill="#e6194b">
+</circle>
+</g>
+<path d="M18 44 H9 V62 H18 M82 44 H91 V62 H82" fill="#e6194b">
+</path>
+<rect x="18" y="24" width="64" height="58" rx="9" fill="#17b8b8">
+</rect>
+<rect x="26" y="33" width="48" height="24" rx="7" fill="#0a0b1e">
+</rect>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(38 45) scale(0.86)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(62 45) scale(0.86)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 69px">
+<rect x="32" y="63" width="36" height="12" rx="3" fill="#f5f2eb" stroke-width="3">
+</rect>
+<path d="M41 63 V75 M50 63 V75 M59 63 V75" stroke-width="2.6" fill="none">
+</path>
+</g>
+<path d="M38 82 V92 M62 82 V92" stroke-width="7" fill="none">
+</path>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

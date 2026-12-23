@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Sirene do Proibido</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -1.2s infinite}
+.shrug{animation:shrug 6.3s ease-in-out -1.2s infinite}
+.shake{animation:shake 6.3s linear -1.2s infinite}
+.blink{animation:blink 4.6s linear -1.2s infinite}
+.shout{animation:shout 6.3s ease-in-out -1.2s infinite}
+.pulse{animation:pulse 6.3s ease-in-out -1.2s infinite}
+.wag{animation:wag 6.3s ease-in-out -1.2s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shrug{0%{transform:none}4.76%{transform:none}9.68%{transform:translateY(-2px)}14.6%{transform:none}19.52%{transform:translateY(-2px)}24.44%{transform:none}29.37%{transform:translateY(-2px)}34.29%{transform:none}39.21%{transform:translateY(-2px)}44.13%{transform:none}48.89%,100%{transform:none}}
+@keyframes shake{0%{transform:none}4.76%{transform:none}6.1%{transform:translateX(-2.2px) rotate(-2.4deg)}7.87%{transform:translateX(2.2px) rotate(2.4deg)}9.65%{transform:translateX(-2.2px) rotate(-2.4deg)}11.43%{transform:translateX(2.2px) rotate(2.4deg)}13.21%{transform:translateX(-2.2px) rotate(-2.4deg)}14.98%{transform:none}26.98%{transform:none}28.32%{transform:translateX(-2.2px) rotate(-2.4deg)}30.1%{transform:translateX(2.2px) rotate(2.4deg)}31.87%{transform:translateX(-2.2px) rotate(-2.4deg)}33.65%{transform:translateX(2.2px) rotate(2.4deg)}35.43%{transform:translateX(-2.2px) rotate(-2.4deg)}37.21%{transform:none}49.21%{transform:none}53.97%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes shout{0%{transform:none}4.76%{transform:scale(0.8, 0.5)}10.35%{transform:scale(1.12, 1.3)}16.95%{transform:scale(1.04, 1.16)}23.56%{transform:scale(1.12, 1.3)}30.16%{transform:scale(0.8, 0.5)}34.92%,100%{transform:none}}
+@keyframes pulse{0%{transform:none;opacity:1}4.76%{transform:scale(0.94);opacity:0.55}11.9%{transform:scale(1.06);opacity:1}19.05%{transform:scale(0.94);opacity:0.55}26.19%{transform:scale(1.06);opacity:1}33.33%{transform:scale(0.94);opacity:0.55}38.1%,100%{transform:none;opacity:1}}
+@keyframes wag{0%{transform:none}4.76%{transform:rotate(-6deg)}15.08%{transform:rotate(6deg)}25.4%{transform:rotate(-6deg)}35.71%{transform:rotate(6deg)}46.03%{transform:rotate(-6deg)}50.79%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g transform="translate(6 20) scale(0.8)">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="7.8">
+</path>
+<g transform="translate(64 87.4)" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z">
+</path>
+</g>
+<g class="shake" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z">
+</path>
+<path d="M25.6 46 C20 34 21 27 26 22 C22 22.4 18.6 20.6 17 16.6 C21 17.6 25 17 29 14.4 C37 7 48 10 57 7 C68 2.6 81 7 79 18 C83 27 77.6 36 74.4 45 C72.4 41 72 37 70.4 32.6 C58 35.6 46 34.6 38 29 C36.4 34 31 36 29 40 C28 42.4 27 44.4 25.6 46 Z">
+</path>
+<path d="M57 12.4 C64 9.4 72 10.4 74 17" fill="none" stroke-width="7.4">
+</path>
+<path d="M32 35.6 C35.6 34.6 39.4 32.6 41.6 29.8 M58.4 29.8 C60.6 32.6 64.4 34.6 68 35.6" fill="none" stroke-width="8">
+</path>
+<g class="blink" style="transform-origin:50px 47px">
+<g transform="translate(39.5 47) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 47px">
+<g transform="translate(60.5 47) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path transform="translate(0 2)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
+</path>
+<g class="shout" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(1.14)">
+<path d="M-9 7 C-10 -2 -5 -6 0 -6 C5 -6 10 -2 9 7 C4 4.6 -4 4.6 -9 7 Z" stroke-width="7.6">
+</path>
+<path d="M-4.6 4.4 C-2 0.8 2 0.8 4.6 4.4 C2 3.6 -2 3.6 -4.6 4.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+<g class="pulse" style="transform-origin:50px -4px">
+<path d="M22 -10 L12 -16 M26 -22 L20 -31 M78 -10 L88 -16 M74 -22 L80 -31" stroke-width="9.6" fill="none">
+</path>
+</g>
+<path d="M35 6 V-8 C35 -27 65 -27 65 -8 V6 Z">
+</path>
+<path d="M41 -7 C41 -13 44 -16.4 48.6 -17" stroke-width="8.4" fill="none">
+</path>
+<path d="M28 4 H72 V13 H28 Z">
+</path>
+<g class="wag" style="transform-origin:6px 100px">
+<g transform="translate(5 76) rotate(-14) scale(1.24 1.24)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" stroke-width="7.8">
+</path>
+</g>
+</g>
+<g class="wag" style="transform-origin:94px 100px">
+<g transform="translate(95 76) rotate(14) scale(-1.24 1.24)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" stroke-width="7.8">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g transform="translate(6 20) scale(0.8)">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z" fill="#e6194b">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="2.8">
+</path>
+<g transform="translate(64 87.4)" fill="#0a0b1e" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z" fill="#f5f2eb">
+</path>
+</g>
+<g class="shake" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z" fill="#f5f2eb">
+</path>
+<path d="M25.6 46 C20 34 21 27 26 22 C22 22.4 18.6 20.6 17 16.6 C21 17.6 25 17 29 14.4 C37 7 48 10 57 7 C68 2.6 81 7 79 18 C83 27 77.6 36 74.4 45 C72.4 41 72 37 70.4 32.6 C58 35.6 46 34.6 38 29 C36.4 34 31 36 29 40 C28 42.4 27 44.4 25.6 46 Z" fill="#0a0b1e">
+</path>
+<path d="M57 12.4 C64 9.4 72 10.4 74 17" fill="none" stroke="#f5f2eb" stroke-width="2.4">
+</path>
+<path d="M32 35.6 C35.6 34.6 39.4 32.6 41.6 29.8 M58.4 29.8 C60.6 32.6 64.4 34.6 68 35.6" fill="none" stroke-width="3">
+</path>
+<g class="blink" style="transform-origin:50px 47px">
+<g transform="translate(39.5 47) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 47px">
+<g transform="translate(60.5 47) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path transform="translate(0 2)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
+</path>
+<g class="shout" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(1.14)">
+<path d="M-9 7 C-10 -2 -5 -6 0 -6 C5 -6 10 -2 9 7 C4 4.6 -4 4.6 -9 7 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-4.6 4.4 C-2 0.8 2 0.8 4.6 4.4 C2 3.6 -2 3.6 -4.6 4.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+<g class="pulse" style="transform-origin:50px -4px">
+<path d="M22 -10 L12 -16 M26 -22 L20 -31 M78 -10 L88 -16 M74 -22 L80 -31" stroke="#f5f2eb" stroke-width="4.6" fill="none">
+</path>
+</g>
+<path d="M35 6 V-8 C35 -27 65 -27 65 -8 V6 Z" fill="#e6194b">
+</path>
+<path d="M41 -7 C41 -13 44 -16.4 48.6 -17" stroke="#f5f2eb" stroke-width="3.4" fill="none">
+</path>
+<path d="M28 4 H72 V13 H28 Z" fill="#f5f2eb">
+</path>
+<g class="wag" style="transform-origin:6px 100px">
+<g transform="translate(5 76) rotate(-14) scale(1.24 1.24)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" fill="#f5f2eb" stroke-width="2.8">
+</path>
+</g>
+</g>
+<g class="wag" style="transform-origin:94px 100px">
+<g transform="translate(95 76) rotate(14) scale(-1.24 1.24)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" fill="#f5f2eb" stroke-width="2.8">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

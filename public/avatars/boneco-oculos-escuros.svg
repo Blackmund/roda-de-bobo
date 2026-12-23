@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Cyber Shades</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -1.5s infinite}
+.blink{animation:blink 4.6s linear -1.5s infinite}
+.smirk{animation:smirk 7.6s ease-in-out -1.5s infinite}
+.glasses{animation:glasses 7.6s ease-in-out -1.5s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes smirk{0%{transform:none}3.95%{transform:none}13.42%{transform:none}19.11%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}29.21%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}35.53%{transform:none}39.47%,100%{transform:none}}
+@keyframes glasses{0%{transform:none}3.95%{transform:none}14.68%{transform:none}19.11%{transform:translateY(5.6px) rotate(2deg)}24.79%{transform:translateY(5.6px) rotate(2deg)}28.58%{transform:translateY(-1.6px)}35.53%{transform:none}39.47%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<circle cx="50" cy="52" r="38">
+</circle>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(37 45) scale(1.05)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(63 45) scale(1.05)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="smirk" style="transform-origin:50px 71px">
+<g transform="translate(50 73) scale(1.1)">
+<path d="M-8 2 C-2 4 5 2 9 -3 M10.4 -5 C12 -3.4 11.6 -1.6 10 -0.4" fill="none" stroke-width="8">
+</path>
+</g>
+</g>
+<g class="glasses" style="transform-origin:50px 44px">
+<path d="M8 35 H92 L89 42 C88 56 81 60 72 60 C61 60 56 54 54 43 H46 C44 54 39 60 28 60 C19 60 12 56 11 42 Z">
+</path>
+<path d="M19 42 L27 54 M27 41 L34 52 M62 42 L70 54 M70 41 L77 52" stroke-width="8.4" fill="none">
+</path>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<circle cx="50" cy="52" r="38" fill="#f5f2eb">
+</circle>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(37 45) scale(1.05)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(63 45) scale(1.05)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="smirk" style="transform-origin:50px 71px">
+<g transform="translate(50 73) scale(1.1)">
+<path d="M-8 2 C-2 4 5 2 9 -3 M10.4 -5 C12 -3.4 11.6 -1.6 10 -0.4" fill="none" stroke-width="3">
+</path>
+</g>
+</g>
+<g class="glasses" style="transform-origin:50px 44px">
+<path d="M8 35 H92 L89 42 C88 56 81 60 72 60 C61 60 56 54 54 43 H46 C44 54 39 60 28 60 C19 60 12 56 11 42 Z" fill="#0a0b1e">
+</path>
+<path d="M19 42 L27 54 M27 41 L34 52 M62 42 L70 54 M70 41 L77 52" stroke="#17b8b8" stroke-width="3.4" fill="none">
+</path>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

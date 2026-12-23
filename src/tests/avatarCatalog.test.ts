@@ -10,7 +10,7 @@ import { createDefaultRoom } from '../utils/roomManager.ts';
 
 test('cada ilustração do catálogo tem um ID exclusivo e um arquivo próprio', () => {
   const ids = AVATAR_ILLUSTRATIONS.map(({ id }) => id);
-  assert.equal(ids.length, 64);
+  assert.equal(ids.length, 170);
   assert.equal(new Set(ids).size, ids.length);
   for (const avatar of AVATAR_ILLUSTRATIONS) {
     assert.match(avatar.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -23,6 +23,24 @@ test('cada ilustração do catálogo tem um ID exclusivo e um arquivo próprio',
     assert.match(readFileSync(svg, 'utf8'), /@keyframes/);
     const webp = new URL(`../../public${avatarImageUrl(avatar, 'static')}`, import.meta.url);
     assert.equal(readFileSync(webp).subarray(8, 12).toString(), 'WEBP');
+  }
+});
+
+test('os bonecos somam à galeria sem tirar ninguém da coleção original', () => {
+  const bonecos = AVATAR_ILLUSTRATIONS.filter(({ id }) => id.startsWith('boneco-'));
+  assert.equal(bonecos.length, 106);
+  assert.equal(AVATAR_ILLUSTRATIONS.length - bonecos.length, 64);
+  assert.equal(new Set(AVATAR_ILLUSTRATIONS.map(({ name }) => name.toLowerCase())).size, AVATAR_ILLUSTRATIONS.length);
+  for (const { id } of AVATAR_CATEGORIES) assert.ok(AVATAR_ILLUSTRATIONS.some(({ category }) => category === id), id);
+  for (const boneco of bonecos) {
+    assert.match(boneco.category, /^bonecos-/);
+    const svg = readFileSync(new URL(`../../public${avatarImageUrl(boneco)}`, import.meta.url), 'utf8');
+    // sem movimento para quem pede menos movimento, e sem nada buscado fora do arquivo
+    assert.match(svg, /@media \(prefers-reduced-motion:no-preference\)/);
+    assert.doesNotMatch(svg, /href=|url\((?!#)|<script/);
+    const nomes = [...svg.matchAll(/animation:([\w-]+) /g)].map((m) => m[1]);
+    assert.ok(nomes.length >= 2, boneco.id);
+    for (const nome of nomes) assert.ok(svg.includes(`@keyframes ${nome}{`), `${boneco.id}: ${nome}`);
   }
 });
 

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Unicórnio Turbo</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.4s infinite}
+.nod{animation:nod 5.8s ease-in-out -2.4s infinite}
+.jiggle{animation:jiggle 5.8s ease-in-out -2.4s infinite}
+.blink{animation:blink 4.6s linear -2.4s infinite}
+.talk{animation:talk 5.8s ease-in-out -2.4s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes nod{0%{transform:none}5.17%{transform:rotate(-2deg)}16.38%{transform:translateY(2.2px) rotate(3deg)}27.59%{transform:rotate(-2deg)}38.79%{transform:translateY(2.2px) rotate(3deg)}50%{transform:rotate(-2deg)}55.17%,100%{transform:none}}
+@keyframes jiggle{0%{transform:none}5.17%{transform:scale(1, 1)}8.79%{transform:scale(1.035, 0.965)}13.02%{transform:scale(0.98, 1.03)}17.24%{transform:scale(1, 1)}20.86%{transform:scale(1.035, 0.965)}25.09%{transform:scale(0.98, 1.03)}29.31%{transform:scale(1, 1)}32.93%{transform:scale(1.035, 0.965)}37.16%{transform:scale(0.98, 1.03)}41.38%{transform:scale(1, 1)}46.55%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}5.17%{transform:none}12.93%{transform:scale(0.94, 0.6)}20.69%{transform:none}28.45%{transform:scale(0.94, 0.6)}36.21%{transform:none}41.38%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="nod" style="transform-origin:50px 92px">
+<path d="M20 40 C6 44 4 62 14 70 C6 78 12 92 24 92 L40 60 Z">
+</path>
+<path d="M27 30 L25 13 L39 22 M75 30 L79 14 L65 22">
+</path>
+<path d="M22 44 C22 28 35 20 52 20 C69 20 79 29 79 44 C79 54 76 60 76 68 C76 82 66 90 52 90 C38 90 28 82 28 68 C28 60 22 54 22 44 Z">
+</path>
+<g class="jiggle" style="transform-origin:46px 22px">
+<path d="M30 40 C24 26 34 14 46 18 C56 12 64 20 60 29 C52 26 44 30 42 38 C38 34 32 36 30 40 Z">
+</path>
+</g>
+<path d="M47 29 L56 1 L64 29 C58 32 52 32 47 29 Z">
+</path>
+<path d="M50.4 18 L60 14.6 M48.6 25.4 L62 21" stroke-width="7.4">
+</path>
+<g class="blink" style="transform-origin:52px 49px">
+<g transform="translate(40 49) scale(1)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:52px 49px">
+<g transform="translate(64 49) scale(1)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path d="M30 70 C38 65 66 65 74 70" stroke-width="7.6" fill="none">
+</path>
+<path d="M43 73 V76 M61 73 V76" stroke-width="8.6">
+</path>
+<g class="talk" style="transform-origin:52px 80px">
+<g transform="translate(52 82) scale(0.62)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="8">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="nod" style="transform-origin:50px 92px">
+<path d="M20 40 C6 44 4 62 14 70 C6 78 12 92 24 92 L40 60 Z" fill="#17b8b8">
+</path>
+<path d="M27 30 L25 13 L39 22 M75 30 L79 14 L65 22" fill="#f5f2eb">
+</path>
+<path d="M22 44 C22 28 35 20 52 20 C69 20 79 29 79 44 C79 54 76 60 76 68 C76 82 66 90 52 90 C38 90 28 82 28 68 C28 60 22 54 22 44 Z" fill="#f5f2eb">
+</path>
+<g class="jiggle" style="transform-origin:46px 22px">
+<path d="M30 40 C24 26 34 14 46 18 C56 12 64 20 60 29 C52 26 44 30 42 38 C38 34 32 36 30 40 Z" fill="#ffc93c">
+</path>
+</g>
+<path d="M47 29 L56 1 L64 29 C58 32 52 32 47 29 Z" fill="#f5f2eb">
+</path>
+<path d="M50.4 18 L60 14.6 M48.6 25.4 L62 21" stroke-width="2.4">
+</path>
+<g class="blink" style="transform-origin:52px 49px">
+<g transform="translate(40 49) scale(1)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:52px 49px">
+<g transform="translate(64 49) scale(1)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path d="M30 70 C38 65 66 65 74 70" stroke-width="2.6" fill="none">
+</path>
+<path d="M43 73 V76 M61 73 V76" stroke-width="3.6">
+</path>
+<g class="talk" style="transform-origin:52px 80px">
+<g transform="translate(52 82) scale(0.62)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="3">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

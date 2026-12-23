@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Dado da Sorte</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.6s infinite}
+.roll{animation:roll 5.9s ease-in-out -2.6s infinite}
+.blink{animation:blink 4.6s linear -2.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes roll{0%{transform:none}5.08%{transform:rotate(-13deg)}27.12%{transform:rotate(13deg)}49.15%{transform:rotate(-13deg)}54.24%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="roll" style="transform-origin:50px 52px">
+<path d="M50 5 L90 24 V72 L50 95 L10 72 V24 Z">
+</path>
+<path d="M10 24 L50 44 L90 24 M50 44 V95" fill="none">
+</path>
+<path d="M50 5 L90 24 L50 44 L10 24 Z">
+</path>
+<ellipse cx="50" cy="24" rx="7" ry="4.4" stroke="none">
+</ellipse>
+<g class="blink" style="transform-origin:30px 52px">
+<ellipse cx="22" cy="49" rx="4.4" ry="7" stroke="none">
+</ellipse>
+<ellipse cx="38" cy="56" rx="4.4" ry="7" stroke="none">
+</ellipse>
+</g>
+<path d="M20 65 C22 73 34 80 40 75" fill="none" stroke-width="8.4">
+</path>
+<g stroke="none">
+<ellipse cx="62" cy="54" rx="4" ry="5.6">
+</ellipse>
+<ellipse cx="70" cy="60" rx="4" ry="5.6">
+</ellipse>
+<ellipse cx="78" cy="65" rx="4" ry="5.6">
+</ellipse>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="roll" style="transform-origin:50px 52px">
+<path d="M50 5 L90 24 V72 L50 95 L10 72 V24 Z" fill="#f5f2eb">
+</path>
+<path d="M10 24 L50 44 L90 24 M50 44 V95" fill="none">
+</path>
+<path d="M50 5 L90 24 L50 44 L10 24 Z" fill="#17b8b8">
+</path>
+<ellipse cx="50" cy="24" rx="7" ry="4.4" fill="#0a0b1e" stroke="none">
+</ellipse>
+<g class="blink" style="transform-origin:30px 52px">
+<ellipse cx="22" cy="49" rx="4.4" ry="7" fill="#0a0b1e" stroke="none">
+</ellipse>
+<ellipse cx="38" cy="56" rx="4.4" ry="7" fill="#0a0b1e" stroke="none">
+</ellipse>
+</g>
+<path d="M20 65 C22 73 34 80 40 75" fill="none" stroke-width="3.4">
+</path>
+<g fill="#0a0b1e" stroke="none">
+<ellipse cx="62" cy="54" rx="4" ry="5.6">
+</ellipse>
+<ellipse cx="70" cy="60" rx="4" ry="5.6">
+</ellipse>
+<ellipse cx="78" cy="65" rx="4" ry="5.6">
+</ellipse>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

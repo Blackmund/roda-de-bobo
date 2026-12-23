@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Caju</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.6s infinite}
+.sway{animation:sway 5.8s ease-in-out -2.6s infinite}
+.blink{animation:blink 4.6s linear -2.6s infinite}
+.talk{animation:talk 5.8s ease-in-out -2.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes sway{0%{transform:none}5.17%{transform:rotate(-6deg)}16.38%{transform:rotate(6deg)}27.59%{transform:rotate(-6deg)}38.79%{transform:rotate(6deg)}50%{transform:rotate(-6deg)}55.17%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}5.17%{transform:none}12.93%{transform:scale(0.94, 0.6)}20.69%{transform:none}28.45%{transform:scale(0.94, 0.6)}36.21%{transform:none}41.38%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="sway" style="transform-origin:50px 6px">
+<path d="M50 14 C49 8 51 4 55 1" stroke-width="10" fill="none">
+</path>
+<path d="M52 11 C62 -1 80 2 86 12 C76 20 62 20 52 11 Z">
+</path>
+<path d="M60 11 C67 9 73 9 78 11" stroke-width="7.4" fill="none">
+</path>
+<path d="M34 78 C28 90 38 101 50 97 C56 95 58 89 64 89 C72 88 71 77 64 75 Z">
+</path>
+<path d="M50 12 C66 8 74 20 76 36 C79 58 76 79 50 81 C24 79 21 58 24 36 C26 20 34 8 50 12 Z">
+</path>
+<path d="M33 26 C34 21 37 18 41 17.6" stroke-width="8.4" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 41px">
+<g transform="translate(38.5 41) scale(1)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 41px">
+<g transform="translate(61.5 41) scale(1)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 60px">
+<g transform="translate(50 62) scale(1.04)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="sway" style="transform-origin:50px 6px">
+<path d="M50 14 C49 8 51 4 55 1" stroke-width="5" fill="none">
+</path>
+<path d="M52 11 C62 -1 80 2 86 12 C76 20 62 20 52 11 Z" fill="#f5f2eb">
+</path>
+<path d="M60 11 C67 9 73 9 78 11" stroke-width="2.4" fill="none">
+</path>
+<path d="M34 78 C28 90 38 101 50 97 C56 95 58 89 64 89 C72 88 71 77 64 75 Z" fill="#f5f2eb">
+</path>
+<path d="M50 12 C66 8 74 20 76 36 C79 58 76 79 50 81 C24 79 21 58 24 36 C26 20 34 8 50 12 Z" fill="#e6194b">
+</path>
+<path d="M33 26 C34 21 37 18 41 17.6" stroke="#f5f2eb" stroke-width="3.4" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 41px">
+<g transform="translate(38.5 41) scale(1)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 41px">
+<g transform="translate(61.5 41) scale(1)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 60px">
+<g transform="translate(50 62) scale(1.04)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

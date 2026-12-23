@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Mago dos Palpites</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2s infinite}
+.nod{animation:nod 5.9s ease-in-out -2s infinite}
+.blink{animation:blink 4.6s linear -2s infinite}
+.stache{animation:stache 5.9s ease-in-out -2s infinite}
+.hat{animation:hat 5.9s ease-in-out -2s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes nod{0%{transform:none}5.08%{transform:rotate(-2deg)}16.1%{transform:translateY(2.2px) rotate(3deg)}27.12%{transform:rotate(-2deg)}38.14%{transform:translateY(2.2px) rotate(3deg)}49.15%{transform:rotate(-2deg)}54.24%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes stache{0%{transform:none}5.08%{transform:rotate(-4deg)}11.86%{transform:rotate(4deg)}18.64%{transform:rotate(-4deg)}25.42%{transform:rotate(4deg)}32.2%{transform:rotate(-4deg)}38.98%{transform:rotate(4deg)}45.76%{transform:rotate(-4deg)}50.85%,100%{transform:none}}
+@keyframes hat{0%{transform:none}5.08%{transform:none}17.97%{transform:none}23.12%{transform:translateY(-5px) rotate(-6deg)}28.92%{transform:translateY(1px)}37.29%{transform:none}42.37%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="nod" style="transform-origin:50px 90px">
+<path d="M20 54 C10 78 24 104 50 104 C76 104 90 78 80 54 Z">
+</path>
+<path d="M27 44 H73 C76 60 68 72 50 72 C32 72 24 60 27 44 Z">
+</path>
+<g class="blink" style="transform-origin:50px 56.6px">
+<g transform="translate(39.5 56.6) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 56.6px">
+<g transform="translate(60.5 56.6) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path d="M50 57 C48.6 62 45 64 47.4 67 C50 69 54.6 68 54.4 64.6" fill="none" stroke-width="7.8">
+</path>
+<g class="stache" style="transform-origin:50px 72px">
+<path d="M50 71 C42 66 32 69 26 79 C36 83 46 80 50 74 C54 80 64 83 74 79 C68 69 58 66 50 71 Z">
+</path>
+</g>
+<path d="M38 92 C40 96 42 99 44 101 M60 90 C59 95 58 98 56 101" fill="none" stroke-width="7.6">
+</path>
+<g class="hat" style="transform-origin:50px 40px">
+<g transform="translate(4 0) scale(0.92 0.94)">
+<path d="M22 42 C32 26 36 8 58 -2 C56 6 60 10 68 12 C62 16 68 30 78 42 Z">
+</path>
+<path d="M8 44 C24 35 76 35 92 44 C84 52 66 48 50 48 C34 48 16 52 8 44 Z">
+</path>
+<path d="M29 34 C42 30 60 30 73 34 L78 41 C62 37 38 37 23 41 Z" stroke-width="7.4">
+</path>
+<polygon points="49.0,13.0 50.9,17.5 55.7,17.8 52.0,21.0 53.1,25.7 49.0,23.1 44.9,25.7 46.0,21.0 42.3,17.8 47.1,17.5" stroke-width="6.8">
+</polygon>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="nod" style="transform-origin:50px 90px">
+<path d="M20 54 C10 78 24 104 50 104 C76 104 90 78 80 54 Z" fill="#f5f2eb">
+</path>
+<path d="M27 44 H73 C76 60 68 72 50 72 C32 72 24 60 27 44 Z" fill="#f5f2eb">
+</path>
+<g class="blink" style="transform-origin:50px 56.6px">
+<g transform="translate(39.5 56.6) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 56.6px">
+<g transform="translate(60.5 56.6) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path d="M50 57 C48.6 62 45 64 47.4 67 C50 69 54.6 68 54.4 64.6" fill="none" stroke-width="2.8">
+</path>
+<g class="stache" style="transform-origin:50px 72px">
+<path d="M50 71 C42 66 32 69 26 79 C36 83 46 80 50 74 C54 80 64 83 74 79 C68 69 58 66 50 71 Z" fill="#f5f2eb">
+</path>
+</g>
+<path d="M38 92 C40 96 42 99 44 101 M60 90 C59 95 58 98 56 101" fill="none" stroke-width="2.6">
+</path>
+<g class="hat" style="transform-origin:50px 40px">
+<g transform="translate(4 0) scale(0.92 0.94)">
+<path d="M22 42 C32 26 36 8 58 -2 C56 6 60 10 68 12 C62 16 68 30 78 42 Z" fill="#17b8b8">
+</path>
+<path d="M8 44 C24 35 76 35 92 44 C84 52 66 48 50 48 C34 48 16 52 8 44 Z" fill="#17b8b8">
+</path>
+<path d="M29 34 C42 30 60 30 73 34 L78 41 C62 37 38 37 23 41 Z" fill="#e6194b" stroke-width="2.4">
+</path>
+<polygon points="49.0,13.0 50.9,17.5 55.7,17.8 52.0,21.0 53.1,25.7 49.0,23.1 44.9,25.7 46.0,21.0 42.3,17.8 47.1,17.5" fill="#ffc93c" stroke="#0a0b1e" stroke-width="1.8">
+</polygon>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>
