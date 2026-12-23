@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Cazé retrô</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2s infinite}
+.shrug{animation:shrug 6.6s ease-in-out -2s infinite}
+.laugh{animation:laugh 6.6s ease-in-out -2s infinite}
+.browL{animation:browL 6.6s ease-in-out -2s infinite}
+.brow{animation:brow 6.6s ease-in-out -2s infinite}
+.blink{animation:blink 4.6s linear -2s infinite}
+.glasses{animation:glasses 6.6s ease-in-out -2s infinite}
+.talk{animation:talk 6.6s ease-in-out -2s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shrug{0%{transform:none}4.55%{transform:none}9.24%{transform:translateY(-2px)}13.94%{transform:none}18.64%{transform:translateY(-2px)}23.33%{transform:none}28.03%{transform:translateY(-2px)}32.73%{transform:none}37.42%{transform:translateY(-2px)}42.12%{transform:none}46.67%,100%{transform:none}}
+@keyframes laugh{0%{transform:none}4.55%{transform:rotate(-4deg)}9.24%{transform:translateY(-2.6px) rotate(-6.5deg)}13.94%{transform:rotate(-4deg)}18.64%{transform:translateY(-2.6px) rotate(-6.5deg)}23.33%{transform:rotate(-4deg)}28.03%{transform:translateY(-2.6px) rotate(-6.5deg)}32.73%{transform:rotate(-4deg)}37.42%{transform:translateY(-2.6px) rotate(-6.5deg)}42.12%{transform:rotate(-4deg)}46.67%,100%{transform:none}}
+@keyframes browL{0%{transform:none}4.55%{transform:none}14%{transform:none}19.09%{transform:translateY(1.2px)}31.45%{transform:translateY(1.2px)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes brow{0%{transform:none}4.55%{transform:none}14%{transform:none}19.09%{transform:translateY(-4.6px) rotate(5deg)}31.45%{transform:translateY(-4.6px) rotate(5deg)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes glasses{0%{transform:none}4.55%{transform:none}16.91%{transform:none}22%{transform:translateY(5.6px) rotate(2deg)}28.55%{transform:translateY(5.6px) rotate(2deg)}32.91%{transform:translateY(-1.6px)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes talk{0%{transform:none}4.55%{transform:none}11.36%{transform:scale(0.94, 0.6)}18.18%{transform:none}25%{transform:scale(0.94, 0.6)}31.82%{transform:none}36.36%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="7.8">
+</path>
+<g transform="translate(64 87.4)" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z">
+</path>
+</g>
+<g class="laugh" style="transform-origin:50px 82px">
+<g transform="translate(-4.5 0) scale(1.09 1)">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z">
+</path>
+<path d="M27 62 C31 74 40 79 50 79 C60 79 69 74 73 62 C73.4 73 64 84 50 84 C36 84 26.6 73 27 62 Z" stroke-width="7">
+</path>
+<path d="M25 42 C22 26 30 12 48 11 C60 9 72 14 75 27 C76.4 33 76 38 75 42 C72.6 38 72 34 70 30 C62 32 56 30 51 27 C45 31 36 31 31 30 C28 34 27.4 38 25 42 Z">
+</path>
+<path d="M37 19 C42 15.6 48 15.4 53 17" fill="none" stroke-width="7.2">
+</path>
+</g>
+<g class="browL" style="transform-origin:40px 37px">
+<path d="M34 36.1 C37 32.1 42 32.1 45.6 34.6" fill="none" stroke-width="8.4">
+</path>
+</g>
+<g class="brow" style="transform-origin:60px 37px">
+<path d="M54.4 34.6 C58 32.1 63 32.1 66 36.1" fill="none" stroke-width="8.4">
+</path>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(40 46) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(60 46) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="glasses" style="transform-origin:50px 46px">
+<g fill="none" stroke-width="8.2">
+<rect x="29.4" y="38.4" width="18.4" height="15" rx="4">
+</rect>
+<rect x="52.2" y="38.4" width="18.4" height="15" rx="4">
+</rect>
+<path d="M47.8 44 C49.4 42.4 50.8 42.4 52.2 44 M29.4 44 L22.6 42.6 M70.6 44 L77.4 42.6">
+</path>
+</g>
+</g>
+<path transform="translate(0 2)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
+</path>
+<g class="talk" style="transform-origin:50px 63.5px">
+<g transform="translate(50 65.5) scale(1.02)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z" fill="#17b8b8">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="2.8">
+</path>
+<g transform="translate(64 87.4)" fill="#0a0b1e" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z" fill="#f5f2eb">
+</path>
+</g>
+<g class="laugh" style="transform-origin:50px 82px">
+<g transform="translate(-4.5 0) scale(1.09 1)">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z" fill="#f5f2eb">
+</path>
+<path d="M27 62 C31 74 40 79 50 79 C60 79 69 74 73 62 C73.4 73 64 84 50 84 C36 84 26.6 73 27 62 Z" fill="#0a0b1e" stroke-width="2">
+</path>
+<path d="M25 42 C22 26 30 12 48 11 C60 9 72 14 75 27 C76.4 33 76 38 75 42 C72.6 38 72 34 70 30 C62 32 56 30 51 27 C45 31 36 31 31 30 C28 34 27.4 38 25 42 Z" fill="#0a0b1e">
+</path>
+<path d="M37 19 C42 15.6 48 15.4 53 17" fill="none" stroke="#f5f2eb" stroke-width="2.2">
+</path>
+</g>
+<g class="browL" style="transform-origin:40px 37px">
+<path d="M34 36.1 C37 32.1 42 32.1 45.6 34.6" fill="none" stroke-width="3.4">
+</path>
+</g>
+<g class="brow" style="transform-origin:60px 37px">
+<path d="M54.4 34.6 C58 32.1 63 32.1 66 36.1" fill="none" stroke-width="3.4">
+</path>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(40 46) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(60 46) scale(0.86)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="glasses" style="transform-origin:50px 46px">
+<g fill="none" stroke-width="3.2">
+<rect x="29.4" y="38.4" width="18.4" height="15" rx="4">
+</rect>
+<rect x="52.2" y="38.4" width="18.4" height="15" rx="4">
+</rect>
+<path d="M47.8 44 C49.4 42.4 50.8 42.4 52.2 44 M29.4 44 L22.6 42.6 M70.6 44 L77.4 42.6">
+</path>
+</g>
+</g>
+<path transform="translate(0 2)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
+</path>
+<g class="talk" style="transform-origin:50px 63.5px">
+<g transform="translate(50 65.5) scale(1.02)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

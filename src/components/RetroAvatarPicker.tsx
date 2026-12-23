@@ -48,6 +48,17 @@ export function RetroAvatarPicker({
   );
   const [activeCategory, setActiveCategory] = useState(() => selected?.category ?? categories[0]?.id);
   const grid = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A aba ativa pode nascer fora da faixa visível: centraliza sem rolar a página.
+    // Espera um quadro porque a janela só tem tamanho depois do showModal.
+    const frame = requestAnimationFrame(() => {
+      const row = tabs.current;
+      const tab = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (row && tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeCategory]);
   const items = AVATAR_ILLUSTRATIONS.filter((item) => item.category === activeCategory);
   const changedStyle = {
     cyan: 'border-[#17b8b8] bg-[#17b8b8] text-[#0a0b1e]',
@@ -99,7 +110,7 @@ export function RetroAvatarPicker({
         </button>
       </div>
 
-      <div role="group" aria-label="Categorias de avatares" className="flex gap-1.5 overflow-x-auto pb-1">
+      <div ref={tabs} role="group" aria-label="Categorias de avatares" className="flex gap-1.5 overflow-x-auto pb-1">
         {categories.map((category) => (
           <button
             key={category.id}

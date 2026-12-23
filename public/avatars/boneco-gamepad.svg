@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Gamepad 16-Bit</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.1s infinite}
+.tilt{animation:tilt 6.6s ease-in-out -0.1s infinite}
+.press{animation:press 6.6s ease-in-out -0.1s infinite}
+.blink{animation:blink 4.6s linear -0.1s infinite}
+.talk{animation:talk 6.6s ease-in-out -0.1s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes tilt{0%{transform:none}4.55%{transform:rotate(-4deg)}19.7%{transform:rotate(4deg)}34.85%{transform:rotate(-4deg)}39.39%,100%{transform:none}}
+@keyframes press{0%{transform:none}4.55%{transform:none}10.61%{transform:scale(0.72)}16.67%{transform:none}22.73%{transform:scale(0.72)}28.79%{transform:none}34.85%{transform:scale(0.72)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.55%{transform:none}11.36%{transform:scale(0.94, 0.6)}18.18%{transform:none}25%{transform:scale(0.94, 0.6)}31.82%{transform:none}36.36%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="tilt" style="transform-origin:50px 60px">
+<path d="M50 27 C50 16 60 18 60 9" fill="none" stroke-width="9">
+</path>
+<path d="M27 27 H73 C86 27 92 42 94 62 C95 76 90 82 84 82 C77 82 73 72 67 68 H33 C27 72 23 82 16 82 C10 82 5 76 6 62 C8 42 14 27 27 27 Z">
+</path>
+<path d="M20 40 H26 V46 H32 V52 H26 V58 H20 V52 H14 V46 H20 Z" stroke-width="6">
+</path>
+<g class="press" style="transform-origin:80px 49px">
+<circle cx="80" cy="43" r="4.4" stroke-width="7.4">
+</circle>
+<circle cx="75" cy="54" r="4.4" stroke-width="7.4">
+</circle>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(41.5 43) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(58.5 43) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 55.6px">
+<g transform="translate(50 57.6) scale(0.8)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="tilt" style="transform-origin:50px 60px">
+<path d="M50 27 C50 16 60 18 60 9" fill="none" stroke-width="4">
+</path>
+<path d="M27 27 H73 C86 27 92 42 94 62 C95 76 90 82 84 82 C77 82 73 72 67 68 H33 C27 72 23 82 16 82 C10 82 5 76 6 62 C8 42 14 27 27 27 Z" fill="#f5f2eb">
+</path>
+<path d="M20 40 H26 V46 H32 V52 H26 V58 H20 V52 H14 V46 H20 Z" fill="#0a0b1e" stroke-width="1">
+</path>
+<g class="press" style="transform-origin:80px 49px">
+<circle cx="80" cy="43" r="4.4" fill="#e6194b" stroke-width="2.4">
+</circle>
+<circle cx="75" cy="54" r="4.4" fill="#17b8b8" stroke-width="2.4">
+</circle>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(41.5 43) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(58.5 43) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 55.6px">
+<g transform="translate(50 57.6) scale(0.8)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

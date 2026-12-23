@@ -7,7 +7,12 @@ export const AVATAR_CATEGORIES = [
   { id: 'resenha', name: 'Resenha' },
   { id: 'arquibancada', name: 'Arquibancada' },
   { id: 'mascotes', name: 'Mascotes' },
-  { id: 'cinema', name: 'Cinema clássico' }
+  { id: 'cinema', name: 'Cinema clássico' },
+  // Coleção "bonecos", gerada por scripts/avatares-bonecos
+  { id: 'bonecos-jogos', name: 'Bonecos dos jogos' },
+  { id: 'bonecos-bancada', name: 'Bonecos da bancada' },
+  { id: 'bonecos-bichos', name: 'Bonecos bichos' },
+  { id: 'bonecos-resenha', name: 'Bonecos da resenha' }
 ] as const;
 
 export type AvatarCategory = typeof AVATAR_CATEGORIES[number]['id'];

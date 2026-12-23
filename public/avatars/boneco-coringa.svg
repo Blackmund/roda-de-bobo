@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Coringa Mestre</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.6s infinite}
+.tilt{animation:tilt 6.9s ease-in-out -0.6s infinite}
+.jiggle{animation:jiggle 6.9s ease-in-out -0.6s infinite}
+.blink{animation:blink 4.6s linear -0.6s infinite}
+.smirk{animation:smirk 6.9s ease-in-out -0.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes tilt{0%{transform:none}4.35%{transform:rotate(-4deg)}18.84%{transform:rotate(4deg)}33.33%{transform:rotate(-4deg)}37.68%,100%{transform:none}}
+@keyframes jiggle{0%{transform:none}4.35%{transform:scale(1, 1)}7.39%{transform:scale(1.035, 0.965)}10.94%{transform:scale(0.98, 1.03)}14.49%{transform:scale(1, 1)}17.54%{transform:scale(1.035, 0.965)}21.09%{transform:scale(0.98, 1.03)}24.64%{transform:scale(1, 1)}27.68%{transform:scale(1.035, 0.965)}31.23%{transform:scale(0.98, 1.03)}34.78%{transform:scale(1, 1)}39.13%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes smirk{0%{transform:none}4.35%{transform:none}14.78%{transform:none}21.04%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}32.17%{transform:translateX(1.6px) rotate(-7deg) scale(1.1)}39.13%{transform:none}43.48%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<g class="jiggle" style="transform-origin:50px 40px">
+<path d="M28 42 C26 22 16 18 7 28 C6 12 26 4 38 22 C42 4 58 4 62 22 C74 4 94 12 93 28 C84 18 74 22 72 42 Z">
+</path>
+<path d="M38 22 C44 28 47 36 48 42 H28 C27 32 24 24 18 22 C26 14 34 16 38 22 Z">
+</path>
+<circle cx="7" cy="31" r="5.4" stroke-width="7.6">
+</circle>
+<circle cx="50" cy="8" r="5.4" stroke-width="7.6">
+</circle>
+<circle cx="93" cy="31" r="5.4" stroke-width="7.6">
+</circle>
+</g>
+<path d="M22 46 C22 40 26 37 32 37 H68 C74 37 78 40 78 46 C78 76 66 93 50 93 C34 93 22 76 22 46 Z">
+</path>
+<path d="M31 43 L45 48 M69 43 L55 48" stroke-width="9.4">
+</path>
+<g class="blink" style="transform-origin:50px 56px">
+<g transform="translate(39 56) scale(0.92)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 56px">
+<g transform="translate(61 56) scale(0.92)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path d="M50 58 C49 63 45 65 48 68 C50 69.6 54 69 54 66" fill="none" stroke-width="7.8">
+</path>
+<g class="smirk" style="transform-origin:50px 74px">
+<g transform="translate(50 76) scale(1.16)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="8">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="tilt" style="transform-origin:50px 90px">
+<g class="jiggle" style="transform-origin:50px 40px">
+<path d="M28 42 C26 22 16 18 7 28 C6 12 26 4 38 22 C42 4 58 4 62 22 C74 4 94 12 93 28 C84 18 74 22 72 42 Z" fill="#17b8b8">
+</path>
+<path d="M38 22 C44 28 47 36 48 42 H28 C27 32 24 24 18 22 C26 14 34 16 38 22 Z" fill="#e6194b">
+</path>
+<circle cx="7" cy="31" r="5.4" fill="#f5f2eb" stroke-width="2.6">
+</circle>
+<circle cx="50" cy="8" r="5.4" fill="#f5f2eb" stroke-width="2.6">
+</circle>
+<circle cx="93" cy="31" r="5.4" fill="#f5f2eb" stroke-width="2.6">
+</circle>
+</g>
+<path d="M22 46 C22 40 26 37 32 37 H68 C74 37 78 40 78 46 C78 76 66 93 50 93 C34 93 22 76 22 46 Z" fill="#f5f2eb">
+</path>
+<path d="M31 43 L45 48 M69 43 L55 48" stroke-width="4.4">
+</path>
+<g class="blink" style="transform-origin:50px 56px">
+<g transform="translate(39 56) scale(0.92)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 56px">
+<g transform="translate(61 56) scale(0.92)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path d="M50 58 C49 63 45 65 48 68 C50 69.6 54 69 54 66" fill="none" stroke-width="2.8">
+</path>
+<g class="smirk" style="transform-origin:50px 74px">
+<g transform="translate(50 76) scale(1.16)">
+<path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="3">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

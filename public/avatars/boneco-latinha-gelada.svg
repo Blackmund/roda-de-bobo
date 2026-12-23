@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Latinha gelada</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.3s infinite}
+.shake{animation:shake 7.4s linear -2.3s infinite}
+.foam{animation:foam 7.4s ease-in-out -2.3s infinite}
+.blink{animation:blink 4.6s linear -2.3s infinite}
+.talk{animation:talk 7.4s ease-in-out -2.3s infinite}
+.hop{animation:hop 7.4s cubic-bezier(0.3, 0, 0.4, 1) -2.3s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shake{0%{transform:none}4.05%{transform:none}5.19%{transform:translateX(-2.2px) rotate(-2.4deg)}6.7%{transform:translateX(2.2px) rotate(2.4deg)}8.22%{transform:translateX(-2.2px) rotate(-2.4deg)}9.73%{transform:translateX(2.2px) rotate(2.4deg)}11.24%{transform:translateX(-2.2px) rotate(-2.4deg)}12.76%{transform:none}22.97%{transform:none}24.11%{transform:translateX(-2.2px) rotate(-2.4deg)}25.62%{transform:translateX(2.2px) rotate(2.4deg)}27.14%{transform:translateX(-2.2px) rotate(-2.4deg)}28.65%{transform:translateX(2.2px) rotate(2.4deg)}30.16%{transform:translateX(-2.2px) rotate(-2.4deg)}31.68%{transform:none}41.89%{transform:none}45.95%,100%{transform:none}}
+@keyframes foam{0%{transform:none}4.05%{transform:none}11.49%{transform:scale(1.04, 1.07)}18.92%{transform:none}26.35%{transform:scale(1.04, 1.07)}33.78%{transform:none}37.84%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.05%{transform:none}10.14%{transform:scale(0.94, 0.6)}16.22%{transform:none}22.3%{transform:scale(0.94, 0.6)}28.38%{transform:none}32.43%,100%{transform:none}}
+@keyframes hop{0%{transform:none}4.05%{transform:scale(1.06, 0.93)}9.53%{transform:translateY(-7px) scale(0.97, 1.03)}16.22%{transform:scale(1.06, 0.93)}21.69%{transform:translateY(-7px) scale(0.97, 1.03)}28.38%{transform:scale(1.06, 0.93)}32.43%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shake" style="transform-origin:50px 90px">
+<g class="foam" style="transform-origin:50px 20px">
+<path d="M26 22 C18 16 24 6 32 9 C35 1 46 1 49 7 C55 0 66 2 67 9 C76 6 82 16 74 22 Z">
+</path>
+</g>
+<path d="M24 26 L29 18 H71 L76 26 V84 L71 93 H29 L24 84 Z">
+</path>
+<path d="M24 26 H76 M24 84 H76" stroke-width="8" fill="none">
+</path>
+<path d="M24 32 L76 32 V77 L24 77 Z" stroke-width="7.6">
+</path>
+<path d="M24 77 L76 32 V77 Z" stroke-width="7.6">
+</path>
+<g class="blink" style="transform-origin:50px 49px">
+<g transform="translate(39 49) scale(1)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 49px">
+<g transform="translate(61 49) scale(1)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 65px">
+<g transform="translate(50 67) scale(0.96)">
+<path d="M-13 -3.5 C-6 -0.5 6 -0.5 13 -3.5 C12.5 6 6 9.5 0 9.5 C-6 9.5 -12.5 6 -13 -3.5 Z" stroke-width="7.8">
+</path>
+<path d="M-11 2.6 C-5 4.6 5 4.6 11 2.6 M-5 -1 V8 M5 -1 V8 M0 -0.8 V9" fill="none" stroke-width="6.3">
+</path>
+</g>
+</g>
+<g class="hop" style="transform-origin:14px 50px">
+<path d="M12 44 C7 51 9 56 12 56 C16 56 17 51 12 44 Z M88 58 C83 65 85 70 88 70 C92 70 93 65 88 58 Z" stroke-width="7.6">
+</path>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shake" style="transform-origin:50px 90px">
+<g class="foam" style="transform-origin:50px 20px">
+<path d="M26 22 C18 16 24 6 32 9 C35 1 46 1 49 7 C55 0 66 2 67 9 C76 6 82 16 74 22 Z" fill="#f5f2eb">
+</path>
+</g>
+<path d="M24 26 L29 18 H71 L76 26 V84 L71 93 H29 L24 84 Z" fill="#17b8b8">
+</path>
+<path d="M24 26 H76 M24 84 H76" stroke-width="3" fill="none">
+</path>
+<path d="M24 32 L76 32 V77 L24 77 Z" fill="#f5f2eb" stroke-width="2.6">
+</path>
+<path d="M24 77 L76 32 V77 Z" fill="#ffc93c" stroke-width="2.6">
+</path>
+<g class="blink" style="transform-origin:50px 49px">
+<g transform="translate(39 49) scale(1)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 49px">
+<g transform="translate(61 49) scale(1)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:50px 65px">
+<g transform="translate(50 67) scale(0.96)">
+<path d="M-13 -3.5 C-6 -0.5 6 -0.5 13 -3.5 C12.5 6 6 9.5 0 9.5 C-6 9.5 -12.5 6 -13 -3.5 Z" fill="#fff" stroke-width="2.8">
+</path>
+<path d="M-11 2.6 C-5 4.6 5 4.6 11 2.6 M-5 -1 V8 M5 -1 V8 M0 -0.8 V9" fill="none" stroke-width="1.3">
+</path>
+</g>
+</g>
+<g class="hop" style="transform-origin:14px 50px">
+<path d="M12 44 C7 51 9 56 12 56 C16 56 17 51 12 44 Z M88 58 C83 65 85 70 88 70 C92 70 93 65 88 58 Z" fill="#f5f2eb" stroke-width="2.6">
+</path>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Jurado da Nota</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.6s infinite}
+.shrug{animation:shrug 7s ease-in-out -0.6s infinite}
+.nod{animation:nod 7s ease-in-out -0.6s infinite}
+.blink{animation:blink 4.6s linear -0.6s infinite}
+.talk{animation:talk 7s ease-in-out -0.6s infinite}
+.wag{animation:wag 7s ease-in-out -0.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shrug{0%{transform:none}4.29%{transform:none}8.71%{transform:translateY(-2px)}13.14%{transform:none}17.57%{transform:translateY(-2px)}22%{transform:none}26.43%{transform:translateY(-2px)}30.86%{transform:none}35.29%{transform:translateY(-2px)}39.71%{transform:none}44%,100%{transform:none}}
+@keyframes nod{0%{transform:none}4.29%{transform:rotate(-2deg)}13.57%{transform:translateY(2.2px) rotate(3deg)}22.86%{transform:rotate(-2deg)}32.14%{transform:translateY(2.2px) rotate(3deg)}41.43%{transform:rotate(-2deg)}45.71%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.29%{transform:none}10.71%{transform:scale(0.94, 0.6)}17.14%{transform:none}23.57%{transform:scale(0.94, 0.6)}30%{transform:none}34.29%,100%{transform:none}}
+@keyframes wag{0%{transform:none}4.29%{transform:rotate(-6deg)}13.57%{transform:rotate(6deg)}22.86%{transform:rotate(-6deg)}32.14%{transform:rotate(6deg)}41.43%{transform:rotate(-6deg)}45.71%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g transform="translate(14 7) scale(0.86)">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="7.8">
+</path>
+<g transform="translate(64 87.4)" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z">
+</path>
+</g>
+<g class="nod" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z">
+</path>
+<path d="M25.6 45 C20.6 30 27 19.6 37 16 C33.4 12 32.4 7.6 34 2.4 C36.6 7 39.6 9 42.6 10 C42.4 5.6 45 1.6 49 -0.6 C48.6 5 51.6 9 57 11 C71 13.6 78.6 29 74.4 45 C71.4 38 68 32.4 60 31 C50 32.6 42 30.4 36 25.4 C34.4 32 28.6 37 25.6 45 Z">
+</path>
+<path d="M59 16 C65 18.6 69.4 23 71.4 28.6" fill="none" stroke-width="7.4">
+</path>
+<path d="M33 36 C35.6 32 40.4 31.4 43.6 33.4 M56.4 33.4 C59.6 31.4 64.4 32 67 36" fill="none" stroke-width="8">
+</path>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(40 46) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(60 46) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
+</path>
+<g class="talk" style="transform-origin:50px 65px">
+<g transform="translate(50 67) scale(1.1)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+<path d="M31.4 58 C31.6 60.6 33 62.6 35 63.6 M68.6 58 C68.4 60.6 67 62.6 65 63.6" fill="none" stroke-width="7">
+</path>
+</g>
+<g class="wag" style="transform-origin:6px 104px">
+<path d="M6 58 V96" stroke-width="16">
+</path>
+<path d="M6 58 V96" stroke-width="10">
+</path>
+<circle cx="6" cy="40" r="21">
+</circle>
+<circle cx="6" cy="33.6" r="5.6" fill="none" stroke-width="10">
+</circle>
+<circle cx="6" cy="46.6" r="6.8" fill="none" stroke-width="10">
+</circle>
+<g transform="translate(6 82) scale(1.05)">
+<path d="M-9 -7 C-5 -11 7 -10 9 -6 C11 -2 10 6 7 9 C2 12 -6 12 -9 8 C-12 4 -12 -3 -9 -7 Z" stroke-width="7.8">
+</path>
+<path d="M0 -4 H8.6 M0 0.8 H9 M0 5.4 H8" fill="none" stroke-width="7">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g transform="translate(14 7) scale(0.86)">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z" fill="#17b8b8">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="2.8">
+</path>
+<g transform="translate(64 87.4)" fill="#0a0b1e" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z" fill="#f5f2eb">
+</path>
+</g>
+<g class="nod" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z" fill="#f5f2eb">
+</path>
+<path d="M25.6 45 C20.6 30 27 19.6 37 16 C33.4 12 32.4 7.6 34 2.4 C36.6 7 39.6 9 42.6 10 C42.4 5.6 45 1.6 49 -0.6 C48.6 5 51.6 9 57 11 C71 13.6 78.6 29 74.4 45 C71.4 38 68 32.4 60 31 C50 32.6 42 30.4 36 25.4 C34.4 32 28.6 37 25.6 45 Z" fill="#0a0b1e">
+</path>
+<path d="M59 16 C65 18.6 69.4 23 71.4 28.6" fill="none" stroke="#f5f2eb" stroke-width="2.4">
+</path>
+<path d="M33 36 C35.6 32 40.4 31.4 43.6 33.4 M56.4 33.4 C59.6 31.4 64.4 32 67 36" fill="none" stroke-width="3">
+</path>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(40 46) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 46px">
+<g transform="translate(60 46) scale(1.04)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
+</path>
+<g class="talk" style="transform-origin:50px 65px">
+<g transform="translate(50 67) scale(1.1)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+<path d="M31.4 58 C31.6 60.6 33 62.6 35 63.6 M68.6 58 C68.4 60.6 67 62.6 65 63.6" fill="none" stroke-width="2">
+</path>
+</g>
+<g class="wag" style="transform-origin:6px 104px">
+<path d="M6 58 V96" stroke="#0a0b1e" stroke-width="11">
+</path>
+<path d="M6 58 V96" stroke="#e6194b" stroke-width="5">
+</path>
+<circle cx="6" cy="40" r="21" fill="#f5f2eb">
+</circle>
+<circle cx="6" cy="33.6" r="5.6" fill="none" stroke-width="5">
+</circle>
+<circle cx="6" cy="46.6" r="6.8" fill="none" stroke-width="5">
+</circle>
+<g transform="translate(6 82) scale(1.05)">
+<path d="M-9 -7 C-5 -11 7 -10 9 -6 C11 -2 10 6 7 9 C2 12 -6 12 -9 8 C-12 4 -12 -3 -9 -7 Z" fill="#f5f2eb" stroke-width="2.8">
+</path>
+<path d="M0 -4 H8.6 M0 0.8 H9 M0 5.4 H8" fill="none" stroke-width="2">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Tubarão Branco</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.4s infinite}
+.lift{animation:lift 7.1s ease-in-out -2.4s infinite}
+.blink{animation:blink 4.6s linear -2.4s infinite}
+.jaw{animation:jaw 7.1s ease-in-out -2.4s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes lift{0%{transform:none}4.23%{transform:translateY(2px) rotate(-2.4deg)}16.2%{transform:translateY(-3.4px) rotate(2.4deg)}28.17%{transform:translateY(2px) rotate(-2.4deg)}32.39%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes jaw{0%{transform:none}4.23%{transform:none}9.86%{transform:translateY(3px) scaleY(1.12)}15.49%{transform:none}21.13%{transform:translateY(3px) scaleY(1.12)}26.76%{transform:none}32.39%{transform:translateY(3px) scaleY(1.12)}38.03%{transform:none}42.25%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="lift" style="transform-origin:50px 80px">
+<path d="M46 24 C48 12 56 5 68 3 C64 12 66 20 70 28 Z" stroke-width="7.4">
+</path>
+<path d="M10 98 C8 60 24 20 50 20 C76 20 92 60 90 98 Z" stroke-width="7.6">
+</path>
+<path d="M20 98 C18 74 30 52 50 52 C70 52 82 74 80 98 Z" stroke-width="6">
+</path>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(35.5 43) scale(1.02)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(64.5 43) scale(1.02)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="jaw" style="transform-origin:50px 62px">
+<path d="M27 68 C38 59 62 59 73 68 C72 82 62 90 50 90 C38 90 28 82 27 68 Z">
+</path>
+<path d="M28 68 L33 75 L38 63.6 L44 73 L50 62 L56 73 L62 63.6 L67 75 L72 68 C62 59 38 59 28 68 Z" stroke-width="7.2">
+</path>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="lift" style="transform-origin:50px 80px">
+<path d="M46 24 C48 12 56 5 68 3 C64 12 66 20 70 28 Z" fill="#0a0b1e" stroke="#f5f2eb" stroke-width="2.4">
+</path>
+<path d="M10 98 C8 60 24 20 50 20 C76 20 92 60 90 98 Z" fill="#0a0b1e" stroke="#f5f2eb" stroke-width="2.6">
+</path>
+<path d="M20 98 C18 74 30 52 50 52 C70 52 82 74 80 98 Z" fill="#f5f2eb" stroke-width="1">
+</path>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(35.5 43) scale(1.02)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 43px">
+<g transform="translate(64.5 43) scale(1.02)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="jaw" style="transform-origin:50px 62px">
+<path d="M27 68 C38 59 62 59 73 68 C72 82 62 90 50 90 C38 90 28 82 27 68 Z" fill="#e6194b">
+</path>
+<path d="M28 68 L33 75 L38 63.6 L44 73 L50 62 L56 73 L62 63.6 L67 75 L72 68 C62 59 38 59 28 68 Z" fill="#fff" stroke-width="2.2">
+</path>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

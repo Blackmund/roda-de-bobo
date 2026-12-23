@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Stop da Adedanha</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.8s infinite}
+.shake{animation:shake 6.5s linear -0.8s infinite}
+.blink{animation:blink 4.6s linear -0.8s infinite}
+.shout{animation:shout 6.5s ease-in-out -0.8s infinite}
+.wag{animation:wag 6.5s ease-in-out -0.8s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shake{0%{transform:none}4.62%{transform:none}5.91%{transform:translateX(-2.2px) rotate(-2.4deg)}7.63%{transform:translateX(2.2px) rotate(2.4deg)}9.35%{transform:translateX(-2.2px) rotate(-2.4deg)}11.08%{transform:translateX(2.2px) rotate(2.4deg)}12.8%{transform:translateX(-2.2px) rotate(-2.4deg)}14.52%{transform:none}26.15%{transform:none}27.45%{transform:translateX(-2.2px) rotate(-2.4deg)}29.17%{transform:translateX(2.2px) rotate(2.4deg)}30.89%{transform:translateX(-2.2px) rotate(-2.4deg)}32.62%{transform:translateX(2.2px) rotate(2.4deg)}34.34%{transform:translateX(-2.2px) rotate(-2.4deg)}36.06%{transform:none}47.69%{transform:none}52.31%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes shout{0%{transform:none}4.62%{transform:scale(0.8, 0.5)}10.03%{transform:scale(1.12, 1.3)}16.43%{transform:scale(1.04, 1.16)}22.83%{transform:scale(1.12, 1.3)}29.23%{transform:scale(0.8, 0.5)}33.85%,100%{transform:none}}
+@keyframes wag{0%{transform:none}4.62%{transform:rotate(-6deg)}14.62%{transform:rotate(6deg)}24.62%{transform:rotate(-6deg)}34.62%{transform:rotate(6deg)}44.62%{transform:rotate(-6deg)}49.23%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shake" style="transform-origin:50px 48px">
+<path d="M33 6 H67 L92 31 V65 L67 90 H33 L8 65 V31 Z">
+</path>
+<path d="M35.6 12.6 H64.4 L85.4 33.6 V62.4 L64.4 83.4 H35.6 L14.6 62.4 V33.6 Z" stroke-width="7.8">
+</path>
+<path d="M28 33 C32 29 39 31 43 35 M57 35 C61 31 68 29 72 33" stroke-width="9.4" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(37.5 45) scale(1.04)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(62.5 45) scale(1.04)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="shout" style="transform-origin:50px 64px">
+<g transform="translate(50 66) scale(1.24)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+<g class="wag" style="transform-origin:80px 104px">
+<g transform="translate(81 82) rotate(10) scale(-1.34 1.34)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" stroke-width="7.8">
+</path>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shake" style="transform-origin:50px 48px">
+<path d="M33 6 H67 L92 31 V65 L67 90 H33 L8 65 V31 Z" fill="#f5f2eb">
+</path>
+<path d="M35.6 12.6 H64.4 L85.4 33.6 V62.4 L64.4 83.4 H35.6 L14.6 62.4 V33.6 Z" fill="#e6194b" stroke-width="2.8">
+</path>
+<path d="M28 33 C32 29 39 31 43 35 M57 35 C61 31 68 29 72 33" stroke-width="4.4" fill="none">
+</path>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(37.5 45) scale(1.04)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 45px">
+<g transform="translate(62.5 45) scale(1.04)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="shout" style="transform-origin:50px 64px">
+<g transform="translate(50 66) scale(1.24)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+<g class="wag" style="transform-origin:80px 104px">
+<g transform="translate(81 82) rotate(10) scale(-1.34 1.34)">
+<path d="M-5 13 C-8 9 -9 5 -11 1 C-13 -3 -9 -6 -6.6 -2.6 L-5 0 L-6.6 -9.4 C-7 -13.6 -1.8 -14.4 -1 -10 L-0.4 -3 L0.6 -11 C1.2 -15 6 -14.4 5.6 -10 L4.8 -2 L7.4 -7.6 C9.4 -11 13.4 -9 12 -5 L8.6 5 C7.8 9 6.4 11 4.6 13 Z" fill="#f5f2eb" stroke-width="2.8">
+</path>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

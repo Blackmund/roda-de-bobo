@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Piloto Pole Position</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -2.6s infinite}
+.shake{animation:shake 5.9s linear -2.6s infinite}
+.blink{animation:blink 4.6s linear -2.6s infinite}
+.visor{animation:visor 5.9s cubic-bezier(0.5, 0, 0.3, 1) -2.6s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shake{0%{transform:none}5.08%{transform:none}6.51%{transform:translateX(-2.2px) rotate(-2.4deg)}8.41%{transform:translateX(2.2px) rotate(2.4deg)}10.31%{transform:translateX(-2.2px) rotate(-2.4deg)}12.2%{transform:translateX(2.2px) rotate(2.4deg)}14.1%{transform:translateX(-2.2px) rotate(-2.4deg)}16%{transform:none}28.81%{transform:none}30.24%{transform:translateX(-2.2px) rotate(-2.4deg)}32.14%{transform:translateX(2.2px) rotate(2.4deg)}34.03%{transform:translateX(-2.2px) rotate(-2.4deg)}35.93%{transform:translateX(2.2px) rotate(2.4deg)}37.83%{transform:translateX(-2.2px) rotate(-2.4deg)}39.73%{transform:none}52.54%{transform:none}57.63%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes visor{0%{transform:none}5.08%{transform:none}14.58%{transform:none}22.17%{transform:translateY(20px)}36.41%{transform:translateY(20px)}52.54%{transform:none}57.63%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shake" style="transform-origin:50px 80px">
+<path d="M26 104 C27 88 36 84 50 84 C64 84 73 88 74 104 Z">
+</path>
+<path d="M11 52 C11 24 28 8 50 8 C72 8 89 24 89 52 V70 C89 82 80 89 68 89 H32 C20 89 11 82 11 70 Z">
+</path>
+<path d="M43 9 H57 V32 H43 Z" stroke-width="7.4">
+</path>
+<path d="M15 44 C15 36 20 32 28 32 H72 C80 32 85 36 85 44 V56 C85 64 80 68 72 68 H28 C20 68 15 64 15 56 Z">
+</path>
+<g class="blink" style="transform-origin:50px 50px">
+<g transform="translate(37 50) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 50px">
+<g transform="translate(63 50) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="visor" style="transform-origin:50px 30px">
+<path d="M12 36 C14 28 22 25 30 25 H70 C78 25 86 28 88 36 L85 41 H15 Z">
+</path>
+</g>
+<path d="M36 78 H64 M40 83 H60" stroke-width="8.4">
+</path>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shake" style="transform-origin:50px 80px">
+<path d="M26 104 C27 88 36 84 50 84 C64 84 73 88 74 104 Z" fill="#f5f2eb">
+</path>
+<path d="M11 52 C11 24 28 8 50 8 C72 8 89 24 89 52 V70 C89 82 80 89 68 89 H32 C20 89 11 82 11 70 Z" fill="#e6194b">
+</path>
+<path d="M43 9 H57 V32 H43 Z" fill="#f5f2eb" stroke-width="2.4">
+</path>
+<path d="M15 44 C15 36 20 32 28 32 H72 C80 32 85 36 85 44 V56 C85 64 80 68 72 68 H28 C20 68 15 64 15 56 Z" fill="#f5f2eb">
+</path>
+<g class="blink" style="transform-origin:50px 50px">
+<g transform="translate(37 50) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 50px">
+<g transform="translate(63 50) scale(1.06)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="visor" style="transform-origin:50px 30px">
+<path d="M12 36 C14 28 22 25 30 25 H70 C78 25 86 28 88 36 L85 41 H15 Z" fill="#0a0b1e">
+</path>
+</g>
+<path d="M36 78 H64 M40 83 H60" stroke-width="3.4">
+</path>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Na Mosca</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -1.8s infinite}
+.blink{animation:blink 4.6s linear -1.8s infinite}
+.talk{animation:talk 6.3s ease-in-out -1.8s infinite}
+.dart{animation:dart 6.3s cubic-bezier(0.2, 0.8, 0.3, 1) -1.8s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.76%{transform:none}11.9%{transform:scale(0.94, 0.6)}19.05%{transform:none}26.19%{transform:scale(0.94, 0.6)}33.33%{transform:none}38.1%,100%{transform:none}}
+@keyframes dart{0%{transform:none}4.76%{transform:translate(34px, -34px)}12.44%{transform:none}14.54%{transform:rotate(7deg)}16.63%{transform:rotate(-5deg)}18.73%{transform:none}36.19%{transform:none}39.68%{transform:translate(34px, -34px)}44.44%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<circle cx="48" cy="54" r="41" stroke-width="7.6">
+</circle>
+<circle cx="48" cy="54" r="32">
+</circle>
+<circle cx="48" cy="54" r="23">
+</circle>
+<g class="blink" style="transform-origin:48px 50px">
+<g transform="translate(37.5 50) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:48px 50px">
+<g transform="translate(58.5 50) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" stroke-width="8">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:48px 65px">
+<g transform="translate(48 67) scale(0.7)">
+<ellipse rx="4.6" ry="5.6">
+</ellipse>
+</g>
+</g>
+<g class="dart" style="transform-origin:62px 36px">
+<path d="M60 38 L84 14" stroke-width="12">
+</path>
+<path d="M60 38 L84 14" stroke-width="8">
+</path>
+<path d="M80 18 L80 6 L90 -2 L91 9 L102 10 L94 20 Z">
+</path>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<circle cx="48" cy="54" r="41" fill="#e6194b" stroke="#f5f2eb" stroke-width="2.6">
+</circle>
+<circle cx="48" cy="54" r="32" fill="#f5f2eb">
+</circle>
+<circle cx="48" cy="54" r="23" fill="#17b8b8">
+</circle>
+<g class="blink" style="transform-origin:48px 50px">
+<g transform="translate(37.5 50) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="blink" style="transform-origin:48px 50px">
+<g transform="translate(58.5 50) scale(0.94)">
+<ellipse rx="7.4" ry="9.4" fill="#f5f2eb" stroke="#0a0b1e" stroke-width="3">
+</ellipse>
+<g class="av-m-look" stroke="none">
+<ellipse cx="0.6" cy="1.2" rx="3.7" ry="5.6" fill="#0a0b1e">
+</ellipse>
+<path d="M0.8 1 L6 -3.4 L6 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+</g>
+<g class="talk" style="transform-origin:48px 65px">
+<g transform="translate(48 67) scale(0.7)">
+<ellipse rx="4.6" ry="5.6" fill="#0a0b1e">
+</ellipse>
+</g>
+</g>
+<g class="dart" style="transform-origin:62px 36px">
+<path d="M60 38 L84 14" stroke="#f5f2eb" stroke-width="7">
+</path>
+<path d="M60 38 L84 14" stroke-width="3">
+</path>
+<path d="M80 18 L80 6 L90 -2 L91 9 L102 10 L94 20 Z" fill="#ffc93c">
+</path>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>

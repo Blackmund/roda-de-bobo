@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 200 200">
+<title>Simões</title>
+<style>@media (prefers-reduced-motion:no-preference){
+.corpo{animation:corpo 3.8s ease-in-out -0.1s infinite}
+.shrug{animation:shrug 6.6s ease-in-out -0.1s infinite}
+.laugh{animation:laugh 6.6s ease-in-out -0.1s infinite}
+.jiggle{animation:jiggle 6.6s ease-in-out -0.1s infinite}
+.browL{animation:browL 6.6s ease-in-out -0.1s infinite}
+.brow{animation:brow 6.6s ease-in-out -0.1s infinite}
+.blink{animation:blink 4.6s linear -0.1s infinite}
+.talk{animation:talk 6.6s ease-in-out -0.1s infinite}
+}
+#still:target *{animation:none}
+@keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
+@keyframes shrug{0%{transform:none}4.55%{transform:none}9.24%{transform:translateY(-2px)}13.94%{transform:none}18.64%{transform:translateY(-2px)}23.33%{transform:none}28.03%{transform:translateY(-2px)}32.73%{transform:none}37.42%{transform:translateY(-2px)}42.12%{transform:none}46.67%,100%{transform:none}}
+@keyframes laugh{0%{transform:none}4.55%{transform:rotate(-4deg)}9.24%{transform:translateY(-2.6px) rotate(-6.5deg)}13.94%{transform:rotate(-4deg)}18.64%{transform:translateY(-2.6px) rotate(-6.5deg)}23.33%{transform:rotate(-4deg)}28.03%{transform:translateY(-2.6px) rotate(-6.5deg)}32.73%{transform:rotate(-4deg)}37.42%{transform:translateY(-2.6px) rotate(-6.5deg)}42.12%{transform:rotate(-4deg)}46.67%,100%{transform:none}}
+@keyframes jiggle{0%{transform:none}4.55%{transform:scale(1, 1)}7.73%{transform:scale(1.035, 0.965)}11.44%{transform:scale(0.98, 1.03)}15.15%{transform:scale(1, 1)}18.33%{transform:scale(1.035, 0.965)}22.05%{transform:scale(0.98, 1.03)}25.76%{transform:scale(1, 1)}28.94%{transform:scale(1.035, 0.965)}32.65%{transform:scale(0.98, 1.03)}36.36%{transform:scale(1, 1)}40.91%,100%{transform:none}}
+@keyframes browL{0%{transform:none}4.55%{transform:none}14%{transform:none}19.09%{transform:translateY(1.2px)}31.45%{transform:translateY(1.2px)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes brow{0%{transform:none}4.55%{transform:none}14%{transform:none}19.09%{transform:translateY(-4.6px) rotate(5deg)}31.45%{transform:translateY(-4.6px) rotate(5deg)}40.91%{transform:none}45.45%,100%{transform:none}}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes talk{0%{transform:none}4.55%{transform:none}11.36%{transform:scale(0.94, 0.6)}18.18%{transform:none}25%{transform:scale(0.94, 0.6)}31.82%{transform:none}36.36%,100%{transform:none}}
+</style>
+<clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
+<circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" fill="#f5f2eb" stroke="#f5f2eb" stroke-width="8.4">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="7.8">
+</path>
+<g transform="translate(64 87.4)" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z">
+</path>
+</g>
+<g class="laugh" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="7.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z">
+</path>
+<path d="M26 54 C28 60 31 61 34 61 C40 60 45 62 50 61.4 C55 62 60 60 66 61 C69 61 72 60 74 54 C75.4 62 73 70 68 75.4 C63 80.4 57 82 50 82 C43 82 37 80.4 32 75.4 C27 70 24.6 62 26 54 Z" stroke-width="7">
+</path>
+<g class="jiggle" style="transform-origin:50px 34px">
+<g>
+<circle cx="27" cy="37" r="7">
+</circle>
+<circle cx="25" cy="28" r="7.6">
+</circle>
+<circle cx="30" cy="19" r="8">
+</circle>
+<circle cx="39" cy="13" r="8.4">
+</circle>
+<circle cx="50" cy="10.6" r="8.6">
+</circle>
+<circle cx="61" cy="13" r="8.4">
+</circle>
+<circle cx="70" cy="19" r="8">
+</circle>
+<circle cx="75" cy="28" r="7.6">
+</circle>
+<circle cx="73" cy="37" r="7">
+</circle>
+<circle cx="37" cy="23" r="7.6">
+</circle>
+<circle cx="46" cy="20.6" r="8">
+</circle>
+<circle cx="55" cy="20.6" r="8">
+</circle>
+<circle cx="64" cy="23.6" r="7.6">
+</circle>
+</g>
+<g fill="none" stroke-width="7">
+<path d="M27 27 C26 23 31 21.6 32.4 25 M38 15.4 C38 11 44 11 44.4 15 M53 13 C54 9 60 10 59.4 14.4 M66.6 21 C68 17 73.4 19 72 23 M46 23.4 C46.6 19.6 52 20 51.8 24">
+</path>
+</g>
+</g>
+<g class="browL" style="transform-origin:40px 37px">
+<path d="M34 40.1 C37 36.1 42 36.1 45.6 38.6" fill="none" stroke-width="9">
+</path>
+</g>
+<g class="brow" style="transform-origin:60px 37px">
+<path d="M54.4 38.6 C58 36.1 63 36.1 66 40.1" fill="none" stroke-width="9">
+</path>
+</g>
+<g class="blink" style="transform-origin:50px 48.4px">
+<g transform="translate(41 48.4) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 48.4px">
+<g transform="translate(59 48.4) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z">
+</path>
+</g>
+</g>
+<path transform="translate(0 1.6)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
+</path>
+<path transform="translate(50 69) scale(0.8)" d="M-15 -6.4 C-7 -4 7 -4 15 -6.4 C15.4 8 8 14.6 0 14.6 C-8 14.6 -15.4 8 -15 -6.4 Z" stroke-width="6">
+</path>
+<g class="talk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(0.8)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" stroke-width="7.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<circle cx="100" cy="106" r="86" fill="#17b8b8" stroke="#0a0b1e" stroke-width="5"/>
+<g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
+<g class="shrug" style="transform-origin:50px 100px">
+<path d="M8 124 C9 90 20 85 38 81 C43 88 57 88 62 81 C80 85 91 90 92 124 Z" fill="#e6194b">
+</path>
+<path d="M25 95 L27 124 M75 95 L73 124" fill="none" stroke-width="2.8">
+</path>
+<g transform="translate(64 87.4)" fill="#0a0b1e" stroke="none" text-anchor="middle" font-family="&#x27;Arial Black&#x27;, Arial, sans-serif" font-weight="900">
+<text y="2" font-size="4">RODA</text>
+<text y="4.4" font-size="2">DE</text>
+<text y="7.8" font-size="4">BOBO</text>
+</g>
+<path d="M42 72 V83 C45 88 55 88 58 83 V72 Z" fill="#f5f2eb">
+</path>
+</g>
+<g class="laugh" style="transform-origin:50px 82px">
+<g>
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<g transform="translate(100 0) scale(-1 1)">
+<path d="M27 43 C20 40 16.6 45 18 51 C19.4 57 23.6 60 28 57" fill="#f5f2eb">
+</path>
+<path d="M24.6 47.4 C21.6 47.4 21.6 52 24.4 53.4" fill="none" stroke-width="2.2">
+</path>
+</g>
+<path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z" fill="#f5f2eb">
+</path>
+<path d="M26 54 C28 60 31 61 34 61 C40 60 45 62 50 61.4 C55 62 60 60 66 61 C69 61 72 60 74 54 C75.4 62 73 70 68 75.4 C63 80.4 57 82 50 82 C43 82 37 80.4 32 75.4 C27 70 24.6 62 26 54 Z" fill="#0a0b1e" stroke-width="2">
+</path>
+<g class="jiggle" style="transform-origin:50px 34px">
+<g fill="#0a0b1e">
+<circle cx="27" cy="37" r="7">
+</circle>
+<circle cx="25" cy="28" r="7.6">
+</circle>
+<circle cx="30" cy="19" r="8">
+</circle>
+<circle cx="39" cy="13" r="8.4">
+</circle>
+<circle cx="50" cy="10.6" r="8.6">
+</circle>
+<circle cx="61" cy="13" r="8.4">
+</circle>
+<circle cx="70" cy="19" r="8">
+</circle>
+<circle cx="75" cy="28" r="7.6">
+</circle>
+<circle cx="73" cy="37" r="7">
+</circle>
+<circle cx="37" cy="23" r="7.6">
+</circle>
+<circle cx="46" cy="20.6" r="8">
+</circle>
+<circle cx="55" cy="20.6" r="8">
+</circle>
+<circle cx="64" cy="23.6" r="7.6">
+</circle>
+</g>
+<g fill="none" stroke="#f5f2eb" stroke-width="2">
+<path d="M27 27 C26 23 31 21.6 32.4 25 M38 15.4 C38 11 44 11 44.4 15 M53 13 C54 9 60 10 59.4 14.4 M66.6 21 C68 17 73.4 19 72 23 M46 23.4 C46.6 19.6 52 20 51.8 24">
+</path>
+</g>
+</g>
+<g class="browL" style="transform-origin:40px 37px">
+<path d="M34 40.1 C37 36.1 42 36.1 45.6 38.6" fill="none" stroke-width="4">
+</path>
+</g>
+<g class="brow" style="transform-origin:60px 37px">
+<path d="M54.4 38.6 C58 36.1 63 36.1 66 40.1" fill="none" stroke-width="4">
+</path>
+</g>
+<g class="blink" style="transform-origin:50px 48.4px">
+<g transform="translate(41 48.4) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<g class="blink" style="transform-origin:50px 48.4px">
+<g transform="translate(59 48.4) scale(0.94)" stroke="none">
+<ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
+</ellipse>
+<path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
+</path>
+</g>
+</g>
+<path transform="translate(0 1.6)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
+</path>
+<path transform="translate(50 69) scale(0.8)" d="M-15 -6.4 C-7 -4 7 -4 15 -6.4 C15.4 8 8 14.6 0 14.6 C-8 14.6 -15.4 8 -15 -6.4 Z" fill="#f5f2eb" stroke-width="1">
+</path>
+<g class="talk" style="transform-origin:50px 67px">
+<g transform="translate(50 69) scale(0.8)">
+<path d="M-11 -3 C-6 -1 6 -1 11 -3 C11 6 6 10.5 0 10.5 C-6 10.5 -11 6 -11 -3 Z" fill="#0a0b1e" stroke-width="2.6">
+</path>
+<path d="M-6 6.4 C-3 3 3 3 6 6.4 C3 9.4 -3 9.4 -6 6.4 Z" fill="#e6194b" stroke="none">
+</path>
+</g>
+</g>
+</g>
+</g></g></g>
+<path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
+</svg>
