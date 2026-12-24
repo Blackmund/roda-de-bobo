@@ -1,3 +1,4 @@
+import { IconText, RdbIcon, type RdbIconName } from '../../rdb/rdbIcons';
 import {
   formatLimiteExpectedUnitLabel,
   isLimiteGuessExact,
@@ -37,7 +38,7 @@ interface LimitePlayingViewProps {
   isPowerModalOpen: boolean;
   handleRedrawPowerCardsOnTV: () => void;
   selectedModalPlayer: Player;
-  selectedPlayerCardMeta: { id: LimitePowerCardType; icon: string; title: string; shortBadge: string; description: string; borderClass: string; bgClass: string; textClass: string; };
+  selectedPlayerCardMeta: { id: LimitePowerCardType; icon: RdbIconName; title: string; shortBadge: string; description: string; borderClass: string; bgClass: string; textClass: string; };
   isSelectedPlayerCardUsed: boolean;
   handleActivatePowerCardOnTV: (playerId: string, card: LimitePowerCardType) => void;
   selectedPlayerAssignedCard: LimitePowerCardType;
@@ -442,7 +443,7 @@ export const LimitePlayingView: React.FC<LimitePlayingViewProps> = ({
                             pUsed ? 'text-slate-500 line-through' : 'text-amber-300'
                           }`}
                         >
-                          {LIMITE_POWER_CARD_META[pCard].icon}
+                          <RdbIcon name={LIMITE_POWER_CARD_META[pCard].icon} size="1.1em" />
                         </span>
                       </button>
                     );
@@ -460,7 +461,7 @@ export const LimitePlayingView: React.FC<LimitePlayingViewProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <div className={`font-anton text-lg uppercase ${selectedPlayerCardMeta.textClass}`}>
-                        {selectedPlayerCardMeta.icon} {selectedPlayerCardMeta.title}
+                        <IconText icon={selectedPlayerCardMeta.icon}>{selectedPlayerCardMeta.title}</IconText>
                       </div>
                       <span
                         className={`px-2 py-0.5 text-[10px] font-mono-code font-bold uppercase ${

@@ -10,6 +10,7 @@ import { GlobalStats } from '../GlobalStats';
 import { LeaderboardRanking } from '../LeaderboardRanking';
 import { PlayersManagerModal } from '../PlayersManagerModal';
 import { WindowMenuPanel } from './WindowMenuPanel';
+import { IconText } from '../rdb/rdbIcons';
 
 interface WindowWrapperViewProps {
   windowContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -130,7 +131,7 @@ export const WindowWrapperView: React.FC<WindowWrapperViewProps> = ({
           className="absolute inset-x-0 top-10 z-50 flex justify-center pointer-events-none"
         >
           <div className="px-6 py-2 border border-dashed border-amber-300 bg-amber-950/95 text-amber-300 font-anton text-base md:text-lg uppercase tracking-widest shadow-[0_0_28px_rgba(251,191,36,0.8)] animate-pulse">
-            📺 REVISÃO DO VAR — ÚLTIMA AÇÃO RESTAURADA!
+            <IconText icon="tv">REVISÃO DO VAR — ÚLTIMA AÇÃO RESTAURADA!</IconText>
           </div>
         </div>
       )}

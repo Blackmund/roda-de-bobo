@@ -3,6 +3,7 @@ import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { Coins, Shuffle, Calculator, Lock } from 'lucide-react';
 import { createFull52Deck, validateSuitAscendingOrder, autoSortSameSuitCards, dealValidRandomHand, computeOfficialQuestionAnswer, formatOfficialQuestionText, formatCardValueLabel, SUIT_META, OFFICIAL_11_QUESTIONS, PVCard } from '../../../utils/perguntasEVerdadesEngine';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface PerguntasEVerdadesControllerProps {
   room: GameRoom;
@@ -179,14 +180,14 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 data-testid="controller-pv-token-balance"
                 className="font-anton text-3xl text-white tracking-wider"
               >
-                🪙 {myTokens} FICHAS
+                <IconText icon="coin">{myTokens} FICHAS</IconText>
               </div>
             </div>
 
             <div className="text-right">
               {myAlertLight ? (
                 <div className="px-2.5 py-1 bg-rose-600 border border-rose-300 text-white font-mono-code text-[10px] font-bold uppercase animate-pulse">
-                  🚨 ALERTA ≤ 5 LIGADO NA TV
+                  <IconText icon="siren">ALERTA ≤ 5 LIGADO NA TV</IconText>
                 </div>
               ) : (
                 <div className="px-2.5 py-1 bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 font-mono-code text-[10px] font-bold uppercase">
@@ -227,7 +228,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 data-testid="controller-pv-auto-answer"
                 className="p-2.5 bg-black/80 border border-emerald-400/60 font-anton text-lg text-emerald-300 tracking-wide"
               >
-                👉 {autoCalcAnswer.summaryText}
+                <IconText icon="arrow-right">{autoCalcAnswer.summaryText}</IconText>
               </div>
 
               <div className="flex flex-wrap gap-1 pt-1">
@@ -258,7 +259,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
               </span>
               {pv.bidSubmitted[player.id] && (
                 <span className="text-[10px] font-mono-code text-emerald-400 font-bold">
-                  ✓ Lance Secreto: {pv.currentBids[player.id]} 🪙
+                  <IconText icon="check">Lance Secreto: {pv.currentBids[player.id]} {pv.currentBids[player.id] === 1 ? 'ficha' : 'fichas'}</IconText>
                 </span>
               )}
             </div>
@@ -279,7 +280,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 onClick={handleSubmitSecretTokenBid}
                 className="flex-1 py-2.5 border-2 border-amber-300 bg-amber-400 hover:bg-amber-300 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
               >
-                APOSTAR EM SEGREDO ({pvBidInput} 🪙)
+                APOSTAR EM SEGREDO ({pvBidInput} {Number(pvBidInput) === 1 ? 'FICHA' : 'FICHAS'})
               </button>
             </div>
           </div>
@@ -288,7 +289,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
           <div className="rdb-phone-pv-hand border-2 border-cyan-400 bg-[#090b14] p-3.5 space-y-3">
             <div className="rdb-phone-pv-hand-head flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/30 pb-2">
               <span className="font-anton text-sm text-cyan-300 uppercase tracking-wider">
-                🃏 SUAS 8 CARTAS SECRETAS ({myHand.length}/8)
+                <IconText icon="copy">SUAS 8 CARTAS SECRETAS ({myHand.length}/8)</IconText>
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -307,7 +308,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                     onClick={handleAutoSortMyHand}
                     className="min-h-[44px] px-3 py-2 border border-amber-400 bg-amber-400 text-black text-xs font-mono-code font-bold uppercase cursor-pointer"
                   >
-                    ✨ Ordenar Naipes
+                    <IconText icon="sparkles">Ordenar Naipes</IconText>
                   </button>
                 )}
               </div>
@@ -346,7 +347,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 data-testid="controller-pv-suit-order-error"
                 className="p-2 border border-rose-500 bg-rose-950/50 text-[11px] font-mono-code text-rose-200"
               >
-                ⚠️ {myValidation.errorMessage}
+                <IconText icon="alert">{myValidation.errorMessage}</IconText>
               </div>
             )}
 
@@ -357,7 +358,7 @@ export const PerguntasEVerdadesController: React.FC<PerguntasEVerdadesController
                 onClick={handleLockMyHand}
                 className="w-full py-2.5 border-2 border-emerald-400 bg-emerald-500 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
               >
-                🔒 TRAVAR MINHAS 8 CARTAS SECRETAS
+                <IconText icon="lock">TRAVAR MINHAS 8 CARTAS SECRETAS</IconText>
               </button>
             )}
 

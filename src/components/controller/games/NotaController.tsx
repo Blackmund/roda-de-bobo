@@ -1,5 +1,6 @@
 import React from 'react';
 import { GameRoom, Player } from '../../../types/game';
+import { IconText, RdbIcon } from '../../rdb/rdbIcons';
 
 interface NotaControllerProps {
   room: GameRoom;
@@ -30,7 +31,7 @@ export const NotaController: React.FC<NotaControllerProps> = ({
           {isRevealPhase ? (
             nota.revealSubState === 'SPINNING' ? (
               <div className="border-2 border-cyan-400 bg-[#090b14] p-6 text-center space-y-3">
-                <span className="text-4xl animate-spin block">🎰</span>
+                <span className="flex justify-center text-4xl"><RdbIcon name="dice" size="1em" className="animate-spin motion-reduce:animate-none" /></span>
                 <span className="font-anton text-lg text-cyan-300 uppercase block tracking-wider">
                   O PIÃO ESTÁ GIRANDO NO TELÃO!
                 </span>
@@ -41,7 +42,7 @@ export const NotaController: React.FC<NotaControllerProps> = ({
             ) : (
               <div className="border-2 border-[#FFE600] bg-[#0c0a16] p-6 text-center space-y-3 shadow-[0_0_20px_rgba(255,230,0,0.25)]">
                 <span className="text-xs font-mono-code text-amber-300 font-bold uppercase tracking-wider block">
-                  🎰 NOTA OFICIAL REVELADA NA TV
+                  <IconText icon="dice">NOTA OFICIAL REVELADA NA TV</IconText>
                 </span>
                 <div className="font-anton text-7xl text-[#FFE600] leading-none">
                   {nota.secretScore}
@@ -60,7 +61,7 @@ export const NotaController: React.FC<NotaControllerProps> = ({
               </span>
 
               <div className="min-h-28 w-36 mx-auto border-2 border-purple-400 bg-purple-950 flex flex-col items-center justify-center shadow-md space-y-2 p-2">
-                <span className="text-3xl" aria-hidden="true">📺</span>
+                <RdbIcon name="tv" size={32} />
                 <p className="text-xs font-mono-code text-purple-200">Sua nota aparece na TV durante o sorteio.</p>
               </div>
 

@@ -1,3 +1,4 @@
+import { IconText, RdbIcon } from './rdb/rdbIcons';
 import React, { useEffect } from 'react';
 import { PlayerMark } from './rdb/PlayerMark';
 import { motion } from 'motion/react';
@@ -110,7 +111,7 @@ export const PartyAchievements: React.FC<PartyAchievementsProps> = ({ achievemen
                     {styles.icon}
                     <span>{item.tag}</span>
                   </span>
-                  <span className="text-xl filter drop-shadow">{item.badge}</span>
+                  <RdbIcon name={item.badge} size={22} className={`shrink-0 ${styles.tagText}`} />
                 </div>
 
                 <h3 className="font-anton text-base md:text-lg text-white tracking-wide uppercase leading-tight group-hover:text-amber-200 transition-colors">
@@ -139,7 +140,7 @@ export const PartyAchievements: React.FC<PartyAchievementsProps> = ({ achievemen
                     </span>
                   </div>
                   <div className="text-[10px] font-mono-code text-amber-300/90 font-semibold truncate">
-                    ⭐ {item.playerTitleBadge}
+                    <IconText icon="star">{item.playerTitleBadge}</IconText>
                   </div>
                 </div>
               </div>

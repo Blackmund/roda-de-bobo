@@ -24,9 +24,9 @@ interface ScreenNotaProps {
 }
 
 const FREE_QUESTION_INSPIRATIONS = [
-  '💡 Situação em um Date',
-  '💡 Nível de desespero na selva',
-  '💡 Trabalho que você teria'
+  'Situação em um Date',
+  'Nível de desespero na selva',
+  'Trabalho que você teria'
 ];
 
 export const ScreenNota: React.FC<ScreenNotaProps> = ({
@@ -444,7 +444,7 @@ export const ScreenNota: React.FC<ScreenNotaProps> = ({
             </p>
             <div className="rdb-nota-ideas">
               {FREE_QUESTION_INSPIRATIONS.map((idea) => (
-                <span key={idea}>{idea.replace('💡 ', '')}</span>
+                <span key={idea}>{idea}</span>
               ))}
             </div>
             {notaSecretOf(nota) === undefined && <p role="status">Abra a sala no navegador em que a nota foi sorteada.</p>}

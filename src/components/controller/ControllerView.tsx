@@ -87,6 +87,7 @@ import { DrawingCanvas } from '../DrawingCanvas';
 import { PINTO_COLORS, addStroke as pintoAddStroke, clearDrawing as pintoClear, undoStroke as pintoUndo } from '../../utils/comoEuPintoEngine';
 import { PlayerMark } from '../rdb/PlayerMark';
 import { resolveControllerViewTarget } from './controllerRouting';
+import { IconText } from '../rdb/rdbIcons';
 
 // Cada controle de jogo (e o fim de jogo) e baixado so quando aparece: o celular nao leva o Com Terra,
 // o desenho do Pinto etc. junto com o controle inicial.
@@ -345,10 +346,10 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
                 }`}
               >
                 {isMeActive
-                  ? '🔥 É A SUA VEZ AGORA!'
+                  ? <IconText icon="flame">É A SUA VEZ AGORA!</IconText>
                   : isMyTeamActive
-                  ? `⚡ VEZ DA SUA ${teamMeta?.equipeLabel || 'EQUIPE'}`
-                  : '🎯 VEZ NA MESA'}
+                  ? <IconText icon="bolt">{`VEZ DA SUA ${teamMeta?.equipeLabel || 'EQUIPE'}`}</IconText>
+                  : <IconText icon="target">VEZ NA MESA</IconText>}
               </span>
               {teamMeta && (
                 <span className={`text-[9px] font-mono-code font-bold uppercase ${teamMeta.textClass}`}>
@@ -439,7 +440,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
               data-testid="controller-haptic-badge"
               className="px-2 py-1 bg-rose-500 text-white font-mono-code text-[10px] font-bold uppercase tracking-wider"
             >
-              📳 VIBRAÇÃO HÁPTICA ({activeTimer.secondsRemaining}S)
+              <IconText icon="vibrate">VIBRAÇÃO HÁPTICA ({activeTimer.secondsRemaining}S)</IconText>
             </span>
           )}
           {!isZero && room.activeGame === 'limite' && (
@@ -447,7 +448,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
               data-testid="controller-auto-timer-badge"
               className="px-2.5 py-1 border border-cyan-500/40 bg-cyan-950/40 text-cyan-300 font-mono-code text-[10px] font-bold uppercase"
             >
-              🟢 SINCRONIZADO COM A TELA
+              <IconText icon="check">SINCRONIZADO COM A TELA</IconText>
             </span>
           )}
           {!isZero && room.activeGame !== 'limite' && (
@@ -461,7 +462,7 @@ export const ControllerView: React.FC<ControllerViewProps> = ({
                   : 'border-emerald-400 bg-emerald-600 text-white'
               }`}
             >
-              {activeTimer.active ? '⏸ PAUSAR' : '▶ INICIAR TEMPO'}
+              <IconText icon={activeTimer.active ? 'pause' : 'play'}>{activeTimer.active ? 'PAUSAR' : 'INICIAR TEMPO'}</IconText>
             </button>
           )}
         </div>

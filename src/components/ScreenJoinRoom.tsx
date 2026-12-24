@@ -1,3 +1,4 @@
+import { IconText } from './rdb/rdbIcons';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { GameRoom } from '../types/game';
@@ -265,7 +266,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                       : 'bg-amber-950/70 border-amber-500/50 text-amber-300'
                   }`}
                 >
-                  {isOnline ? '🟢 Conectado' : '🔄 Sincronizando'}
+                  <IconText icon={isOnline ? 'check' : 'rotate-ccw'}>{isOnline ? 'Conectado' : 'Sincronizando'}</IconText>
                 </span>
               </div>
               <p className="text-[11px] font-mono-code text-slate-400">
@@ -442,7 +443,7 @@ export const ScreenJoinRoom: React.FC<ScreenJoinRoomProps> = ({
                 data-testid="join-room-error"
                 className="p-2.5 rounded bg-rose-950/80 border border-rose-500 text-rose-200 text-xs font-mono-code font-bold text-center"
               >
-                ⚠️ {errorMessage}
+                <IconText icon="alert">{errorMessage}</IconText>
               </div>
             )}
 

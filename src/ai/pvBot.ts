@@ -233,7 +233,7 @@ export const pvAdapter = (room: GameRoom, bot: Player): BotMove | null => {
             ...withSlots,
             perguntasEVerdades: {
               ...withSlots.perguntasEVerdades!,
-              lastTruthAttemptMessage: `❌ PALPITE INCORRETO DE ${bot.name.toUpperCase()}! A sequência não está correta — o jogo continua!`
+              lastTruthAttemptMessage: `PALPITE INCORRETO DE ${bot.name.toUpperCase()}! A sequência não está correta — o jogo continua!`
             }
           },
           bot,

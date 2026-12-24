@@ -7,6 +7,7 @@ import { applyProibidoCardOutcome } from '../../../utils/proibidoRound';
 import { getActiveTeamIds, getNextTeamId } from '../../../utils/teamUtils';
 import { addDuvidoItem, undoDuvidoItem } from '../../../utils/duvidoScoring';
 import { updateActiveRound } from '../../../app/updateActiveRound';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface MasterRemoteControllerProps {
   room: GameRoom;
@@ -406,7 +407,7 @@ export const MasterRemoteController: React.FC<MasterRemoteControllerProps> = ({
                   }}
                   className="w-full py-3 bg-[#E6194B] hover:bg-rose-500 text-white font-anton text-sm uppercase tracking-wider cursor-pointer shadow-md"
                 >
-                  CONTINUAR PARA A PONTUAÇÃO ➔
+                  <IconText icon="arrow-right" after>CONTINUAR PARA A PONTUAÇÃO</IconText>
                 </button>
               )}
             </div>

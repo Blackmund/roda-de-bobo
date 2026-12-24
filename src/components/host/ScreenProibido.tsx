@@ -110,10 +110,10 @@ export const ScreenProibido: React.FC<ScreenProibidoProps> = ({
         .filter((idx) => prev.cardOutcomes[idx] !== 'correct' && prev.cardOutcomes[idx] !== 'foul');
 
       if (remainingIndices.length <= 1) {
-        setSkipFeedbackMsg('⏳ Esta é a última carta restante! Acerte, marque falta ou encerre a rodada.');
+        setSkipFeedbackMsg('Esta é a última carta restante! Acerte, marque falta ou encerre a rodada.');
         setTimeout(() => setSkipFeedbackMsg(null), 2500);
       } else {
-        setSkipFeedbackMsg('⏭️ Carta enviada para o fim da fila!');
+        setSkipFeedbackMsg('Carta enviada para o fim da fila!');
         setTimeout(() => setSkipFeedbackMsg(null), 1200);
       }
 
@@ -147,7 +147,7 @@ export const ScreenProibido: React.FC<ScreenProibidoProps> = ({
 
   const handleContestFoul = () => {
     sounds.playFlip();
-    setSkipFeedbackMsg('⚖️ Falta contestada: o juiz devolveu a carta!');
+    setSkipFeedbackMsg('Falta contestada: o juiz devolveu a carta!');
     setTimeout(() => setSkipFeedbackMsg(null), 1800);
     onUpdateProibidoState((prev) => contestProibidoFoul(prev));
   };

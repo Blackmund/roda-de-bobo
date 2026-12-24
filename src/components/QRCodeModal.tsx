@@ -4,6 +4,7 @@ import { DynamicQRCode } from './DynamicQRCode';
 import { sounds } from '../utils/soundEffects';
 import { Copy, Check, RefreshCw, Smartphone, Tv, Crown, Vibrate } from 'lucide-react';
 import { PlayerMark } from './rdb/PlayerMark';
+import { IconText } from './rdb/rdbIcons';
 
 export interface QRCodeModalProps {
   room: GameRoom;
@@ -115,7 +116,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             className="py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-anton text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Link Copiado!' : '📋 Copiar Link de Convite'}</span>
+            <span>{copied ? 'Link Copiado!' : 'Copiar Link de Convite'}</span>
           </button>
 
           {onRegenerateRoomCode && (
@@ -129,7 +130,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
               className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-anton text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <RefreshCw size={13} />
-              <span>🔄 Gerar Novo Código</span>
+              <span>Gerar Novo Código</span>
             </button>
           )}
         </div>
@@ -160,7 +161,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             </div>
 
             <span className="px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-mono-code text-[10px] font-bold">
-              🟢 Radar Ativo
+              <IconText icon="check">Radar Ativo</IconText>
             </span>
           </div>
 
@@ -170,7 +171,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
               className="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 font-mono-code text-xs font-bold flex items-center justify-between animate-pulse"
             >
               <span>
-                ⚡ <PlayerMark p={room.lastBuzzEvent} /> {room.lastBuzzEvent.playerName} está pronto no celular!
+                <PlayerMark p={room.lastBuzzEvent} /> {room.lastBuzzEvent.playerName} está pronto no celular!
               </span>
               <span className="text-[10px] uppercase">AO VIVO</span>
             </div>
@@ -237,16 +238,16 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
                           {isMaster ? (
                             <span className="text-amber-300 font-bold flex items-center gap-1">
                               <Crown size={11} />
-                              👑 Controle Mestre
+                              Controle Mestre
                             </span>
                           ) : isMobile ? (
                             <span className="text-emerald-300 font-bold">
-                              🟢 Conectado pelo Celular
+                              <IconText icon="check">Conectado pelo Celular</IconText>
                             </span>
                           ) : (
                             <span className="text-slate-400 flex items-center gap-1">
                               <Tv size={11} />
-                              🖥️ Jogador Local na TV
+                              Jogador Local na TV
                             </span>
                           )}
                         </div>
@@ -265,7 +266,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
                       title="Disparar vibração e alerta visual no celular deste jogador"
                     >
                       <Vibrate size={12} />
-                      <span>{isPinged ? '📳 Ping Enviado!' : '📳 Testar Vibração / Ping'}</span>
+                      <span>{isPinged ? 'Ping Enviado!' : 'Testar Vibração / Ping'}</span>
                     </button>
                   </div>
                 );
@@ -276,7 +277,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
 
         <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono-code text-slate-400">
           <span>
-            📱 Celulares vinculados:{' '}
+            Celulares vinculados:{' '}
             <strong className="text-cyan-300">
               {
                 room.players.filter(
@@ -286,7 +287,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             </strong>
           </span>
           <span>
-            🖥️ Locais na TV:{' '}
+            Locais na TV:{' '}
             <strong className="text-slate-200">
               {
                 room.players.filter(

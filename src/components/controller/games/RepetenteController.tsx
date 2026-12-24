@@ -2,6 +2,7 @@ import React from 'react';
 import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { repetenteWriters, submitRepetenteAnswer } from '../../../utils/repetenteEngine';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface RepetenteControllerProps {
   room: GameRoom;
@@ -43,7 +44,7 @@ export const RepetenteController: React.FC<RepetenteControllerProps> = ({
         data-testid="controller-rep-view"
         className="min-h-screen bg-[#07080d] p-4 flex flex-col gap-3 max-w-md mx-auto text-white"
       >
-        <div className="font-anton text-lg uppercase">🖍️ Repetente</div>
+        <div className="font-anton text-lg uppercase"><IconText icon="pencil">Repetente</IconText></div>
         <div className="border-2 border-cyan-400/60 bg-black p-3 text-center">
           <div className="font-mono-code text-[10px] text-cyan-300 uppercase font-bold">Tema</div>
           <div className="font-anton text-2xl uppercase leading-tight">{r.theme}</div>
@@ -84,7 +85,7 @@ export const RepetenteController: React.FC<RepetenteControllerProps> = ({
             </button>
             {mine && (
               <div data-testid="controller-rep-sent" className="font-mono-code text-xs text-emerald-300 text-center">
-                ✅ Enviado: <strong>{mine}</strong> (pode trocar até a revelação)
+                <IconText icon="check">Enviado: <strong>{mine}</strong> (pode trocar até a revelação)</IconText>
               </div>
             )}
           </div>
@@ -94,7 +95,7 @@ export const RepetenteController: React.FC<RepetenteControllerProps> = ({
             className={`border p-3 text-center ${myResult?.matched ? 'border-emerald-400 bg-emerald-950/40' : 'border-white/15 bg-black/50'}`}
           >
             <div className="font-anton text-xl uppercase">
-              {myResult?.matched ? '✅ Vocês combinaram! +' + (myResult.points || 0) : '✖ Não combinou'}
+              {myResult?.matched ? <IconText icon="check">Vocês combinaram! +{myResult.points || 0}</IconText> : <IconText icon="x">Não combinou</IconText>}
             </div>
             <div className="font-mono-code text-[11px] text-slate-300 mt-1">
               {myGroup?.playerIds

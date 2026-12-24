@@ -120,7 +120,7 @@ export function evaluateTruthPalpiteAttempt(
     return {
       status: 'INCOMPLETE',
       allCorrect: false,
-      message: `⚠️ Posicione todas as 8 cartas antes de palpitar! (${filledCards.length}/8 posicionadas)`
+      message: `Posicione todas as 8 cartas antes de palpitar! (${filledCards.length}/8 posicionadas)`
     };
   }
 
@@ -146,7 +146,7 @@ export function evaluateTruthPalpiteAttempt(
   return {
     status: 'INCORRECT',
     allCorrect: false,
-    message: `❌ PALPITE INCORRETO DE ${askerName.toUpperCase()}! A sequência não está correta — o jogo continua!`
+    message: `PALPITE INCORRETO DE ${askerName.toUpperCase()}! A sequência não está correta — o jogo continua!`
   };
 }
 

@@ -1,3 +1,4 @@
+import { RdbIcon } from '../rdb/rdbIcons';
 import React, { useState, useEffect } from 'react';
 import {
   GameRoom,
@@ -39,8 +40,7 @@ import {
   AlertTriangle,
   UserPlus,
   Trash2,
-  Star,
-  Bot
+  Star
 } from 'lucide-react';
 import { ModeArt } from '../art/GameCardArt';
 import { PlayerMark } from '../rdb/PlayerMark';
@@ -89,7 +89,7 @@ const MODE_OPTIONS: Array<{
   {
     mode: 'local',
     badge: 'MODO 1 · PASS & PLAY',
-    title: '🖥️ MODO LOCAL',
+    title: 'MODO LOCAL',
     subtitle: 'MESMA TELA / SEM CELULARES EXTRAS',
     headline: '“A TV/PC é a tela principal e única.”',
     description:
@@ -103,7 +103,7 @@ const MODE_OPTIONS: Array<{
   {
     mode: 'host',
     badge: 'MODO 2 · TV PALCO & CONTROLES INDIVIDUAIS',
-    title: '📺 MODO HOST',
+    title: 'MODO HOST',
     subtitle: 'TV COMO PALCO + CELULARES COMO CONTROLE',
     headline: '“A TV é o Host visual e os celulares são os controles.”',
     description:
@@ -117,7 +117,7 @@ const MODE_OPTIONS: Array<{
   {
     mode: 'multi',
     badge: 'MODO 3 · MULTIPLAYER MOBILE',
-    title: '📱 MODO MULTI',
+    title: 'MODO MULTI',
     subtitle: 'CADA JOGADOR 100% NO SEU CELULAR',
     headline: '“Sem tela de TV. Cada jogador joga unicamente pelo próprio celular.”',
     description:
@@ -169,7 +169,7 @@ export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
     room.players.length >= 2 ? 'players' : 'mode'
   );
   const activeModeOption = MODE_OPTIONS.find((o) => o.mode === activeMode) || MODE_OPTIONS[0];
-  const activeModeName = activeModeOption.title.replace(/^\S+\s/, '');
+  const activeModeName = activeModeOption.title;
   const [copiedLink, setCopiedLink] = useState(false);
   const [remoteGuestName, setRemoteGuestName] = useState('');
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
@@ -356,8 +356,8 @@ export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
             className={`rdb-card group cursor-pointer ${activeMode === 'local' && room.players.some(isBot) ? 'rdb-card--on' : ''}`}
           >
             {activeMode === 'local' && room.players.some(isBot) && <span className="rdb-card-mode">Escolhido</span>}
-            <span className="rdb-card-art rdb-card-art--ia" aria-hidden="true">
-              <Bot size={96} strokeWidth={1.6} />
+            <span className="rdb-card-art">
+              <ModeArt mode="ia" />
             </span>
             <span className="rdb-card-foot">
               <span className="min-w-0">
@@ -417,7 +417,7 @@ export const ScreenModeSelect: React.FC<ScreenModeSelectProps> = ({
                 className="w-full shrink-0 px-2 py-1 bg-slate-900/90 border border-cyan-500/40 rounded flex items-center justify-center gap-1.5 text-center"
                 title={baseOrigin}
               >
-                <span className="text-cyan-400 text-xs shrink-0">🌐</span>
+                <RdbIcon name="globe" size={12} className="text-cyan-400 shrink-0" />
                 <span className="text-[10px] font-mono-code font-bold text-cyan-200 tracking-normal truncate">
                   {baseOrigin}
                 </span>

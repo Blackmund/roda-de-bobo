@@ -450,6 +450,13 @@
   border-color: var(--rdb-cream);
 }
 
+/* Icones de biblioteca com o traco do kit proprio (rdbIcons): grosso, pontas e cantos retos */
+.lucide[stroke-width="2"] {
+  stroke-width: 2.6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
 /* ---------- Arte dos cards ---------- */
 .rdbv {
   position: absolute;
@@ -522,6 +529,16 @@
 @keyframes rdbv-dot {
   0%, 60%, 100% { transform: scale(1); opacity: 0.55; }
   20% { transform: scale(1.45); opacity: 1; }
+}
+/* O mesmo pulso do .rdbv-dot, sem apagar: para pecas que levam numero ou simbolo */
+.rdbv-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rdbv-pulse 2.2s ease-in-out infinite;
+}
+@keyframes rdbv-pulse {
+  0%, 60%, 100% { transform: scale(1); }
+  20% { transform: scale(1.12); }
 }
 /* Como eu pinto: a bicicleta e desenhada traco a traco; a barra de tempo esvazia */
 .rdbv-draw > * {
@@ -1898,7 +1915,6 @@
 }
 
 /* ---------- Jogar contra IA: escalacao e balao de fala ---------- */
-.rdb-card-art--ia { display: grid; place-items: center; color: var(--rdb-teal, #17b8b8); background: #0b1230; }
 .rdb-botpanel { flex-shrink: 0; margin-top: 0.6rem; padding: 0.7rem 0.8rem; background: rgba(245, 242, 235, 0.04); border: 1px solid rgba(245, 242, 235, 0.12); display: flex; flex-direction: column; gap: 0.5rem; }
 .rdb-botpanel-head { display: flex; align-items: center; gap: 0.5rem; color: var(--rdb-teal, #17b8b8); }
 .rdb-botpanel-head h3 { margin: 0; font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: 1.05rem; text-transform: uppercase; color: #f5f2eb; }

@@ -1,3 +1,4 @@
+import type { RdbIconName } from '../components/rdb/rdbIcons';
 import type { LimiteGameState, LimitePowerCardType, Player } from '../types/game';
 
 export const ALL_LIMITE_POWER_CARDS: LimitePowerCardType[] = ['ligacao', 'x2', 'menos1', 'troca'];
@@ -6,7 +7,7 @@ export const LIMITE_POWER_CARD_META: Record<
   LimitePowerCardType,
   {
     id: LimitePowerCardType;
-    icon: string;
+    icon: RdbIconName;
     title: string;
     shortBadge: string;
     description: string;
@@ -17,9 +18,9 @@ export const LIMITE_POWER_CARD_META: Record<
 > = {
   ligacao: {
     id: 'ligacao',
-    icon: '📞',
+    icon: 'phone',
     title: 'Carta Ligação (30s)',
-    shortBadge: '📞 LIGAÇÃO',
+    shortBadge: 'LIGAÇÃO',
     description: 'Dispara um cronômetro de 30s na tela para consultar um amigo ou pesquisar!',
     borderClass: 'border-amber-400',
     bgClass: 'bg-amber-950/40',
@@ -27,9 +28,9 @@ export const LIMITE_POWER_CARD_META: Record<
   },
   x2: {
     id: 'x2',
-    icon: '✖️2',
+    icon: 'sparkles',
     title: 'Carta Dobra (x2)',
-    shortBadge: '✖️2 DOBRA',
+    shortBadge: 'DOBRA',
     description: 'Se você vencer esta rodada, ganha o dobro de pontos (+2 pts ou +4 pts se cravar)!',
     borderClass: 'border-emerald-400',
     bgClass: 'bg-emerald-950/40',
@@ -37,9 +38,9 @@ export const LIMITE_POWER_CARD_META: Record<
   },
   menos1: {
     id: 'menos1',
-    icon: '➖1',
+    icon: 'burst',
     title: 'Carta Menos Um (-1)',
-    shortBadge: '➖1 MENOS UM',
+    shortBadge: 'MENOS UM',
     description: 'O jogador com o palpite mais distante do valor exato perde 1 ponto!',
     borderClass: 'border-rose-400',
     bgClass: 'bg-rose-950/40',
@@ -47,9 +48,9 @@ export const LIMITE_POWER_CARD_META: Record<
   },
   troca: {
     id: 'troca',
-    icon: '🔄',
+    icon: 'rotate-ccw',
     title: 'Carta Troca Reversa',
-    shortBadge: '🔄 TROCA',
+    shortBadge: 'TROCA',
     description: 'Troca o seu palpite com o de um adversário na hora da revelação!',
     borderClass: 'border-cyan-400',
     bgClass: 'bg-cyan-950/40',

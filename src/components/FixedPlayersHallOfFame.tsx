@@ -1,3 +1,4 @@
+import { IconText } from './rdb/rdbIcons';
 import React from 'react';
 import { motion } from 'motion/react';
 import { FIXED_PLAYERS, loadFixedPlayersStats, FixedPlayerDefinition } from '../utils/fixedPlayers';
@@ -51,7 +52,7 @@ export const FixedPlayersHallOfFame: React.FC<FixedPlayersHallOfFameProps> = ({
       {/* Intro Subtitle */}
       <div className="px-4 py-2 bg-black/50 border-b border-slate-800 text-[11px] font-mono-code text-slate-300 flex items-center justify-between">
         <span>Carreira permanente dos jogadores titulares (Marcos André, Gisele, Débora, João Gabriel, Ayrton).</span>
-        <span className="hidden sm:inline text-amber-300">⭐ Titulares</span>
+        <span className="hidden sm:inline text-amber-300"><IconText icon="star">Titulares</IconText></span>
       </div>
 
       {/* Players Cards Grid */}

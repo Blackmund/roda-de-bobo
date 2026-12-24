@@ -6,6 +6,7 @@ import { Lock } from 'lucide-react';
 import { LIMITE_POWER_CARD_META } from '../../../utils/limiteRound';
 import { resolveSwapPair } from '../../../utils/limiteSwap';
 import { PlayerMark } from '../../rdb/PlayerMark';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface LimiteControllerProps {
   room: GameRoom;
@@ -165,7 +166,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 className="border-2 border-amber-400 bg-amber-950/80 p-4 text-center space-y-2 animate-pulse shadow-[0_0_25px_rgba(251,191,36,0.5)]"
               >
                 <div className="text-xs font-mono-code text-amber-300 font-bold uppercase tracking-widest">
-                  ⏳ ATENÇÃO! REVELANDO A RESPOSTA EM:
+                  <IconText icon="clock">ATENÇÃO! REVELANDO A RESPOSTA EM:</IconText>
                 </div>
                 <div
                   data-testid="controller-limite-countdown-number"
@@ -174,7 +175,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   {limite.revealCountdown}
                 </div>
                 <div className="text-[11px] font-mono-code text-amber-200">
-                  🔔 Olhe para a tela da TV!
+                  <IconText icon="bell">Olhe para a tela da TV!</IconText>
                 </div>
               </div>
             )}
@@ -199,12 +200,12 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
               </div>
               {isMyWinner && (
                 <div className="text-xs font-anton text-emerald-400 uppercase tracking-wider">
-                  🏆 VOCÊ PONTUOU NESTA RODADA! (+{limite.pointsAwarded?.[player.id] || 1} PTS)
+                  <IconText icon="trophy">VOCÊ PONTUOU NESTA RODADA! (+{limite.pointsAwarded?.[player.id] || 1} PTS)</IconText>
                 </div>
               )}
               {isMyBusted && !isMyWinner && (
                 <div className="text-xs font-anton text-rose-400 uppercase tracking-wider">
-                  💥 SEU PALPITE PASSOU DO VALOR EXATO!
+                  <IconText icon="burst">SEU PALPITE PASSOU DO VALOR EXATO!</IconText>
                 </div>
               )}
             </div>
@@ -217,7 +218,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 <Lock size={24} />
               </div>
               <div className="font-anton text-xl text-emerald-300 uppercase tracking-wider">
-                🔒 PALPITE SECRETO ENVIADO!
+                PALPITE SECRETO ENVIADO!
               </div>
               <p className="text-xs font-mono-code text-slate-300">
                 Seu palpite está guardado em segredo até a hora de revelar a resposta do jogo total.
@@ -227,7 +228,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   data-testid="controller-limite-time-expired-lock"
                   className="p-2.5 border-2 border-rose-500/60 bg-rose-950/50 text-rose-300 font-mono-code text-xs font-bold uppercase tracking-wider text-center"
                 >
-                  🔒 TEMPO ESGOTADO — PALPITE BLOQUEADO!
+                  <IconText icon="lock">TEMPO ESGOTADO — PALPITE BLOQUEADO!</IconText>
                 </div>
               ) : (
                 <button
@@ -240,7 +241,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   }}
                   className="w-full py-2.5 border border-slate-600 bg-slate-900 hover:border-cyan-400 text-slate-200 font-anton text-xs uppercase tracking-wider cursor-pointer"
                 >
-                  ✏️ ALTERAR MEU PALPITE SECRETO
+                  <IconText icon="pencil">ALTERAR MEU PALPITE SECRETO</IconText>
                 </button>
               )}
             </div>
@@ -253,7 +254,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 <Lock size={24} />
               </div>
               <div className="font-anton text-xl text-rose-300 uppercase tracking-wider">
-                ⏰ TEMPO ESGOTADO!
+                TEMPO ESGOTADO!
               </div>
               <p className="text-xs font-mono-code text-rose-200">
                 {myGuess !== undefined
@@ -284,8 +285,8 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
               <ConfirmSendButton
                 onConfirm={handleSendGuess}
                 disabled={!limiteGuess}
-                label="🔒 ENVIAR PALPITE SECRETO"
-                confirmLabel={`⚠️ ENVIAR ${limiteGuess} ${limite.roundData.unidade}? TOQUE DE NOVO`}
+                label={<IconText icon="lock">ENVIAR PALPITE SECRETO</IconText>}
+                confirmLabel={<IconText icon="alert">{`ENVIAR ${limiteGuess} ${limite.roundData.unidade}? TOQUE DE NOVO`}</IconText>}
                 className="w-full min-h-[44px] py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-50 text-black font-anton text-base uppercase tracking-wider cursor-pointer"
               />
               {isEditingLimiteGuess && (
@@ -325,10 +326,9 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                 className={`p-2.5 border ${myCardMeta.borderClass} ${myCardMeta.bgClass} space-y-2`}
               >
                 <div className={`font-anton text-base uppercase ${myCardMeta.textClass}`}>
-                  {myCardMeta.icon}{' '}
-                  {myAssignedCard === 'ligacao'
+                  <IconText icon={myCardMeta.icon}>{myAssignedCard === 'ligacao'
                     ? `Carta Ligação (${callTimeoutSec}s)`
-                    : myCardMeta.title}
+                    : myCardMeta.title}</IconText>
                 </div>
                 <p className="text-xs font-mono-code text-slate-200 leading-relaxed">
                   {myCardMeta.description}
@@ -369,7 +369,7 @@ export const LimiteController: React.FC<LimiteControllerProps> = ({
                   className="w-full min-h-[44px] py-2.5 border border-amber-300 bg-amber-400 hover:bg-amber-300 disabled:opacity-35 text-black font-anton text-sm uppercase tracking-wider cursor-pointer"
                 >
                   {isMyPowerCardUsed
-                    ? '✓ PODER JÁ UTILIZADO NESTE JOGO'
+                    ? <IconText icon="check">PODER JÁ UTILIZADO NESTE JOGO</IconText>
                     : `Usar ${myCardMeta.title}`}
                 </button>
               </div>

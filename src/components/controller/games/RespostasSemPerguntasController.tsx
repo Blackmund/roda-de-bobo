@@ -2,6 +2,7 @@ import React from 'react';
 import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { currentValue as respostasValue, pickPosition as respostasPick } from '../../../utils/respostasEngine';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface RespostasSemPerguntasControllerProps {
   room: GameRoom;
@@ -36,7 +37,7 @@ export const RespostasSemPerguntasController: React.FC<RespostasSemPerguntasCont
         className="min-h-screen bg-[#07080d] p-4 flex flex-col gap-3 max-w-md mx-auto text-white"
       >
         <div className="flex items-center justify-between">
-          <span className="font-anton text-lg uppercase">❓ Respostas sem perguntas</span>
+          <span className="font-anton text-lg uppercase"><IconText icon="question">Respostas sem perguntas</IconText></span>
           <span className="font-anton text-base text-amber-200">Vale {respostasValue(r)} pts</span>
         </div>
         <div className="border border-cyan-400/50 bg-black p-3 flex flex-wrap gap-1.5 justify-center">

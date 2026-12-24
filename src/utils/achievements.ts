@@ -4,11 +4,13 @@
  * "Roda de Bobo" Party Games Edition
  */
 
+import type { RdbIconName } from '../components/rdb/rdbIcons';
 import { GameRoom, TeamId } from '../types/game';
 
 export interface PartyAchievement {
   id: string;
-  badge: string;
+  /** Icone do kit que ilustra a conquista. */
+  badge: RdbIconName;
   tag: string;
   title: string;
   playerTitleBadge: string;
@@ -74,7 +76,7 @@ export function computePartyAchievements(room: GameRoom): PartyAchievement[] {
   const effectiveStreak = Math.max(maxStreak, streakPlayer.roundsWon || 1);
   achievements.push({
     id: 'longest-streak',
-    badge: '🔥',
+    badge: 'flame',
     tag: 'ON FIRE // STREAK',
     title: 'Longest Winning Streak',
     playerTitleBadge: 'Sequência Imbatível',
@@ -134,7 +136,7 @@ export function computePartyAchievements(room: GameRoom): PartyAchievement[] {
 
   achievements.push({
     id: 'comeback-king',
-    badge: '👑',
+    badge: 'crown',
     tag: 'CLUTCH // RESGATE',
     title: 'Comeback King',
     playerTitleBadge: 'Mestre da Virada',
@@ -161,7 +163,7 @@ export function computePartyAchievements(room: GameRoom): PartyAchievement[] {
 
   achievements.push({
     id: 'most-creative',
-    badge: '✨',
+    badge: 'sparkles',
     tag: 'REPERTÓRIO // TÁTICA',
     title: 'Most Creative Answers',
     playerTitleBadge: 'Mente Brilhante',
@@ -186,7 +188,7 @@ export function computePartyAchievements(room: GameRoom): PartyAchievement[] {
 
   achievements.push({
     id: 'sniper-focus',
-    badge: '🎯',
+    badge: 'target',
     tag: 'MIRA LASER // CIRÚRGICO',
     title: 'Sniper da Rodada',
     playerTitleBadge: 'Olho Clínico',

@@ -3,6 +3,7 @@ import { ConfirmSendButton } from '../ConfirmSendButton';
 import { GameRoom, Player } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
 import { applyTemGuess, findTemMatch } from '../../../utils/temGuess';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface TemOuNaoTemControllerProps {
   room: GameRoom;
@@ -65,7 +66,7 @@ export const TemOuNaoTemController: React.FC<TemOuNaoTemControllerProps> = ({
           {isMyTeamTurn ? (
             <div className="rdb-phone-tem-guess border-2 border-rose-500 bg-black p-4 space-y-3">
               <label htmlFor="controller-tem-guess" className="text-xs font-anton text-rose-300 uppercase block">
-                👉 VEZ DA SUA EQUIPE PALPITAR!
+                <IconText icon="arrow-right">VEZ DA SUA EQUIPE PALPITAR!</IconText>
               </label>
               <input
                 id="controller-tem-guess"
@@ -81,7 +82,7 @@ export const TemOuNaoTemController: React.FC<TemOuNaoTemControllerProps> = ({
                 onConfirm={handleSendTemGuess}
                 disabled={!temGuess.trim()}
                 label="ENVIAR PALPITE"
-                confirmLabel={`⚠️ ENVIAR "${temGuess.trim()}"? TOQUE DE NOVO`}
+                confirmLabel={<IconText icon="alert">{`ENVIAR "${temGuess.trim()}"? TOQUE DE NOVO`}</IconText>}
                 className="w-full min-h-[44px] py-3 border-2 border-cyan-300 bg-cyan-400 disabled:opacity-40 text-black font-anton text-sm uppercase cursor-pointer"
               />
             </div>

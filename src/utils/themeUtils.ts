@@ -18,10 +18,10 @@ export const nextTheme = (theme?: VisualTheme | string | null): VisualTheme => {
 };
 
 export const THEME_LABELS: Record<VisualTheme, string> = {
-  neon: '⚡ NEON',
-  clean: '✨ CLEAN',
-  cazetv: '📺 BROAD',
-  original: '🔴 CAZETV'
+  neon: 'NEON',
+  clean: 'CLEAN',
+  cazetv: 'BROAD',
+  original: 'CAZETV'
 };
 
 export const themeBadge = (theme?: VisualTheme | string | null): string =>

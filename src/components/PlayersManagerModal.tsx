@@ -1,3 +1,4 @@
+import { IconText } from './rdb/rdbIcons';
 import React, { useState } from 'react';
 import { Player, GameRoom, GameId } from '../types/game';
 import {
@@ -261,7 +262,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            👥 Elenco & Conexão ({room?.players.length || 0})
+            <IconText icon="users">Elenco & Conexão ({room?.players.length || 0})</IconText>
           </button>
           <button
             type="button"
@@ -276,7 +277,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            📊 Perfil & Histórico Individual
+            <IconText icon="chart">Perfil & Histórico Individual</IconText>
           </button>
           <button
             type="button"
@@ -291,7 +292,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            🕹️ Convidados ({guests.length})
+            <IconText icon="gamepad">Convidados ({guests.length})</IconText>
           </button>
         </div>
 
@@ -356,7 +357,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                               <span className={fixedDef ? 'group-hover:text-cyan-300 transition-colors' : ''}>
                                 {p.name}
                               </span>
-                              {p.isVip && <span className="text-amber-400 text-xs">👑 VIP</span>}
+                              {p.isVip && <span className="text-amber-400 text-xs"><IconText icon="crown">VIP</IconText></span>}
                               {fixedDef && (
                                 <ArrowRight size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
                               )}
@@ -372,10 +373,10 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                                 {tMeta?.equipeLabel || `TIME ${p.team}`}
                               </span>
                               <span>•</span>
-                              {p.isMobile ? (
-                                <span className="text-rose-300 font-bold">📱 Celular</span>
+                              {(p.connectionType === 'mobile' || p.connectionType === 'master') ? (
+                                <span className="text-rose-300 font-bold"><IconText icon="smartphone">Celular</IconText></span>
                               ) : (
-                                <span className="text-cyan-300">🖥️ Local</span>
+                                <span className="text-cyan-300"><IconText icon="tv">Local</IconText></span>
                               )}
                             </div>
                           </div>
@@ -591,7 +592,7 @@ export const PlayersManagerModal: React.FC<PlayersManagerModalProps> = ({
                   MVPS
                 </span>
                 <span className="font-anton text-lg sm:text-xl text-amber-300">
-                  {selectedStats.totalMvps} 👑
+                  <IconText icon="crown" after>{selectedStats.totalMvps}</IconText>
                 </span>
               </div>
               <div className="bg-black/50 border border-white/10 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded">
