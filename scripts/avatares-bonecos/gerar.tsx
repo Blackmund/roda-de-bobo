@@ -4,6 +4,8 @@
  *
  *   npx tsx scripts/avatares-bonecos/gerar.tsx
  *   python scripts/avatares-bonecos/estaticos.py   (depois, para os WebP parados)
+ *
+ * Tambem grava `public/avatars/corpo/`: o corpo inteiro de cada boneco, usado na tela de vitoria (ver corpo.ts).
  */
 import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BANCADA } from './bancada';
 import { BICHOS } from './bichos';
 import { CLASSICOS } from './classicos';
+import { corpoDoBoneco, corpoSemCabeca } from './corpo';
 import { COISAS } from './coisas';
 import { JOGOS } from './jogos';
 import { type AvatarDrawing, C, N } from './kit';
@@ -20,6 +23,7 @@ import { PROGRAMA } from './programa';
 
 const AQUI = 'scripts/avatares-bonecos';
 const SAIDA = 'public/avatars';
+const SAIDA_CORPO = 'public/avatars/corpo';
 const MANIFESTO = 'src/utils/avatarIllustrations.json';
 const DESENHOS: Record<string, AvatarDrawing> = { ...CLASSICOS, ...COISAS, ...BICHOS, ...PROGRAMA, ...BANCADA, ...JOGOS };
 
@@ -113,7 +117,10 @@ ${arte}
 }
 
 mkdirSync(SAIDA, { recursive: true });
+mkdirSync(SAIDA_CORPO, { recursive: true });
 for (const f of readdirSync(SAIDA)) if (/^boneco-.*\.svg$/.test(f)) unlinkSync(join(SAIDA, f));
+for (const f of readdirSync(SAIDA_CORPO)) if (/\.svg$/.test(f)) unlinkSync(join(SAIDA_CORPO, f));
+writeFileSync(join(SAIDA_CORPO, '_corpo.svg'), corpoSemCabeca());
 const linhas: { id: string; name: string; category: string }[] = [];
 let maior = 0;
 let total = 0;
@@ -126,6 +133,7 @@ for (const [category, itens] of Object.entries(PERSONAGENS)) {
     maior = Math.max(maior, texto.length);
     total += texto.length;
     writeFileSync(join(SAIDA, `${id}.svg`), texto);
+    writeFileSync(join(SAIDA_CORPO, `${id}.svg`), corpoDoBoneco(name, texto));
     linhas.push({ id, name, category });
   }
 }

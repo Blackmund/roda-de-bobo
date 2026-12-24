@@ -8,6 +8,7 @@
 .blink{animation:blink 4.6s linear -1.6s infinite}
 .glasses{animation:glasses 5.9s ease-in-out -1.6s infinite}
 .talk{animation:talk 5.9s ease-in-out -1.6s infinite}
+.raise{animation:raise 5.9s cubic-bezier(0.3, 1.5, 0.5, 1) -1.6s infinite}
 }
 #still:target *{animation:none}
 @keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
@@ -17,6 +18,7 @@
 @keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
 @keyframes glasses{0%{transform:none}5.08%{transform:none}18.92%{transform:none}24.61%{transform:translateY(5.6px) rotate(2deg)}31.93%{transform:translateY(5.6px) rotate(2deg)}36.81%{transform:translateY(-1.6px)}45.76%{transform:none}50.85%,100%{transform:none}}
 @keyframes talk{0%{transform:none}5.08%{transform:none}12.71%{transform:scale(0.94, 0.6)}20.34%{transform:none}27.97%{transform:scale(0.94, 0.6)}35.59%{transform:none}40.68%,100%{transform:none}}
+@keyframes raise{0%{transform:none}5.08%{transform:translateY(16px)}13.46%{transform:rotate(-4deg)}21.19%{transform:rotate(5deg)}30.2%{transform:rotate(-4deg)}37.29%{transform:translateY(16px)}42.37%,100%{transform:none}}
 </style>
 <clipPath id="c"><path d="M0 0H200V106H186A86 86 0 0 1 14 106H0Z"/></clipPath>
 <circle cx="100" cy="106" r="92" fill="#f5f2eb"/>
@@ -126,6 +128,14 @@
 </g>
 </g>
 </g>
+<g class="raise" style="transform-origin:82px 104px">
+<g transform="translate(80 78) rotate(12)">
+<rect x="-8" y="-13" width="16" height="22" rx="2">
+</rect>
+<path d="M-9 8 C-12 4 -13 10 -10 13 C-6 17 4 17 6 12 C8 8 3 6 0 7" stroke-width="7.8">
+</path>
+</g>
+</g>
 </g></g></g>
 <circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
 <g clip-path="url(#c)"><g transform="translate(14 18) scale(1.72)"><g class="corpo" transform-origin="50 100" stroke-linecap="round" stroke-linejoin="round" stroke="#0a0b1e" stroke-width="3.4">
@@ -232,6 +242,14 @@
 <path d="M-9 -1 C-5 5 5 5 9 -1 M-11 -2.5 L-7.6 0.2 M11 -2.5 L7.6 0.2" fill="none" stroke-width="3">
 </path>
 </g>
+</g>
+</g>
+<g class="raise" style="transform-origin:82px 104px">
+<g transform="translate(80 78) rotate(12)">
+<rect x="-8" y="-13" width="16" height="22" rx="2" fill="#ffc93c">
+</rect>
+<path d="M-9 8 C-12 4 -13 10 -10 13 C-6 17 4 17 6 12 C8 8 3 6 0 7" fill="#f5f2eb" stroke-width="2.8">
+</path>
 </g>
 </g>
 </g></g></g>

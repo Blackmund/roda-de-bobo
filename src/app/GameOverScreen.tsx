@@ -13,10 +13,9 @@ import {
   shareMatchResults,
   getMatchRoundActivityLog
 } from '../utils/sessionPersistence';
-import { GameCardArt } from '../components/art/GameCardArt';
-import { PlayerMark } from '../components/rdb/PlayerMark';
 import { Check, ChevronDown, Copy, Dice, History, RotateCcw, Settings, Swords, Trophy, X } from '../components/rdb/rdbIcons';
-import { buildVictoryModel, type VictoryEntry } from './victory/victoryModel';
+import { buildVictoryModel } from './victory/victoryModel';
+import { VictoryLineup } from './victory/VictoryLineup';
 import { runVictoryIntro, type VictoryIntroHandle } from './victory/victoryIntro';
 import '../styles/victory.css';
 
@@ -46,43 +45,12 @@ const PANEL_TITLES: Record<ExtraPanel, string> = {
   history: 'Histórico da sessão'
 };
 
-/** Marca(s) de quem esta na entrada: ilustracao quando houver, senao o bloco com iniciais. */
-const EntryMarks: React.FC<{ entry: VictoryEntry; max?: number }> = ({ entry, max = 4 }) => {
-  const shown = entry.members.slice(0, max);
-  if (shown.length === 0) return <PlayerMark p={{ name: entry.name }} />;
-  return (
-    <>
-      {shown.map((m) =>
-        m.winnerSpriteUrl ? (
-          <img key={m.id} className="vic-sprite" src={m.winnerSpriteUrl} alt="" />
-        ) : (
-          <PlayerMark key={m.id} p={m} />
-        )
-      )}
-    </>
-  );
-};
-
-/** Nome em letras soltas (caem uma a uma na entrada); palavras nao quebram no meio. */
-const SplitName: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(/\s+/).filter(Boolean);
-  return (
-    <span aria-hidden="true">
-      {words.map((w, wi) => (
-        <React.Fragment key={wi}>
-          {wi > 0 && ' '}
-          <span className="vic-word">
-            {Array.from(w).map((ch, ci) => (
-              <span key={ci} className="vic-letter" data-vi="name-part">
-                {ch}
-              </span>
-            ))}
-          </span>
-        </React.Fragment>
-      ))}
-    </span>
-  );
-};
+const STAR_TONES = ['teal', 'crimson', 'cream', 'teal', 'cream', 'crimson', 'teal', 'cream'] as const;
+const STAR_POINTS = Array.from({ length: 10 }, (_, i) => {
+  const a = (Math.PI / 5) * i - Math.PI / 2;
+  const r = i % 2 ? 3.8 : 8.6;
+  return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
+}).join(' ');
 
 export const GameOverScreen: React.FC<GameOverScreenProps> = ({
   room,
@@ -178,15 +146,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
     setStatsOpen((v) => !v);
   };
 
-  const heroName = hero?.name ?? '';
-  const heroMarkCount = Math.min(
-    4,
-    model.tie ? heroes.length : heroes.reduce((n, h) => n + Math.min(h.members.length, 4), 0)
-  );
   const membersLine =
     !individual && hero && hero.members.length > 1 && !model.tie ? hero.members.map((m) => m.name).join(' & ') : '';
   const locked = intro === 'run';
-  const bigRanking = model.ranking.length > 6;
   const medalsHint =
     model.medals.length > 0 ? ` · ${model.medals.length} ${model.medals.length === 1 ? 'medalha' : 'medalhas'}` : '';
 
@@ -198,129 +160,26 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="vic"
+      className={`vic${statsOpen ? ' is-compact' : ''}`}
       data-intro={intro === 'off' ? 'off' : 'run'}
       data-testid="gameover-screen"
     >
-      {/* Fundo: raios chapados que giram devagar a partir do campeao */}
+      {/* Fundo: raios chapados que giram devagar a partir do campeao, no meio da fileira */}
       <div className="vic-bg" aria-hidden="true" data-vi="bg" data-vi-hide="">
         <div className="vic-bg-rays" />
       </div>
       <div className="vic-dots" aria-hidden="true" />
 
-      {/* Marca d'agua gigante */}
-      <div className="vic-watermark" aria-hidden="true" data-vi="wm" data-vi-hide="">
-        {model.watermark}
-      </div>
-
-      <div className={`vic-stage${statsOpen ? ' is-compact' : ''}`}>
-        {/* Carta do campeao (entra virada e vira no campeao) */}
-        <section className="vic-card" data-testid="gameover-winner-centerpiece" data-vi="card" data-vi-hide="">
-          <div className="vic-art">
-            <div className="vic-art-rays" aria-hidden="true" />
-            {model.gameId && (
-              <div className="vic-art-game" aria-hidden="true">
-                <GameCardArt gameId={model.gameId} />
-              </div>
-            )}
-            {heroes.length > 0 && (
-              <div className={`vic-hero-marks n${heroMarkCount}`} data-vi="hero" data-vi-hide="">
-                <span className="vic-hero-bob">
-                  {heroes.slice(0, 4).map((h) => (
-                    <EntryMarks key={h.id} entry={h} max={model.tie ? 1 : 4} />
-                  ))}
-                </span>
-                <span className="vic-hero-ring" data-vi="hero-ring" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-
-          <div className="vic-card-foot">
-            {heroes.length > 0 && (
-              <span className="vic-kicker" data-vi="kicker">
-                {model.kicker}
-              </span>
-            )}
-            <h1
-              data-testid="gameover-winner-name"
-              className={`vic-name${model.tie ? ' is-tie' : ''}`}
-              aria-label={heroes.length === 0 ? model.kicker : heroes.map((h) => h.name).join(', ')}
-            >
-              {heroes.length === 0 ? (
-                model.kicker
-              ) : model.tie && heroes.length > 3 ? (
-                <span data-vi="name-part">{heroes.map((h) => h.name).join(' · ')}</span>
-              ) : model.tie ? (
-                heroes.map((h) => (
-                  <span key={h.id} className="vic-name-line" data-vi="name-part">
-                    {h.name}
-                  </span>
-                ))
-              ) : (
-                <SplitName text={heroName} />
-              )}
+      <div className="vic-stage">
+        <header className="vic-head">
+          <div className="vic-head-txt" data-vi="kicker" data-vi-hide="">
+            <span className="vic-kicker">{model.gameName}</span>
+            <span className="vic-head-line">{model.kicker}</span>
+            <h1 data-testid="gameover-winner-name" className="vic-sr">
+              {heroes.length === 0 ? model.kicker : heroes.map((h) => h.name).join(', ')}
             </h1>
-            {heroes.length > 0 && (
-              <div className="vic-scoreline">
-                <span className="vic-score">
-                  <span data-vi="score" data-final={hero?.score ?? 0}>
-                    {hero?.score}
-                  </span>
-                  <small>{model.unit}</small>
-                </span>
-                {(membersLine || model.line) && (
-                  <span className="vic-line" data-vi="line">
-                    {membersLine && <span>{membersLine}</span>}
-                    {model.line && <span>{model.line}</span>}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
-
-          {/* verso da carta: guarda o suspense enquanto o placar sobe */}
-          {intro !== 'off' && (
-            <div className="vic-back" data-vi="back" aria-hidden="true">
-              <b>?</b>
-            </div>
-          )}
-        </section>
-
-        {/* Placar final e ações do anfitrião */}
-        <aside className="vic-side" inert={locked}>
-          {model.ranking.length > 0 && (
-            <>
-              <h2 id="vic-ranking-title" className="vic-rank-title" data-vi="rank-title" data-vi-hide="">
-                Placar final
-              </h2>
-              <ol className={`vic-rank${bigRanking ? ' is-two-col' : ''}`} aria-labelledby="vic-ranking-title">
-                {model.ranking.map((e) => (
-                  <li
-                    key={e.id}
-                    className={`vic-row${e.isWinner ? ' is-winner' : ''}`}
-                    data-testid={`vic-rank-row-${e.id}`}
-                    data-vi="row"
-                    data-vi-hide=""
-                    data-winner={e.isWinner ? 'true' : 'false'}
-                  >
-                    <span className="vic-row-pos" aria-label={`${e.rank}º lugar`} data-vi-pos="">
-                      {e.rank}º
-                    </span>
-                    <span className="vic-row-marks">
-                      <EntryMarks entry={e} max={3} />
-                    </span>
-                    <span className="vic-row-name">{e.name}</span>
-                    <span className="vic-row-pts">
-                      {e.note && <small className="mr-2 text-amber-300">{e.note}</small>}
-                      <span data-final={e.score}>{e.score}</span> <small>{model.unit}</small>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-
-          <div className="vic-actions" data-vi="acts" data-vi-hide="">
+          <div className="vic-actions" data-vi="acts" data-vi-hide="" inert={locked}>
             <button type="button" className={`rdb-btn rdb-btn--lg${handleRematch ? '' : ' rdb-btn--solid'}`} onClick={handleReturnToLobby}>
               <Dice />
               <span>Escolher outro jogo</span>
@@ -344,7 +203,24 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
               </button>
             )}
           </div>
-        </aside>
+        </header>
+
+        {/* Palavra gigante atras da fileira */}
+        <div className={`vic-word${model.champions.length === 0 ? ' is-quiet' : ''}`} data-vi="bigword" data-vi-hide="" aria-hidden="true">
+          {model.champions.length === 0 ? 'FIM' : model.tie ? 'EMPATE' : 'VITÓRIA'}
+        </div>
+
+        <VictoryLineup model={model} highlight={membersLine || model.line} />
+
+        {intro !== 'off' && (
+          <div className="vic-stars" data-vi="stars" aria-hidden="true">
+            {STAR_TONES.map((tone, i) => (
+              <svg key={i} viewBox="-10 -10 20 20" className={`vic-star vic-star--${tone}`} data-vi="star">
+                <polygon points={STAR_POINTS} />
+              </svg>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Numeros da partida: faixa recolhivel no rodape */}
@@ -467,7 +343,6 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
       {intro !== 'off' && (
         <>
           <div className="vic-flash" data-vi="flash" aria-hidden="true" />
-          <div className="vic-impact" data-vi="impact" aria-hidden="true" />
           {model.medals.length > 0 && (
             <div className="vic-toasts" data-vi="toasts" aria-hidden="true">
               {model.medals.map((m) => (

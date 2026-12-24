@@ -4,7 +4,7 @@
 .corpo{animation:corpo 3.8s ease-in-out -0.2s infinite}
 .shrug{animation:shrug 5.8s ease-in-out -0.2s infinite}
 .tilt{animation:tilt 5.8s ease-in-out -0.2s infinite}
-.jiggle{animation:jiggle 5.8s ease-in-out -0.2s infinite}
+.hat{animation:hat 5.8s ease-in-out -0.2s infinite}
 .browL{animation:browL 5.8s ease-in-out -0.2s infinite}
 .brow{animation:brow 5.8s ease-in-out -0.2s infinite}
 .look{animation:look 5.8s ease-in-out -0.2s infinite}
@@ -15,7 +15,7 @@
 @keyframes corpo{50%{transform:translateY(.8px) scale(1.012,.986)}}
 @keyframes shrug{0%{transform:none}5.17%{transform:none}10.52%{transform:translateY(-2px)}15.86%{transform:none}21.21%{transform:translateY(-2px)}26.55%{transform:none}31.9%{transform:translateY(-2px)}37.24%{transform:none}42.59%{transform:translateY(-2px)}47.93%{transform:none}53.1%,100%{transform:none}}
 @keyframes tilt{0%{transform:none}5.17%{transform:rotate(-4deg)}22.41%{transform:rotate(4deg)}39.66%{transform:rotate(-4deg)}44.83%,100%{transform:none}}
-@keyframes jiggle{0%{transform:none}5.17%{transform:scale(1, 1)}8.79%{transform:scale(1.035, 0.965)}13.02%{transform:scale(0.98, 1.03)}17.24%{transform:scale(1, 1)}20.86%{transform:scale(1.035, 0.965)}25.09%{transform:scale(0.98, 1.03)}29.31%{transform:scale(1, 1)}32.93%{transform:scale(1.035, 0.965)}37.16%{transform:scale(0.98, 1.03)}41.38%{transform:scale(1, 1)}46.55%,100%{transform:none}}
+@keyframes hat{0%{transform:none}5.17%{transform:none}18.28%{transform:none}23.52%{transform:translateY(-5px) rotate(-6deg)}29.41%{transform:translateY(1px)}37.93%{transform:none}43.1%,100%{transform:none}}
 @keyframes browL{0%{transform:none}5.17%{transform:none}15.93%{transform:none}21.72%{transform:translateY(1.2px)}35.79%{transform:translateY(1.2px)}46.55%{transform:none}51.72%,100%{transform:none}}
 @keyframes brow{0%{transform:none}5.17%{transform:none}15.93%{transform:none}21.72%{transform:translateY(-4.6px) rotate(5deg)}35.79%{transform:translateY(-4.6px) rotate(5deg)}46.55%{transform:none}51.72%,100%{transform:none}}
 @keyframes look{0%{transform:none}5.17%{transform:none}13.86%{transform:none}19.66%{transform:translateX(-2.4px)}29.31%{transform:translateX(-2.4px)}35.1%{transform:translateX(2.4px)}45.72%{transform:translateX(2.4px)}53.45%{transform:none}58.62%,100%{transform:none}}
@@ -55,31 +55,39 @@
 </path>
 <path d="M25.6 50 C27.4 55 30 57.4 33.6 57.2 C38 56.6 40.6 58.4 43.6 58.8 C47.6 57 52.4 57 56.4 58.8 C59.4 58.4 62 56.6 66.4 57.2 C70 57.4 72.6 55 74.4 50 C75.8 57 75.4 61 73.6 66 C70.4 77 60 83.4 50 83.4 C40 83.4 29.6 77 26.4 66 C24.6 61 24.2 57 25.6 50 Z" stroke-width="7">
 </path>
-<g class="jiggle" style="transform-origin:50px 32px">
-<path d="M25.6 44 C23.4 36 23.6 28 26.6 22 L23 17.6 L31 15.6 L30 8.6 L38 11 L40 3.4 L47 8.6 L52 2 L57 8 L64.6 4 L65.6 11.4 L73.6 11 L71.6 17.6 L77.6 20 L73.8 25 C76.4 31 76.4 38 74.4 44 C71.6 40 71.2 35 69.8 31 L63 27 L58 31 L51 26.6 L45 31 L38 27 L30.2 31 C28.8 35 28.4 40 25.6 44 Z">
+<path d="M26 46 C25 40 25.6 35 27 31 L31 31 C30 36 29.4 41 28.6 46 Z M74 46 C75 40 74.4 35 73 31 L69 31 C70 36 70.6 41 71.4 46 Z">
 </path>
-<path d="M37 21.6 L40.4 14.6 M48.6 19.6 L52.4 12.4 M60 20.4 L63 14.4" fill="none" stroke-width="7.2">
+<g class="hat" style="transform-origin:50px 26px">
+<path d="M24.6 33.6 C23 17 34.6 8.4 50 8.4 C65.4 8.4 77 17 75.4 33.6 C62 29.6 38 29.6 24.6 33.6 Z">
 </path>
+<path d="M24.6 33.6 C38 29.6 62 29.6 75.4 33.6 L75.6 38.4 C62 34.4 38 34.4 24.4 38.4 Z">
+</path>
+<path d="M50 8.4 V30.6 M37 11.6 C34 17 33.4 24 34 30.6" fill="none" stroke-width="7.2">
+</path>
+<path d="M29 22 C21 16.6 10 16 4.6 21.6 C3.4 24.6 5.6 27 9 26.4 C15 25.2 21.4 26 27 29 Z">
+</path>
+<circle cx="50" cy="8.4" r="2.6" stroke-width="7.2">
+</circle>
 </g>
 <g class="browL" style="transform-origin:40px 37px">
-<path d="M34 37.5 C37 34.5 42 34.5 45.6 38" fill="none" stroke-width="9.4">
+<path d="M34 39.1 C37 36.1 42 36.1 45.6 39.6" fill="none" stroke-width="9.4">
 </path>
 </g>
 <g class="brow" style="transform-origin:60px 37px">
-<path d="M54.4 38 C58 34.5 63 34.5 66 37.5" fill="none" stroke-width="9.4">
+<path d="M54.4 39.6 C58 36.1 63 36.1 66 39.1" fill="none" stroke-width="9.4">
 </path>
 </g>
-<g class="look" style="transform-origin:50px 47px">
-<g class="blink" style="transform-origin:50px 47.4px">
-<g transform="translate(41 47.4) scale(1)" stroke="none">
+<g class="look" style="transform-origin:50px 48px">
+<g class="blink" style="transform-origin:50px 48.6px">
+<g transform="translate(41 48.6) scale(0.92)" stroke="none">
 <ellipse rx="4.6" ry="7.4">
 </ellipse>
 <path d="M0 0.4 L7 -5.2 L7 2.2 Z">
 </path>
 </g>
 </g>
-<g class="blink" style="transform-origin:50px 47.4px">
-<g transform="translate(59 47.4) scale(1)" stroke="none">
+<g class="blink" style="transform-origin:50px 48.6px">
+<g transform="translate(59 48.6) scale(0.92)" stroke="none">
 <ellipse rx="4.6" ry="7.4">
 </ellipse>
 <path d="M0 0.4 L7 -5.2 L7 2.2 Z">
@@ -87,7 +95,7 @@
 </g>
 </g>
 </g>
-<path transform="translate(0 0)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
+<path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
 </path>
 <path d="M39.4 64.6 C44 61.4 57 61.4 60.6 63 C62 67 58 72 51 72 C44.6 72 40 69.4 39.4 64.6 Z" stroke-width="7">
 </path>
@@ -97,6 +105,8 @@
 </path>
 </g>
 </g>
+<ellipse cx="80.4" cy="50" rx="2.8" ry="3.4" stroke-width="7">
+</ellipse>
 </g>
 </g></g></g>
 <circle cx="100" cy="106" r="86" fill="#e6194b" stroke="#0a0b1e" stroke-width="5"/>
@@ -131,31 +141,39 @@
 </path>
 <path d="M25.6 50 C27.4 55 30 57.4 33.6 57.2 C38 56.6 40.6 58.4 43.6 58.8 C47.6 57 52.4 57 56.4 58.8 C59.4 58.4 62 56.6 66.4 57.2 C70 57.4 72.6 55 74.4 50 C75.8 57 75.4 61 73.6 66 C70.4 77 60 83.4 50 83.4 C40 83.4 29.6 77 26.4 66 C24.6 61 24.2 57 25.6 50 Z" fill="#0a0b1e" stroke-width="2">
 </path>
-<g class="jiggle" style="transform-origin:50px 32px">
-<path d="M25.6 44 C23.4 36 23.6 28 26.6 22 L23 17.6 L31 15.6 L30 8.6 L38 11 L40 3.4 L47 8.6 L52 2 L57 8 L64.6 4 L65.6 11.4 L73.6 11 L71.6 17.6 L77.6 20 L73.8 25 C76.4 31 76.4 38 74.4 44 C71.6 40 71.2 35 69.8 31 L63 27 L58 31 L51 26.6 L45 31 L38 27 L30.2 31 C28.8 35 28.4 40 25.6 44 Z" fill="#0a0b1e">
+<path d="M26 46 C25 40 25.6 35 27 31 L31 31 C30 36 29.4 41 28.6 46 Z M74 46 C75 40 74.4 35 73 31 L69 31 C70 36 70.6 41 71.4 46 Z" fill="#0a0b1e">
 </path>
-<path d="M37 21.6 L40.4 14.6 M48.6 19.6 L52.4 12.4 M60 20.4 L63 14.4" fill="none" stroke="#f5f2eb" stroke-width="2.2">
+<g class="hat" style="transform-origin:50px 26px">
+<path d="M24.6 33.6 C23 17 34.6 8.4 50 8.4 C65.4 8.4 77 17 75.4 33.6 C62 29.6 38 29.6 24.6 33.6 Z" fill="#e6194b">
 </path>
+<path d="M24.6 33.6 C38 29.6 62 29.6 75.4 33.6 L75.6 38.4 C62 34.4 38 34.4 24.4 38.4 Z" fill="#f5f2eb">
+</path>
+<path d="M50 8.4 V30.6 M37 11.6 C34 17 33.4 24 34 30.6" fill="none" stroke-width="2.2">
+</path>
+<path d="M29 22 C21 16.6 10 16 4.6 21.6 C3.4 24.6 5.6 27 9 26.4 C15 25.2 21.4 26 27 29 Z" fill="#e6194b">
+</path>
+<circle cx="50" cy="8.4" r="2.6" fill="#f5f2eb" stroke-width="2.2">
+</circle>
 </g>
 <g class="browL" style="transform-origin:40px 37px">
-<path d="M34 37.5 C37 34.5 42 34.5 45.6 38" fill="none" stroke-width="4.4">
+<path d="M34 39.1 C37 36.1 42 36.1 45.6 39.6" fill="none" stroke-width="4.4">
 </path>
 </g>
 <g class="brow" style="transform-origin:60px 37px">
-<path d="M54.4 38 C58 34.5 63 34.5 66 37.5" fill="none" stroke-width="4.4">
+<path d="M54.4 39.6 C58 36.1 63 36.1 66 39.1" fill="none" stroke-width="4.4">
 </path>
 </g>
-<g class="look" style="transform-origin:50px 47px">
-<g class="blink" style="transform-origin:50px 47.4px">
-<g transform="translate(41 47.4) scale(1)" stroke="none">
+<g class="look" style="transform-origin:50px 48px">
+<g class="blink" style="transform-origin:50px 48.6px">
+<g transform="translate(41 48.6) scale(0.92)" stroke="none">
 <ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
 </ellipse>
 <path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
 </path>
 </g>
 </g>
-<g class="blink" style="transform-origin:50px 47.4px">
-<g transform="translate(59 47.4) scale(1)" stroke="none">
+<g class="blink" style="transform-origin:50px 48.6px">
+<g transform="translate(59 48.6) scale(0.92)" stroke="none">
 <ellipse rx="4.6" ry="7.4" fill="#0a0b1e">
 </ellipse>
 <path d="M0 0.4 L7 -5.2 L7 2.2 Z" fill="#f5f2eb">
@@ -163,7 +181,7 @@
 </g>
 </g>
 </g>
-<path transform="translate(0 0)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
+<path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
 </path>
 <path d="M39.4 64.6 C44 61.4 57 61.4 60.6 63 C62 67 58 72 51 72 C44.6 72 40 69.4 39.4 64.6 Z" fill="#f5f2eb" stroke-width="2">
 </path>
@@ -173,6 +191,8 @@
 </path>
 </g>
 </g>
+<ellipse cx="80.4" cy="50" rx="2.8" ry="3.4" fill="#f5f2eb" stroke-width="2">
+</ellipse>
 </g>
 </g></g></g>
 <path d="M186 106A86 86 0 0 1 14 106" fill="none" stroke="#0a0b1e" stroke-width="5"/>
