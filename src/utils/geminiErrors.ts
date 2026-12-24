@@ -69,16 +69,16 @@ export interface AiStatusPayload {
 /** O que o endpoint /api/ai-status devolve para cada estado de saude da IA. */
 export function aiStatusPayload(state: AiHealthState, hasKey: boolean): AiStatusPayload {
   if (!hasKey || state === 'no_key') {
-    return { connected: false, hasServerKey: false, reason: 'no_key', statusLabel: '🟡 Sem chave do Gemini: usando os bancos prontos' };
+    return { connected: false, hasServerKey: false, reason: 'no_key', statusLabel: 'Sem chave do Gemini: usando os bancos prontos' };
   }
   switch (state) {
     case 'no_credit':
-      return { connected: false, hasServerKey: true, reason: 'no_credit', statusLabel: '🔴 IA sem crédito: usando os bancos prontos' };
+      return { connected: false, hasServerKey: true, reason: 'no_credit', statusLabel: 'IA sem crédito: usando os bancos prontos' };
     case 'auth':
-      return { connected: false, hasServerKey: true, reason: 'auth', statusLabel: '🔴 Chave do Gemini recusada: usando os bancos prontos' };
+      return { connected: false, hasServerKey: true, reason: 'auth', statusLabel: 'Chave do Gemini recusada: usando os bancos prontos' };
     case 'error':
-      return { connected: false, hasServerKey: true, reason: 'error', statusLabel: '🟡 IA indisponível no momento: usando os bancos prontos' };
+      return { connected: false, hasServerKey: true, reason: 'error', statusLabel: 'IA indisponível no momento: usando os bancos prontos' };
     default:
-      return { connected: true, hasServerKey: true, statusLabel: '🟢 IA Gemini Conectada (Gerando temas em tempo real)' };
+      return { connected: true, hasServerKey: true, statusLabel: 'IA Gemini Conectada (Gerando temas em tempo real)' };
   }
 }

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { PlayerMark } from './rdb/PlayerMark';
 import { pickStarterAvatar } from '../utils/avatarChoice';
+import { IconText } from './rdb/rdbIcons';
 
 interface PlayerRosterSelectorProps {
   players: Player[];
@@ -121,7 +122,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
       }
     });
     setStarterDrawBanner(
-      `🎲 ${effectiveTeamCount} Equipes sorteadas e equilibradas automaticamente!`
+      `${effectiveTeamCount} Equipes sorteadas e equilibradas automaticamente!`
     );
   };
 
@@ -137,7 +138,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
       const pickedTeamId = activeTeamIds[Math.floor(Math.random() * activeTeamIds.length)];
       const meta = TEAM_META[pickedTeamId];
       setStarterDrawBanner(
-        `🪙 SORTEIO INICIAL: ${meta.equipeLabel} COMEÇA A PRIMEIRA RODADA!`
+        `SORTEIO INICIAL: ${meta.equipeLabel} COMEÇA A PRIMEIRA RODADA!`
       );
     }
   };
@@ -272,7 +273,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
             </span>
           ) : (
             <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 font-mono-code text-[10px] font-bold uppercase shrink-0">
-              ✓ PRONTO
+              <IconText icon="check">PRONTO</IconText>
             </span>
           )}
           {!hideTeamControls && (
@@ -281,7 +282,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                 data-testid="roster-individual-mode-badge"
                 className="px-2 py-0.5 bg-amber-500/15 text-amber-300 font-mono-code text-[10px] font-bold uppercase shrink-0"
               >
-                👤 MODALIDADE INDIVIDUAL (TODOS CONTRA TODOS)
+                <IconText icon="users">MODALIDADE INDIVIDUAL (TODOS CONTRA TODOS)</IconText>
               </span>
             ) : (
               <div
@@ -330,7 +331,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
               className="px-2.5 py-1 bg-[#17B8B8]/15 hover:bg-[#17B8B8] hover:text-black text-[#17B8B8] font-mono-code text-[11px] font-bold uppercase flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Shuffle size={12} />
-              <span>🎲 Sortear Equipes</span>
+              <span>Sortear Equipes</span>
             </button>
           )}
           {players.length >= 2 && (
@@ -341,7 +342,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
               className="px-2.5 py-1 bg-[#E6194B]/15 hover:bg-[#E6194B] text-rose-200 hover:text-white font-mono-code text-[11px] font-bold uppercase flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Coins size={12} />
-              <span>🎲 Sortear Quem Começa</span>
+              <span>Sortear Quem Começa</span>
             </button>
           )}
           <button
@@ -350,7 +351,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
             onClick={handleAddAllFixed}
             className="px-2.5 py-1 bg-amber-400/15 hover:bg-amber-400 hover:text-black text-amber-200 font-mono-code text-[11px] font-bold uppercase transition-colors cursor-pointer"
           >
-            ⭐ Escalar Todos os Fixos
+            <IconText icon="sparkles">Escalar Todos os Fixos</IconText>
           </button>
         </div>
       </div>
@@ -553,7 +554,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                   })}
                 </div>
                 <span className="hidden sm:inline text-slate-400">
-                  Clique no botão de equipe do jogador para movê-lo ({activeTeamIds.join(' ➔ ')})
+                  Clique no botão de equipe do jogador para movê-lo ({activeTeamIds.join(' → ')})
                 </span>
               </>
             )}
@@ -597,7 +598,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                         className="px-1 py-0.2 bg-amber-400/20 text-amber-300 font-mono-code text-[9px] font-bold shrink-0"
                         title="Troféus na sessão atual"
                       >
-                        🏆 {sessionTrophies[player.id]}
+                        <IconText icon="trophy">{sessionTrophies[player.id]}</IconText>
                       </span>
                     )}
                     {(player.isFixedPlayer || isFixedPlayer(player.name)) && (
@@ -705,7 +706,7 @@ export const PlayerRosterSelector: React.FC<PlayerRosterSelectorProps> = ({
                                       className="px-1 py-0.2 bg-amber-400/20 text-amber-300 font-mono-code text-[9px] font-bold shrink-0"
                                       title="Troféus na sessão atual"
                                     >
-                                      🏆 {sessionTrophies[player.id]}
+                                      <IconText icon="trophy">{sessionTrophies[player.id]}</IconText>
                                     </span>
                                   )}
                                   {(player.isFixedPlayer || isFixedPlayer(player.name)) && (

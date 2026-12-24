@@ -1,3 +1,4 @@
+import { IconText, RdbIcon } from '../../rdb/rdbIcons';
 import React from 'react';
 import { GameRoom, TeamId } from '../../../types/game';
 import { sounds } from '../../../utils/soundEffects';
@@ -105,7 +106,7 @@ export const SetupTeamsStageView: React.FC<SetupTeamsStageViewProps> = ({
                       type="button"
                       onClick={() => handleAddCustomPlayerDirect('A')}
                       disabled={!newCustomName.trim()}
-                      className="px-2.5 py-0.5 bg-amber-400 disabled:opacity-40 text-black font-anton text-xs uppercase tracking-wider cursor-pointer hover:bg-amber-300 transition-colors"
+                      className="shrink-0 whitespace-nowrap px-2.5 py-0.5 bg-amber-400 disabled:opacity-40 text-black font-anton text-xs uppercase tracking-wider cursor-pointer hover:bg-amber-300 transition-colors"
                     >
                       + Adicionar
                     </button>
@@ -194,7 +195,7 @@ export const SetupTeamsStageView: React.FC<SetupTeamsStageViewProps> = ({
                     ESCALAÇÃO INDIVIDUAL ({room.players.length} JOGADORES)
                   </span>
                   <span className={`text-[11px] font-mono-code ${room.players.length >= 2 ? 'text-emerald-400' : 'text-rose-400 font-bold'}`}>
-                    {room.players.length >= 2 ? '✅ Pronto para iniciar' : '⚠️ Adicione pelo menos 2 participantes'}
+                    <IconText icon={room.players.length >= 2 ? 'check' : 'alert'}>{room.players.length >= 2 ? 'Pronto para iniciar' : 'Adicione pelo menos 2 participantes'}</IconText>
                   </span>
                 </div>
 
@@ -223,10 +224,10 @@ export const SetupTeamsStageView: React.FC<SetupTeamsStageViewProps> = ({
                               <div className="font-anton text-xs sm:text-sm text-white uppercase truncate flex items-center gap-1">
                                 <span>{player.name}</span>
                                 {player.isVip && <Crown size={11} className="text-amber-300 shrink-0" />}
-                                {isStarter && <span className="text-amber-400 text-xs" title="1º a jogar">👑</span>}
+                                {isStarter && <span className="text-amber-400 shrink-0" title="1º a jogar"><RdbIcon name="flag" size={12} /></span>}
                               </div>
                               <div className="flex items-center gap-1 text-[9px] font-mono-code text-slate-400">
-                                <span>{player.isMobile ? '📱 Celular' : '🖥️ Local'}</span>
+                                <span><IconText icon={(player.connectionType === 'mobile' || player.connectionType === 'master') ? 'smartphone' : 'tv'}>{(player.connectionType === 'mobile' || player.connectionType === 'master') ? 'Celular' : 'Local'}</IconText></span>
                                 {isStarter && (
                                   <span className="text-amber-300 font-bold uppercase">• 1º a Jogar</span>
                                 )}

@@ -45,7 +45,7 @@ export function applyPVMatchWinner(prev: GameRoom, winnerPlayerId: string, reaso
       pointsB: pointsOf('B'),
       cumulativeScoreA: scoreOf('A'),
       cumulativeScoreB: scoreOf('B'),
-      headline: `👑 ${winPlayer?.name || 'Jogador'} venceu em Perguntas e Verdades!`,
+      headline: `${winPlayer?.name || 'Jogador'} venceu em Perguntas e Verdades!`,
       subheadline: reason,
       topPlayerName: winPlayer?.name,
       timestamp: now

@@ -107,5 +107,5 @@ export function filterTiebreakRound(
 
 export function tiebreakBanner(tb: TiebreakState, names: string[]): string {
   const who = names.join(' x ');
-  return `⚡ EMPATE${who ? `: ${who}` : ''}! DESEMPATE ${tb.round}/${MAX_TIEBREAK_ROUNDS} — SÓ OS EMPATADOS PONTUAM`;
+  return `EMPATE${who ? `: ${who}` : ''}! DESEMPATE ${tb.round}/${MAX_TIEBREAK_ROUNDS} — SÓ OS EMPATADOS PONTUAM`;
 }

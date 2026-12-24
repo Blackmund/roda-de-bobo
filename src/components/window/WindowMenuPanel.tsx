@@ -104,12 +104,12 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                         }`}
                       >
                         {visualTheme === 'original'
-                          ? '🔴 CAZETV ATIVO'
+                          ? 'CAZETV ATIVO'
                           : visualTheme === 'cazetv'
-                          ? '📺 BROAD ATIVO'
+                          ? 'BROAD ATIVO'
                           : visualTheme === 'neon'
-                          ? '⚡ NEON ATIVO'
-                          : '✨ CLEAN ATIVO'}
+                          ? 'NEON ATIVO'
+                          : 'CLEAN ATIVO'}
                       </span>
                     </div>
 
@@ -131,7 +131,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-anton text-sm uppercase tracking-wide text-cyan-300 flex items-center gap-1.5">
-                            <span>⚡ NEON</span>
+                            <span>NEON</span>
                           </span>
                           <span className="text-[9px] font-mono-code bg-black/80 px-1.5 py-0.5 text-[#17B8B8] border border-cyan-500/40 font-bold">
                             PADRÃO
@@ -168,7 +168,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-anton text-sm uppercase tracking-wide text-white flex items-center gap-1.5">
-                            <span>✨ CLEAN</span>
+                            <span>CLEAN</span>
                           </span>
                           <span className="text-[9px] font-mono-code bg-white/10 px-1.5 py-0.5 text-slate-200 border border-white/20 font-bold">
                             MINIMAL
@@ -205,7 +205,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-anton text-sm uppercase tracking-wide text-rose-300 flex items-center gap-1.5">
-                            <span>📺 BROAD</span>
+                            <span>BROAD</span>
                           </span>
                           <span className="text-[9px] font-mono-code bg-[#E6194B] text-white px-1.5 py-0.5 font-bold">
                             BROADCAST
@@ -242,7 +242,7 @@ export const WindowMenuPanel: React.FC<WindowMenuPanelProps> = ({
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-anton text-sm uppercase tracking-wide text-[#F5F2EB] flex items-center gap-1.5">
-                            <span>🔴 CAZETV</span>
+                            <span>CAZETV</span>
                           </span>
                           <span className="text-[9px] font-mono-code bg-[#17B8B8] text-black px-1.5 py-0.5 font-bold">
                             OFICIAL

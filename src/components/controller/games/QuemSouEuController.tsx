@@ -1,5 +1,6 @@
 import React from 'react';
 import { GameRoom, Player } from '../../../types/game';
+import { IconText, RdbIcon } from '../../rdb/rdbIcons';
 
 interface QuemSouEuControllerProps {
   room: GameRoom;
@@ -25,7 +26,7 @@ export const QuemSouEuController: React.FC<QuemSouEuControllerProps> = ({
         data-testid="controller-qse-view"
         className="min-h-screen bg-[#07080d] p-4 flex flex-col gap-3 max-w-md mx-auto text-white"
       >
-        <div className="font-anton text-lg uppercase">{isMomentGame ? '📍 Onde estou' : '🪪 Quem sou eu'}</div>
+        <div className="font-anton text-lg uppercase">{isMomentGame ? <IconText icon="map-pin">Onde estou</IconText> : <IconText icon="id-card">Quem sou eu</IconText>}</div>
         <div
           className={'border p-3 text-center ' + (isMyTurn ? 'border-cyan-300 bg-cyan-950/40' : 'border-white/15 bg-black/50')}
         >
@@ -66,7 +67,7 @@ export const QuemSouEuController: React.FC<QuemSouEuControllerProps> = ({
                   className="font-anton text-base uppercase text-[#F5F2EB]"
                 >
                   {self && e.status !== 'found' && q.phase !== 'SUMMARY' ? (
-                    '❓'
+                    <RdbIcon name="question" size="1em" />
                   ) : (
                     <span className="flex items-center gap-2">
                       {e.image && (

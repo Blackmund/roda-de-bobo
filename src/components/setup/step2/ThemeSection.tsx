@@ -1,3 +1,4 @@
+import { IconText, RdbIcon } from '../../rdb/rdbIcons';
 import { POPULAR_THEMES } from './popularThemes';
 import React from 'react';
 import { sounds } from '../../../utils/soundEffects';
@@ -56,7 +57,7 @@ export const ThemeSection: React.FC<ThemeSectionProps> = ({
                   TEMA ATUAL:
                 </span>
                 <span className="font-anton text-[11px] sm:text-xs text-cyan-300 uppercase tracking-wide">
-                  {isGeneralTheme ? '🌎 GERAL (ASSUNTOS DIVERSOS)' : `🎯 ${theme.toUpperCase()}`}
+                  <IconText icon={isGeneralTheme ? 'globe' : 'target'}>{isGeneralTheme ? 'GERAL (ASSUNTOS DIVERSOS)' : theme.toUpperCase()}</IconText>
                 </span>
               </div>
             </div>
@@ -179,7 +180,7 @@ export const ThemeSection: React.FC<ThemeSectionProps> = ({
                           : 'border-slate-800 bg-black/60 text-slate-300 hover:border-slate-600 hover:bg-white/5'
                       }`}
                     >
-                      <span className="text-xs leading-none shrink-0">{pt.icon}</span>
+                      <RdbIcon name={pt.icon} size={15} className="shrink-0" style={isSelected ? { ['--rdb-accent' as string]: 'currentColor' } : undefined} />
                       <span className="font-anton text-[11px] uppercase tracking-wider truncate">
                         {pt.name}
                       </span>

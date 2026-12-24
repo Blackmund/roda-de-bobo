@@ -14,6 +14,7 @@ import { pickStarterAvatar } from '../../utils/avatarChoice';
 import { DEFAULT_AVATAR } from '../../utils/avatarCatalog';
 import { sounds } from '../../utils/soundEffects';
 import { RdbLogo } from '../rdb/RdbLogo';
+import { IconText } from '../rdb/rdbIcons';
 
 export interface ScreenMobileJoinProps {
   room: GameRoom;
@@ -262,7 +263,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
               data-testid="mobile-join-qr-badge"
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-mono-code font-bold"
             >
-              <span>✓ Sala encontrada pelo QR Code</span>
+              <span><IconText icon="check">Sala encontrada pelo QR Code</IconText></span>
             </div>
           )}
 
@@ -368,7 +369,7 @@ export const ScreenMobileJoin: React.FC<ScreenMobileJoinProps> = ({
             }}
             className="mt-1 py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400/60 text-cyan-300 text-xs font-mono-code font-bold uppercase tracking-wider transition-all cursor-pointer text-center"
           >
-            Abrir modo TV neste aparelho ➔
+            <IconText icon="arrow-right" after>Abrir modo TV neste aparelho</IconText>
           </button>
         )}
       </div>

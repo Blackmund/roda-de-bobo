@@ -6,6 +6,7 @@ import { safeVibrate } from '../../../utils/hapticFeedback';
 import { getActiveTeamIds, getNextTeamId, TEAM_META } from '../../../utils/teamUtils';
 import { addDuvidoItem, duvidoThemesWon, duvidoThemeWinner, failDuvidoChallenge, invalidateLastDuvidoItem, normalizeDuvidoAnswer, undoDuvidoItem } from '../../../utils/duvidoScoring';
 import { updateActiveRound } from '../../../app/updateActiveRound';
+import { IconText } from '../../rdb/rdbIcons';
 
 interface DuvidoControllerProps {
   room: GameRoom;
@@ -156,7 +157,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
           {duvido.phase === 'AUCTION' && (
             <div className="border-2 border-cyan-400 bg-black p-4 space-y-4">
               <span className="text-xs font-anton text-cyan-300 uppercase tracking-wide block">
-                {isMyTurn ? '👉 SUA VEZ DE DAR O LANCE NO LEILÃO!' : 'Aguardando lance do rival...'}
+                {isMyTurn ? <IconText icon="arrow-right">SUA VEZ DE DAR O LANCE NO LEILÃO!</IconText> : 'Aguardando lance do rival...'}
               </span>
 
               <div className="flex items-center gap-2">
@@ -190,7 +191,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
                 disabled={!isMyTurn || duvido.currentBid <= 0}
                 className="w-full py-4 border-2 border-rose-500 bg-rose-600 disabled:opacity-40 text-white font-anton text-xl uppercase tracking-widest shadow-neon-rose"
               >
-                🚨 DUVIDO!
+                <IconText icon="siren">DUVIDO!</IconText>
               </button>
             </div>
           )}
@@ -200,7 +201,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
               /* Screen for the challenged team on the berlinda (no answers shown to prevent cheating) */
               <div className="border-2 border-amber-400 bg-amber-950/40 p-4 space-y-3 text-center rounded-lg shadow-lg">
                 <div className="text-xs font-mono-code text-amber-300 font-bold uppercase tracking-wider">
-                  🔥 SUA EQUIPE ESTÁ NA BERLINDA!
+                  <IconText icon="flame">SUA EQUIPE ESTÁ NA BERLINDA!</IconText>
                 </div>
                 <div className="font-anton text-xl sm:text-2xl text-white uppercase leading-tight">
                   Cite em voz alta {duvido.currentBid} itens válidos!
@@ -290,7 +291,7 @@ export const DuvidoController: React.FC<DuvidoControllerProps> = ({
                 <div className="border border-white/20 bg-slate-950 p-3 space-y-2 text-left shadow-lg">
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-amber-300">
-                      <span>📋 GABARITO OFICIAL ({duvido.roundData.exemplos_validos?.length || 0} RESPOSTAS)</span>
+                      <span><IconText icon="list">GABARITO OFICIAL ({duvido.roundData.exemplos_validos?.length || 0} RESPOSTAS)</IconText></span>
                     </div>
                     <span className="text-[10px] font-mono-code text-cyan-300 font-semibold">
                       Toque para +1

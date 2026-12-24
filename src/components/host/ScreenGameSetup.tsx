@@ -1,3 +1,4 @@
+import { IconText } from '../rdb/rdbIcons';
 import React, { useState, useEffect, useCallback } from 'react';
 import { usesLocalContent } from '../../config/localGames';
 import {
@@ -607,7 +608,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
           data-testid="setup-too-many-players-banner"
           className="px-3 py-1.5 bg-rose-950 border border-rose-500 text-rose-200 font-mono-code text-xs"
         >
-          ⚠️ {playerCountCheck.message}
+          <IconText icon="alert">{playerCountCheck.message}</IconText>
         </div>
       )}
       {playerCountCheck.ok && playerCountCheck.warning && (
@@ -615,7 +616,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
           data-testid="setup-players-notice-banner"
           className="px-3 py-1.5 bg-amber-950/60 border border-amber-500/60 text-amber-200 font-mono-code text-xs"
         >
-          ℹ️ {playerCountCheck.warning}
+          <IconText icon="alert">{playerCountCheck.warning}</IconText>
         </div>
       )}
 
@@ -625,7 +626,7 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
           data-testid="setup-missing-players-banner"
           className="px-3 py-1.5 bg-rose-950 border border-rose-500 text-rose-200 font-mono-code text-xs flex items-center justify-between"
         >
-          <span>⚠️ Mínimo de 2 jogadores necessários para iniciar a partida!</span>
+          <IconText icon="alert">Mínimo de 2 jogadores necessários para iniciar a partida!</IconText>
           <button
             type="button"
             onClick={() => setShowMissingPlayersWarning(false)}
@@ -786,16 +787,16 @@ export const ScreenGameSetup: React.FC<ScreenGameSetupProps> = ({
                   <span className="text-[11px] font-mono-code text-slate-400">MODO ATUAL:</span>
                   <span className="text-xs font-anton text-cyan-300 uppercase">
                     {room.connectionMode === 'host'
-                      ? '📺 TV HOST + CONTROLES'
+                      ? 'TV HOST + CONTROLES'
                       : room.connectionMode === 'multi'
-                      ? '📱 100% MOBILE'
-                      : '🖥️ LOCAL'}
+                      ? '100% MOBILE'
+                      : 'LOCAL'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-mono-code text-slate-400">JOGADORES CONECTADOS:</span>
                   <span className="text-xs font-mono-code font-bold text-emerald-400">
-                    👥 {room.players.length} participante(s)
+                    <IconText icon="users">{room.players.length} participante(s)</IconText>
                   </span>
                 </div>
               </div>

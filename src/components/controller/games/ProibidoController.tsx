@@ -5,6 +5,7 @@ import { sounds } from '../../../utils/soundEffects';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { ensureStrictForbiddenWordsCount } from '../../../utils/proibidoGoldenDatabase';
 import { applyProibidoCardOutcome, getProibidoPlayerRole, getNextProibidoTurnInfo } from '../../../utils/proibidoRound';
+import { IconText, RdbIcon } from '../../rdb/rdbIcons';
 
 interface ProibidoControllerProps {
   room: GameRoom;
@@ -97,12 +98,12 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
           >
             <div className="font-anton text-base uppercase tracking-wider">
               {isGuesser
-                ? '🙈 VOCÊ É O ADIVINHADOR (DE OLHO FECHADO)'
+                ? <IconText icon="eye-off">VOCÊ É O ADIVINHADOR (DE OLHO FECHADO)</IconText>
                 : isSpeaker
-                ? '🗣️ VOCÊ É O ORADOR (QUEM FALA E DÁ PISTAS)'
+                ? <IconText icon="megaphone">VOCÊ É O ORADOR (QUEM FALA E DÁ PISTAS)</IconText>
                 : isReferee
-                ? '🚨 VOCÊ É O FISCAL (ÁRBITRO ADVERSÁRIO)'
-                : '👀 ESPECTADOR'}
+                ? <IconText icon="siren">VOCÊ É O FISCAL (ÁRBITRO ADVERSÁRIO)</IconText>
+                : <IconText icon="eye">ESPECTADOR</IconText>}
             </div>
             <div className="text-[10px] font-mono-code opacity-90">
               {isGuesser
@@ -137,7 +138,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                 >
                   {room.timerConfig === 0
                     ? 'INICIAR RODADA (TEMPO LIVRE)'
-                    : `INICIAR CRONÔMETRO (${room.timerConfig}S) ➔`}
+                    : <IconText icon="arrow-right" after>{`INICIAR CRONÔMETRO (${room.timerConfig}S)`}</IconText>}
                 </button>
               )}
             </div>
@@ -150,7 +151,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
               className="border-2 border-[#17B8B8] bg-[#07080d] p-4 text-center space-y-3 shadow-neon-cyan"
             >
               <div className="inline-block px-3 py-0.5 bg-[#E6194B] text-white font-anton text-xs uppercase tracking-widest">
-                ⏰ TEMPO ESGOTADO!
+                <IconText icon="clock">TEMPO ESGOTADO!</IconText>
               </div>
               <div className="font-anton text-2xl text-white uppercase">
                 PONTUAÇÃO: <span className="text-[#17B8B8]">+{proibido.roundScore} PONTOS</span>
@@ -164,7 +165,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
               {/* Next player notice */}
               <div className="p-2.5 border border-white/10 bg-white/[0.03] space-y-1">
                 <div className="text-[10px] font-mono-code text-cyan-300 font-bold uppercase">
-                  {nextTurn.isGameOver ? '🏁 PARTIDA FINALIZADA' : '👉 PRÓXIMA VEZ / PRÓXIMO A FALAR:'}
+                  {nextTurn.isGameOver ? <IconText icon="flag">PARTIDA FINALIZADA</IconText> : <IconText icon="arrow-right">PRÓXIMA VEZ / PRÓXIMO A FALAR:</IconText>}
                 </div>
                 <div className="font-anton text-base text-white uppercase flex items-center justify-center gap-1.5">
                   <PlayerMark p={{ name: nextTurn.nextSpeakerName }} />
@@ -184,8 +185,8 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                 >
                   <span>
                     {nextTurn.isGameOver
-                      ? '🏆 VER PLACAR FINAL ➔'
-                      : `AVANÇAR PARA ${nextTurn.nextSpeakerName.toUpperCase()} ➔`}
+                      ? <IconText icon="trophy">VER PLACAR FINAL</IconText>
+                      : `AVANÇAR PARA ${nextTurn.nextSpeakerName.toUpperCase()}`}
                   </span>
                   <ArrowRight size={18} />
                 </button>
@@ -203,7 +204,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                   className="border-2 border-amber-400 bg-[#0d0d16] p-6 text-center space-y-4 shadow-lg"
                 >
                   <div className="w-20 h-20 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-4xl">
-                    🙈
+                    <RdbIcon name="eye-off" size="1em" />
                   </div>
                   <div className="space-y-1">
                     <div className="font-anton text-2xl text-amber-300 uppercase">
@@ -221,7 +222,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                     Carta {proibido.currentCardIndex + 1} de {proibido.cards.length} · Acertos: <strong className="text-emerald-400">+{proibido.roundScore}</strong>
                   </div>
                   <div className="text-[10px] font-mono-code text-amber-400/80 font-bold uppercase">
-                    🔒 Palavras secretas ocultadas no seu celular para não estragar o jogo
+                    <IconText icon="lock">Palavras secretas ocultadas no seu celular para não estragar o jogo</IconText>
                   </div>
                 </div>
               ) : (
@@ -277,7 +278,7 @@ export const ProibidoController: React.FC<ProibidoControllerProps> = ({
                   className="w-full py-5 border-2 border-rose-500 bg-rose-600 text-white font-anton text-2xl uppercase tracking-widest shadow-neon-rose flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <AlertTriangle size={24} />
-                  <span>🚨 FALTA! (FALOU PROIBIDA)</span>
+                  <span>FALTA! (FALOU PROIBIDA)</span>
                 </button>
               )}
             </>

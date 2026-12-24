@@ -1,10 +1,12 @@
-export const POPULAR_THEMES = [
-  { name: 'Geral', icon: '🌎', desc: 'Assuntos Diversos' },
-  { name: 'Futebol', icon: '⚽', desc: 'Times & Jogadores' },
-  { name: 'Filmes', icon: '🎬', desc: 'Cinema & Clássicos' },
-  { name: 'Música', icon: '🎵', desc: 'Hits & Bandas' },
-  { name: 'Comidas', icon: '🍔', desc: 'Pratos & Guloseimas' },
-  { name: 'Animais', icon: '🐾', desc: 'Vida Selvagem' },
-  { name: 'Games', icon: '🎮', desc: 'Jogos & Consoles' },
-  { name: 'Cotidiano', icon: '🧠', desc: 'Dia a Dia & Memes' }
+import type { RdbIconName } from '../../rdb/rdbIcons';
+
+export const POPULAR_THEMES: { name: string; icon: RdbIconName; desc: string }[] = [
+  { name: 'Geral', icon: 'globe', desc: 'Assuntos Diversos' },
+  { name: 'Futebol', icon: 'ball', desc: 'Times & Jogadores' },
+  { name: 'Filmes', icon: 'film', desc: 'Cinema & Clássicos' },
+  { name: 'Música', icon: 'music', desc: 'Hits & Bandas' },
+  { name: 'Comidas', icon: 'burger', desc: 'Pratos & Guloseimas' },
+  { name: 'Animais', icon: 'paw', desc: 'Vida Selvagem' },
+  { name: 'Games', icon: 'gamepad', desc: 'Jogos & Consoles' },
+  { name: 'Cotidiano', icon: 'mug', desc: 'Dia a Dia & Memes' }
 ];

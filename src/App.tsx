@@ -1,3 +1,4 @@
+import { RdbIcon } from './components/rdb/rdbIcons';
 import { isVisualTheme } from './utils/themeUtils';
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
@@ -926,9 +927,7 @@ export default function App() {
               transition={{ duration: 0.2 }}
               className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8"
             >
-              <div className="font-anton text-6xl text-[#17B8B8] animate-spin">
-                ⚙️
-              </div>
+              <RdbIcon name="settings" size={72} className="text-[#17B8B8] animate-spin motion-reduce:animate-none" />
               <div className="font-anton text-2xl md:text-4xl text-white uppercase tracking-wider">
                 {room.activeGame === 'proibido'
                   ? `GERANDO CARTAS INÉDITAS SOBRE ${(room.theme || 'TEMA').toUpperCase()}...`

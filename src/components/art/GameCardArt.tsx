@@ -3,7 +3,7 @@ import type { GameId } from '../../types/game';
 
 /**
  * Arte dos cards do catalogo, na identidade do programa (navy, creme, teal e crimson, tudo chapado).
- * Os 16 jogos tem vinhetas em SVG no mesmo estilo: tipografia grossa e objetos, como as cartelas do programa
+ * Todos os jogos tem vinhetas em SVG no mesmo estilo: tipografia grossa e objetos, como as cartelas do programa
  * (MEGA RESENHA, Gartic, GeoGuessr). Os bonecos de 07/11, que ilustravam os 6 jogos classicos, estao guardados em
  * `_master/cazetv/` (PNG) e `public/assets/cazetv/` (WebP), e o codigo que os usava esta na tag `cards-bonecos-0711`.
  * O movimento fica em `styles/rdb.css` (classes `rdbv-*`): calmo em repouso, mais vivo com o card em foco.
@@ -22,6 +22,14 @@ const Svg: React.FC<{ children: React.ReactNode; label: string }> = ({ children,
   </svg>
 );
 
+/** Olho "pie-cut" dos bonecos do programa. */
+const PieEye: React.FC<{ x: number; y: number; s?: number; skin?: string }> = ({ x, y, s = 1, skin = CREAM }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <ellipse rx="8" ry="12" fill={NAVY} />
+    <path d="M0 1 L11 -9 V4 Z" fill={skin} />
+  </g>
+);
+
 const MegaResenha = () => (
   <Svg label="Mega Resenha">
     <g fontFamily={HEAVY} fontWeight={900} fontSize="60" letterSpacing="-1.5">
@@ -38,24 +46,27 @@ const MegaResenha = () => (
 
 const ComoEuPinto = () => (
   <Svg label="Como eu pinto">
-    <rect x="46" y="34" width="228" height="150" rx="10" fill="none" stroke={CRIMSON} strokeWidth="3" />
-    <g fontFamily={HEAVY} fontWeight={800} fontSize="10" textAnchor="middle">
-      <rect x="92" y="22" width="136" height="24" rx="4" fill={NAVY} stroke={CREAM} strokeWidth="2" />
-      <rect x="98" y="27" width="28" height="14" rx="2" fill={CREAM} />
-      <text x="112" y="38" fill={NAVY}>DICA</text>
-      <text x="160" y="38" fill={CREAM} letterSpacing="3">_ _ _ _ _</text>
-      <rect x="192" y="27" width="32" height="14" rx="2" fill="none" stroke={CREAM} strokeWidth="1.5" />
-      <text x="208" y="38" fill={CREAM}>PULAR</text>
+    <rect x="26" y="32" width="268" height="158" rx="10" fill={NAVY} stroke={CREAM} strokeWidth="5" />
+    <g className="rdbv-draw" fill="none" stroke={CRIMSON} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="104" cy="124" r="33" pathLength={1} />
+      <circle cx="212" cy="124" r="33" pathLength={1} />
+      <path d="M104 124 L142 72 L196 72 L212 124" pathLength={1} />
+      <path d="M142 72 L162 124 L104 124 M162 124 L196 72" pathLength={1} />
+      <path d="M130 64 H154 M196 72 L190 54 L210 52" pathLength={1} />
     </g>
-    <g className="rdbv-draw" fill="none" stroke={CRIMSON} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="118" cy="128" r="27" pathLength={1} />
-      <circle cx="204" cy="128" r="27" pathLength={1} />
-      <path d="M118 128 L148 86 L192 86 L204 128" pathLength={1} />
-      <path d="M148 86 L164 128 L118 128 M164 128 L192 86" pathLength={1} />
-      <path d="M140 80 H158 M192 86 L187 70 L202 68" pathLength={1} />
+    <rect x="42" y="168" width="236" height="12" rx="6" fill={CREAM} />
+    <rect className="rdbv-bar" x="45" y="171" width="230" height="6" rx="3" fill={TEAL} />
+    {/* a dica: uma casa por letra da palavra */}
+    <rect x="66" y="12" width="152" height="36" rx="6" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <path d="M82 36 H98 M108 36 H124 M134 36 H150 M160 36 H176 M186 36 H202" stroke={NAVY} strokeWidth="5" />
+    <g className="rdbv-q1">
+      <g transform="translate(236 82) rotate(38)" stroke={NAVY} strokeWidth="5" strokeLinejoin="round">
+        <path d="M-12 -66 H12 V-4 L0 20 L-12 -4 Z" fill={TEAL} />
+        <path d="M-12 -4 H12 L0 20 Z" fill={CREAM} />
+        <path d="M-4.5 11 H4.5 L0 20 Z" fill={NAVY} stroke="none" />
+        <rect x="-12" y="-78" width="24" height="14" rx="4" fill={CRIMSON} />
+      </g>
     </g>
-    <rect x="62" y="168" width="196" height="7" rx="3.5" fill="none" stroke={CREAM} strokeWidth="2" />
-    <rect className="rdbv-bar" x="64" y="170" width="192" height="3" rx="1.5" fill={TEAL} />
   </Svg>
 );
 
@@ -85,21 +96,27 @@ const Estadios = () => (
 
 const QuemSouEu = () => (
   <Svg label="Quem sou eu">
-    <path d="M70 200 V150 C70 96 110 70 160 70 C210 70 250 96 250 150 V200 Z" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    <path d="M62 112 H258" stroke={CRIMSON} strokeWidth="12" strokeLinecap="round" />
+    {/* camiseta, orelhas e cabeca */}
+    <path d="M78 196 C80 172 104 164 132 162 H188 C216 164 240 172 242 196 Z" fill={TEAL} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+    <path d="M136 158 Q160 184 184 158" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <circle cx="86" cy="124" r="15" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <circle cx="234" cy="124" r="15" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <path d="M90 104 C90 70 120 58 160 58 C200 58 230 70 230 104 V122 C230 156 200 174 160 174 C120 174 90 156 90 122 Z" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <path d="M88 84 H232" stroke={CRIMSON} strokeWidth="13" />
     <g className="rdbv-card">
-      <rect x="112" y="28" width="96" height="84" rx="6" fill={CREAM} stroke={CRIMSON} strokeWidth="6" />
-      <text x="160" y="96" textAnchor="middle" fontFamily={ANTON} fontSize="72" fill={CRIMSON}>?</text>
+      <rect x="114" y="6" width="92" height="84" rx="6" fill={CREAM} stroke={CRIMSON} strokeWidth="7" />
+      <text x="160" y="75" textAnchor="middle" fontFamily={ANTON} fontSize="70" fill={CRIMSON}>?</text>
     </g>
     <g>
-      <circle cx="124" cy="158" r="19" fill="#fff" stroke={NAVY} strokeWidth="5" />
-      <circle cx="196" cy="158" r="19" fill="#fff" stroke={NAVY} strokeWidth="5" />
-      <g className="rdbv-eyes" fill={NAVY}>
-        <circle cx="124" cy="152" r="8" />
-        <circle cx="196" cy="152" r="8" />
+      <ellipse cx="130" cy="122" rx="17" ry="20" fill="#fff" stroke={NAVY} strokeWidth="5" />
+      <ellipse cx="190" cy="122" rx="17" ry="20" fill="#fff" stroke={NAVY} strokeWidth="5" />
+      <g className="rdbv-eyes">
+        <PieEye x={130} y={119} skin="#fff" />
+        <PieEye x={190} y={119} skin="#fff" />
       </g>
     </g>
-    <path d="M96 128 Q124 116 146 130 M174 130 Q196 116 224 128" fill="none" stroke={NAVY} strokeWidth="6" strokeLinecap="round" />
+    <ellipse cx="160" cy="138" rx="9" ry="6" fill={NAVY} />
+    <path d="M140 154 Q152 146 162 154 T182 152" fill="none" stroke={NAVY} strokeWidth="5" strokeLinecap="round" />
   </Svg>
 );
 
@@ -130,30 +147,28 @@ const OndeEstou = () => (
 const Pontinhos = () => (
   <Svg label="Jogo dos Pontinhos">
     {[5, 4, 3, 2, 1].map((n, i) => {
-      const r = 25 - i * 3;
-      const cx = 58 + i * 50;
+      const r = 30 - i * 3.5;
+      const cx = [46, 109, 167, 219, 264][i];
       const on = i === 0;
       return (
-        <g key={n} className={on ? 'rdbv-dot' : undefined}>
-          <circle cx={cx} cy="58" r={r} fill={on ? TEAL : NAVY} stroke={on ? NAVY : CREAM} strokeWidth="4" />
-          <text x={cx} y={58 + r * 0.42} textAnchor="middle" fontFamily={ANTON} fontSize={r * 1.2} fill={on ? NAVY : CREAM}>
+        <g key={n} className={on ? 'rdbv-pulse' : undefined}>
+          <circle cx={cx} cy="46" r={r} fill={on ? TEAL : NAVY} stroke={on ? TEAL : CREAM} strokeWidth="5" />
+          <text x={cx} y={46 + r * 0.44} textAnchor="middle" fontFamily={ANTON} fontSize={r * 1.25} fill={on ? NAVY : CREAM}>
             {n}
           </text>
         </g>
       );
     })}
-    <g>
-      <rect x="40" y="104" width="240" height="24" fill={CREAM} />
-      <rect x="40" y="104" width="24" height="24" fill={TEAL} />
-      <text x="52" y="122" textAnchor="middle" fontFamily={ANTON} fontSize="18" fill={NAVY}>1</text>
-      <rect x="74" y="112" width="150" height="8" fill={NAVY} />
-    </g>
+    <rect x="16" y="92" width="288" height="30" fill={CREAM} />
+    <rect x="16" y="92" width="32" height="30" fill={TEAL} />
+    <text x="32" y="115" textAnchor="middle" fontFamily={ANTON} fontSize="23" fill={NAVY}>1</text>
+    <rect x="62" y="102" width="188" height="10" fill={NAVY} />
     {[0, 1].map((i) => (
       <g key={i}>
-        <rect x="40" y={136 + i * 30} width="240" height="24" fill="none" stroke={CREAM} strokeWidth="3" strokeDasharray="8 7" />
-        <text x="52" y={154 + i * 30} textAnchor="middle" fontFamily={ANTON} fontSize="18" fill={CREAM}>{i + 2}</text>
-        <rect x="254" y={142 + i * 30} width="12" height="10" fill={CRIMSON} />
-        <path d={`M256 ${143 + i * 30} v-4 a4 4 0 0 1 8 0 v4`} fill="none" stroke={CRIMSON} strokeWidth="2.5" />
+        <rect x="18" y={132 + i * 34} width="284" height="26" fill="none" stroke={CREAM} strokeWidth="4" strokeDasharray="10 8" />
+        <text x="34" y={153 + i * 34} textAnchor="middle" fontFamily={ANTON} fontSize="22" fill={CREAM}>{i + 2}</text>
+        <path d={`M274 ${144 + i * 34} v-3 a6 6 0 0 1 12 0 v3`} fill="none" stroke={CRIMSON} strokeWidth="4" />
+        <rect x="269" y={143 + i * 34} width="22" height="12" fill={CRIMSON} />
       </g>
     ))}
   </Svg>
@@ -161,22 +176,33 @@ const Pontinhos = () => (
 
 const Mimica = () => (
   <Svg label="Mímica">
-    <path
-      d="M52 34 H268 a14 14 0 0 1 14 14 V124 a14 14 0 0 1 -14 14 H150 L112 174 V138 H52 a14 14 0 0 1 -14 -14 V48 a14 14 0 0 1 14 -14 Z"
-      fill={CREAM}
-      stroke={NAVY}
-      strokeWidth="5"
-      strokeLinejoin="round"
-    />
-    <path d="M70 86 H250" stroke={NAVY} strokeWidth="14" strokeLinecap="round" strokeDasharray="1 17" />
-    <path className="rdbv-zip-line" d="M70 86 H250" stroke={CRIMSON} strokeWidth="6" strokeLinecap="round" pathLength={1} />
-    <g className="rdbv-zip">
-      <rect x="58" y="70" width="26" height="32" rx="5" fill={CRIMSON} stroke={NAVY} strokeWidth="4" />
-      <rect x="66" y="98" width="10" height="20" rx="4" fill={CRIMSON} stroke={NAVY} strokeWidth="4" />
+    {/* o rosto mudo: o ziper fecha a boca e as maos falam por ele */}
+    <ellipse cx="160" cy="112" rx="120" ry="80" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <path d="M160 22 V8" stroke={CRIMSON} strokeWidth="9" strokeLinecap="round" />
+    <path d="M78 50 C74 22 122 14 160 14 C206 14 250 26 242 52 C236 66 84 66 78 50 Z" fill={CRIMSON} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+    <g className="rdbv-eyes">
+      <PieEye x={122} y={97} s={1.5} />
+      <PieEye x={198} y={97} s={1.5} />
     </g>
+    <path d="M98 74 Q118 64 138 74 M182 74 Q202 64 222 74" fill="none" stroke={NAVY} strokeWidth="6" strokeLinecap="round" />
+    <path d="M70 142 H250" stroke={NAVY} strokeWidth="18" strokeLinecap="round" strokeDasharray="1 17" />
+    <path className="rdbv-zip-line" d="M70 142 H250" stroke={CRIMSON} strokeWidth="7" strokeLinecap="round" pathLength={1} />
+    <g className="rdbv-zip">
+      <rect x="56" y="125" width="28" height="34" rx="5" fill={CRIMSON} stroke={NAVY} strokeWidth="5" />
+      <rect x="64" y="155" width="12" height="24" rx="5" fill={CRIMSON} stroke={NAVY} strokeWidth="5" />
+    </g>
+    {[1, -1].map((lado) => (
+      <g key={lado} transform={lado === 1 ? undefined : 'translate(320 0) scale(-1 1)'}>
+        <g className="rdbv-card" style={{ animationDelay: lado === 1 ? '0s' : '-2.2s' }}>
+          <path d="M22 196 V166 C14 156 8 146 14 142 C20 138 25 146 29 151 V122 C29 113 41 113 41 122 V116 C41 107 53 107 53 116 V122 C53 114 65 114 65 123 V166 L62 196 Z" fill={CREAM} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+          <path d="M41 122 V146 M53 122 V146" stroke={NAVY} strokeWidth="4" strokeLinecap="round" />
+          <rect x="17" y="178" width="50" height="18" rx="5" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+        </g>
+      </g>
+    ))}
     <g className="rdbv-shh" fill="none" stroke={TEAL} strokeWidth="6" strokeLinecap="round">
-      <path d="M230 160 q10 -10 20 0" />
-      <path d="M214 178 q26 -26 52 0" />
+      <path d="M22 96 L10 84 M44 92 V76" />
+      <path d="M298 96 L310 84 M276 92 V76" />
     </g>
   </Svg>
 );
@@ -194,24 +220,25 @@ const Board: React.FC<{ x: number; tilt: number }> = ({ x, tilt }) => (
 
 const Repetente = () => (
   <Svg label="Repetente">
-    <Board x={22} tilt={-4} />
-    <Board x={174} tilt={4} />
-    <g className="rdbv-equal" stroke={TEAL} strokeWidth="8" strokeLinecap="round">
-      <path d="M148 14 l8 8 l16 -18" fill="none" strokeLinejoin="round" />
+    <Board x={18} tilt={-4} />
+    <Board x={178} tilt={4} />
+    <g className="rdbv-equal">
+      <circle cx="160" cy="76" r="25" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+      <path d="M148 77 L157 86 L173 66" fill="none" stroke={NAVY} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   </Svg>
 );
 
 const Respostas = () => (
   <Svg label="Respostas sem perguntas">
-    <rect x="56" y="24" width="208" height="84" rx="6" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    <rect x="56" y="24" width="86" height="22" fill={CRIMSON} />
-    <text x="64" y="40" fontFamily={HEAVY} fontWeight={900} fontSize="13" fill={CREAM}>RESPOSTA</text>
-    <text x="160" y="96" textAnchor="middle" fontFamily={ANTON} fontSize="52" fill={NAVY}>1958</text>
+    <rect x="34" y="12" width="252" height="102" rx="6" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <rect x="34" y="12" width="112" height="28" fill={CRIMSON} />
+    <text x="44" y="32" fontFamily={HEAVY} fontWeight={900} fontSize="17" fill={CREAM}>RESPOSTA</text>
+    <text x="160" y="104" textAnchor="middle" fontFamily={ANTON} fontSize="66" fill={NAVY}>1958</text>
     {[0, 1, 2, 3, 4].map((i) => (
-      <g key={i} className="rdbv-tile" style={{ animationDelay: `${i * 0.5}s`, transformOrigin: `${82 + i * 39}px 152px` }}>
-        <rect x={64 + i * 39} y="130" width="36" height="44" rx="4" fill={NAVY} stroke={TEAL} strokeWidth="4" />
-        <text x={82 + i * 39} y="162" textAnchor="middle" fontFamily={ANTON} fontSize="28" fill={i === 2 ? CRIMSON : TEAL}>
+      <g key={i} className="rdbv-tile" style={{ animationDelay: `${i * 0.5}s`, transformOrigin: `${59 + i * 50.5}px 159px` }}>
+        <rect x={37 + i * 50.5} y="130" width="44" height="58" rx="4" fill={i === 2 ? CRIMSON : NAVY} stroke={i === 2 ? CRIMSON : TEAL} strokeWidth="5" />
+        <text x={59 + i * 50.5} y="174" textAnchor="middle" fontFamily={ANTON} fontSize="38" fill={i === 2 ? CREAM : TEAL}>
           {i === 2 ? '?' : i + 1}
         </text>
       </g>
@@ -223,18 +250,24 @@ const Respostas = () => (
 
 const Limite = () => (
   <Svg label="Jogo do Limite">
-    <circle cx="160" cy="112" r="82" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    <circle cx="160" cy="112" r="82" fill="none" stroke={TEAL} strokeWidth="6" strokeDasharray="3 13.1" transform="rotate(-90 160 112)" />
+    {/* coroa e botao do cronometro */}
+    <rect x="150" y="16" width="20" height="18" fill={CREAM} stroke={NAVY} strokeWidth="4" />
+    <rect x="138" y="2" width="44" height="18" rx="4" fill={TEAL} stroke={NAVY} strokeWidth="4" />
+    <rect x="-11" y="-9" width="22" height="18" rx="4" fill={CRIMSON} stroke={NAVY} strokeWidth="4" transform="translate(222 48) rotate(45)" />
+    <circle cx="160" cy="114" r="84" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+    <circle cx="160" cy="114" r="70" fill={CREAM} stroke={NAVY} strokeWidth="5" />
     {/* zona de estouro: passou daqui, perdeu */}
-    <path d="M160 112 L160 30 A82 82 0 0 1 231 71 Z" fill={CRIMSON} />
-    <path d="M160 30 V112" stroke={NAVY} strokeWidth="5" />
-    <text x="196" y="68" textAnchor="middle" fontFamily={ANTON} fontSize="22" fill={CREAM} transform="rotate(30 196 62)">X</text>
-    <g className="rdbv-needle" style={{ transformOrigin: '160px 112px' }}>
-      <path d="M160 112 L154 104 L160 44 L166 104 Z" fill={NAVY} />
+    <path d="M160 114 L160 46.5 A67.5 67.5 0 0 1 218.5 80.25 Z" fill={CRIMSON} />
+    <path d="M160 46 V114" stroke={NAVY} strokeWidth="5" />
+    <path d="M178 66 L190 78 M190 66 L178 78" stroke={CREAM} strokeWidth="6" strokeLinecap="round" />
+    {[60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => (
+      <path key={a} d={a % 90 ? 'M160 50 V60' : 'M160 50 V65'} stroke={NAVY} strokeWidth={a % 90 ? 4 : 6} transform={`rotate(${a} 160 114)`} />
+    ))}
+    <g className="rdbv-needle" style={{ transformOrigin: '160px 114px' }}>
+      <path d="M160 130 L152 112 L160 58 L168 112 Z" fill={NAVY} />
     </g>
-    <circle cx="160" cy="112" r="10" fill={NAVY} />
-    <circle cx="160" cy="112" r="4" fill={CREAM} />
-    <rect x="148" y="12" width="24" height="16" rx="3" fill={TEAL} stroke={NAVY} strokeWidth="4" />
+    <circle cx="160" cy="114" r="11" fill={NAVY} />
+    <circle cx="160" cy="114" r="4" fill={CREAM} />
   </Svg>
 );
 
@@ -291,22 +324,29 @@ const Proibido = () => (
 const Nota = () => (
   <Svg label="Jogo da Nota">
     <g className="rdbv-card" style={{ transformOrigin: '160px 190px' }}>
-      <rect x="150" y="128" width="20" height="72" rx="6" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-      <circle cx="160" cy="84" r="66" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-      <circle cx="160" cy="84" r="52" fill="none" stroke={CRIMSON} strokeWidth="7" />
-      <g fontFamily={ANTON} fontSize="76" textAnchor="middle" fill={NAVY}>
-        <text className="rdbv-cyc-a" x="160" y="112">8</text>
-        <text className="rdbv-cyc-b" x="160" y="112">3</text>
-        <text className="rdbv-cyc-c" x="160" y="112">10</text>
+      <rect x="148" y="116" width="24" height="80" rx="6" fill={CRIMSON} stroke={NAVY} strokeWidth="5" />
+      <circle cx="160" cy="66" r="64" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+      <circle cx="160" cy="66" r="50" fill="none" stroke={CRIMSON} strokeWidth="8" />
+      <g fontFamily={ANTON} fontSize="74" textAnchor="middle" fill={NAVY}>
+        <text className="rdbv-cyc-a" x="160" y="94">8</text>
+        <text className="rdbv-cyc-b" x="160" y="94">3</text>
+        <text className="rdbv-cyc-c" x="160" y="94">10</text>
+      </g>
+      {/* a luva que levanta a plaquinha */}
+      <g stroke={NAVY} strokeWidth="5" strokeLinejoin="round">
+        <path d="M136 196 V168 C130 152 146 146 152 158 L158 170 V196 Z" fill={CREAM} />
+        <rect x="146" y="156" width="42" height="15" rx="7.5" fill={CREAM} />
+        <rect x="146" y="169" width="45" height="15" rx="7.5" fill={CREAM} />
+        <rect x="146" y="182" width="40" height="14" rx="7" fill={CREAM} />
       </g>
     </g>
     {[
-      [48, 52, TEAL, 0],
-      [70, 150, CRIMSON, 0.7],
-      [268, 138, TEAL, 1.4],
-      [250, 60, CRIMSON, 2.1]
+      [46, 48, TEAL, 0],
+      [66, 146, CRIMSON, 0.7],
+      [270, 140, TEAL, 1.4],
+      [262, 44, CRIMSON, 2.1]
     ].map(([x, y, c, d], i) => (
-      <g key={i} transform={`translate(${x} ${y})`}>
+      <g key={i} transform={`translate(${x} ${y}) scale(1.35)`}>
         <path
           className="rdbv-dot"
           style={{ animationDelay: `${d}s` }}
@@ -338,49 +378,68 @@ const TemOuNaoTem = () => (
 const PerguntasEVerdades = () => (
   <Svg label="Perguntas e Verdades">
     {[
-      [-24, TEAL, '?'],
-      [0, CRIMSON, '?'],
-      [24, TEAL, '?']
-    ].map(([ang, c, t], i) => (
-      <g key={i} className="rdbv-fan" style={{ transformOrigin: '160px 210px', ['--rdbv-a' as string]: `${ang}deg` }}>
-        <rect x="118" y="40" width="84" height="120" rx="8" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-        <text x="130" y="66" fontFamily={ANTON} fontSize="20" fill={c as string}>{['3', 'K', '7'][i]}</text>
-        <text x="160" y="126" textAnchor="middle" fontFamily={ANTON} fontSize="62" fill={c as string}>{t}</text>
+      [-24, TEAL, '?', '3'],
+      [24, TEAL, '?', '7'],
+      [0, CRIMSON, '!', 'K']
+    ].map(([ang, c, t, n], i) => (
+      <g key={i} className="rdbv-fan" style={{ transformOrigin: '160px 226px', ['--rdbv-a' as string]: `${ang}deg` }}>
+        <rect x="112" y="20" width="96" height="140" rx="8" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+        <text x="122" y="50" fontFamily={ANTON} fontSize="26" fill={c as string}>{n}</text>
+        <text x="-198" y="-130" fontFamily={ANTON} fontSize="26" fill={c as string} transform="rotate(180)">{n}</text>
+        <text x="160" y="118" textAnchor="middle" fontFamily={ANTON} fontSize="74" fill={c as string}>{t}</text>
       </g>
     ))}
     {/* fichas do leilao */}
-    {[0, 1, 2].map((i) => (
-      <g key={i} className="rdbv-chip" style={{ animationDelay: `${i * 0.25}s` }}>
-        <ellipse cx="268" cy={176 - i * 12} rx="26" ry="9" fill={i === 2 ? TEAL : CRIMSON} stroke={NAVY} strokeWidth="4" />
+    {[
+      [38, 0, TEAL],
+      [38, 1, CRIMSON],
+      [282, 0, CRIMSON],
+      [282, 1, TEAL],
+      [282, 2, CRIMSON]
+    ].map(([cx, n, c], i) => (
+      <g key={i} className="rdbv-chip" style={{ animationDelay: `${(n as number) * 0.25}s` }}>
+        <g transform={`translate(${cx} ${174 - (n as number) * 14})`} stroke={NAVY} strokeWidth="4">
+          <path d="M-32 0 V10 A32 11 0 0 0 32 10 V0" fill={c as string} />
+          <path d="M-14 9 V21 M14 9 V21" stroke={CREAM} strokeWidth="6" />
+          <ellipse rx="32" ry="11" fill={c as string} />
+          <ellipse rx="15" ry="4.5" fill={CREAM} stroke="none" />
+        </g>
       </g>
     ))}
-    <g className="rdbv-chip" style={{ animationDelay: '0.4s' }}>
-      <ellipse cx="52" cy="176" rx="26" ry="9" fill={TEAL} stroke={NAVY} strokeWidth="4" />
-    </g>
   </Svg>
+);
+
+const Tree: React.FC<{ x: number; y: number }> = ({ x, y }) => (
+  <g transform={`translate(${x} ${y})`} stroke={NAVY} strokeWidth="4" strokeLinejoin="round">
+    <rect x="-4" y="-6" width="8" height="10" fill={CRIMSON} />
+    <path d="M0 -34 L14 -6 H-14 Z" fill={CREAM} />
+  </g>
 );
 
 const ComTerra = () => (
   <Svg label="Com Terra">
-    <g stroke={NAVY} strokeWidth="2">
-      {[0, 1, 2, 3, 4, 5].map((cx) =>
-        [0, 1, 2, 3].map((cy) => (
-          <rect key={cx + '-' + cy} x={70 + cx * 30} y={40 + cy * 30} width="30" height="30" fill={CREAM} opacity={(cx + cy) % 2 ? 0.16 : 0.1} />
-        ))
-      )}
-    </g>
-    {/* peca encaixada: L com furo, e a arvore passando por dentro */}
-    <path d="M70 100 H130 V130 H160 V160 H70 Z" fill="#0c6f72" transform="translate(0 6)" />
-    <path d="M70 100 H130 V130 H160 V160 H70 Z M85 145 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z" fill={TEAL} fillRule="evenodd" stroke={NAVY} strokeWidth="4" strokeLinejoin="round" />
-    <circle cx="100" cy="143" r="10" fill={CREAM} stroke={NAVY} strokeWidth="4" />
-    {/* peca na mao, descendo para o encaixe */}
-    <g className="rdbv-q1">
-      <path d="M160 40 H250 V70 H220 V100 H190 V70 H160 Z" fill="#8f0f2f" transform="translate(0 7)" />
-      <path d="M160 40 H250 V70 H220 V100 H190 V70 H160 Z M195 55 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z" fill={CRIMSON} fillRule="evenodd" stroke={NAVY} strokeWidth="4" strokeLinejoin="round" />
-    </g>
-    <g className="rdbv-chip">
-      <circle cx="235" cy="145" r="13" fill={CREAM} stroke={NAVY} strokeWidth="4" />
-      <text x="235" y="151" textAnchor="middle" fontFamily={HEAVY} fontWeight={900} fontSize="15" fill={NAVY}>+2</text>
+    <g transform="translate(18 23.5) scale(0.88)">
+      {/* tabuleiro 8 x 5, casas de 36 */}
+      <rect x="16" y="10" width="288" height="180" fill={CREAM} stroke={CREAM} strokeWidth="6" />
+      <path
+        d="M52 10 V190 M88 10 V190 M124 10 V190 M160 10 V190 M196 10 V190 M232 10 V190 M268 10 V190 M16 46 H304 M16 82 H304 M16 118 H304 M16 154 H304"
+        stroke={NAVY}
+        strokeWidth="2"
+        opacity="0.28"
+      />
+      {/* peca encaixada: L com furo, e a arvore passando por dentro */}
+      <path d="M16 82 H88 V118 H124 V190 H16 Z M34 154 a18 18 0 1 0 36 0 a18 18 0 1 0 -36 0 Z" fill={TEAL} fillRule="evenodd" stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+      <Tree x={52} y={166} />
+      <Tree x={286} y={130} />
+      {/* a vaga e a peca descendo para o encaixe */}
+      <path d="M124 82 H232 V118 H196 V154 H160 V118 H124 Z" fill="none" stroke={NAVY} strokeWidth="4" strokeDasharray="7 7" />
+      <g className="rdbv-pin">
+        <path d="M124 82 H232 V118 H196 V154 H160 V118 H124 Z M165 100 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0 Z" fill={CRIMSON} fillRule="evenodd" stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+      </g>
+      <g className="rdbv-chip">
+        <circle cx="250" cy="172" r="17" fill={NAVY} />
+        <text x="250" y="179" textAnchor="middle" fontFamily={HEAVY} fontWeight={900} fontSize="19" fill={CREAM}>+2</text>
+      </g>
     </g>
   </Svg>
 );
@@ -388,33 +447,63 @@ const ComTerra = () => (
 const Adedanha = () => (
   <Svg label="Adedanha">
     {/* folha com as categorias */}
-    <rect x="58" y="36" width="140" height="132" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    {[62, 88, 114, 140].map((y, i) => (
+    <rect x="14" y="22" width="158" height="170" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    {[38, 66, 93, 120, 148].map((x) => (
+      <rect key={x} x={x - 4} y="10" width="9" height="26" rx="4.5" fill={TEAL} stroke={NAVY} strokeWidth="3" />
+    ))}
+    {[54, 88, 122, 156].map((y, i) => (
       <g key={y}>
-        <rect x="72" y={y} width="38" height="9" fill={NAVY} opacity="0.85" />
-        <rect x="118" y={y} width={i === 3 ? 30 : 64} height="9" fill={i === 1 ? CRIMSON : TEAL} />
+        <rect x="28" y={y} width="42" height="14" fill={NAVY} />
+        <rect x="80" y={y} width={[74, 58, 66, 36][i]} height="14" fill={i === 1 ? CRIMSON : TEAL} />
       </g>
     ))}
+    {/* placa de STOP */}
+    <rect x="236" y="120" width="16" height="74" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <g className="rdbv-shake" style={{ transformOrigin: '244px 104px' }}>
+      <polygon points="220,46 268,46 302,80 302,128 268,162 220,162 186,128 186,80" fill={CRIMSON} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+      <polygon points="223,54 265,54 294,83 294,125 265,154 223,154 194,125 194,83" fill="none" stroke={CREAM} strokeWidth="4" strokeLinejoin="round" />
+      <text x="244" y="119" textAnchor="middle" fontFamily={ANTON} fontSize="42" fill={CREAM}>STOP</text>
+    </g>
     {/* a letra sorteada */}
     <g className="rdbv-q1">
-      <rect x="200" y="28" width="62" height="62" fill={TEAL} stroke={NAVY} strokeWidth="5" />
-      <text x="231" y="79" textAnchor="middle" fontFamily={ANTON} fontSize="50" fill={NAVY}>P</text>
-    </g>
-    {/* placa de STOP */}
-    <g className="rdbv-chip">
-      <polygon points="222,106 248,106 266,124 266,150 248,168 222,168 204,150 204,124" fill={CRIMSON} stroke={NAVY} strokeWidth="5" />
-      <text x="235" y="144" textAnchor="middle" fontFamily={ANTON} fontSize="20" fill={CREAM}>STOP</text>
+      <rect x="146" y="10" width="62" height="62" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+      <g fontFamily={ANTON} fontSize="50" textAnchor="middle" fill={NAVY}>
+        <text className="rdbv-cyc-a" x="177" y="60">P</text>
+        <text className="rdbv-cyc-b" x="177" y="60">M</text>
+        <text className="rdbv-cyc-c" x="177" y="60">A</text>
+      </g>
     </g>
   </Svg>
 );
 
 const NaSuaFaixa = () => (
   <Svg label="Na Sua Faixa">
-    <text x="160" y="83" textAnchor="middle" fontFamily={ANTON} fontSize="54" fill={CREAM}>NA SUA</text>
-    <text x="160" y="139" textAnchor="middle" fontFamily={ANTON} fontSize="64" fill={TEAL}>FAIXA</text>
-    {Array.from({ length: 7 }, (_, i) => (
-      <rect key={i} x={42 + 35 * i} y="157" width="27" height="22" rx="4" fill={i === 4 ? '#E2AE4A' : CREAM} />
-    ))}
+    <g transform="translate(16 19) scale(0.9)">
+      {/* a regua do jogo: cada amigo cai num ponto da faixa */}
+      <rect x="12" y="126" width="296" height="62" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+      <rect x="70" y="128.5" width="96" height="57" fill={TEAL} />
+      <rect x="224" y="128.5" width="50" height="57" fill={CRIMSON} />
+      {Array.from({ length: 19 }, (_, i) => (
+        <path key={i} d={`M${25 + i * 15} 128 V${i % 3 === 1 ? 154 : 142}`} stroke={NAVY} strokeWidth={i % 3 === 1 ? 5 : 3} />
+      ))}
+      <path d="M26 172 H56 M83 172 H153 M180 172 H212 M235 172 H263 M284 172 H296" stroke={NAVY} strokeWidth="7" />
+      {[
+        [70, TEAL, 0],
+        [152, CREAM, 0.5],
+        [249, CRIMSON, 1]
+      ].map(([x, c, d], i) => (
+        <g key={i}>
+          <ellipse className="rdbv-pin-shadow" cx={x as number} cy="126" rx="18" ry="5" fill={NAVY} style={{ animationDelay: `${d}s` }} />
+          <g className="rdbv-pin" style={{ animationDelay: `${d}s` }}>
+            <path d={`M${x} 126 L${(x as number) - 24} 92 A38 38 0 1 1 ${(x as number) + 24} 92 Z`} fill={c as string} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+            <circle cx={x as number} cy="62" r="26" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+            <PieEye x={(x as number) - 9} y={58} s={0.75} />
+            <PieEye x={(x as number) + 9} y={58} s={0.75} />
+            <path d={`M${(x as number) - 10} 72 Q${x} ${[82, 70, 82][i]} ${(x as number) + 10} 72`} fill="none" stroke={NAVY} strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </g>
+      ))}
+    </g>
   </Svg>
 );
 
@@ -515,14 +604,16 @@ const Phone: React.FC<{ x: number; y: number; color: string; delay: number; h?: 
 
 const ModeLocal = () => (
   <Svg label="Uma tela só">
-    <rect x="62" y="10" width="196" height="118" rx="8" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    <rect x="74" y="22" width="172" height="94" rx="3" fill={TEAL} />
-    <path className="rdbv-dot" d="M146 48 L186 69 L146 90 Z" fill={CREAM} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
-    <rect x="150" y="128" width="20" height="12" fill={CREAM} stroke={NAVY} strokeWidth="5" />
-    {[92, 160, 228].map((cx, i) => (
+    <rect x="40" y="2" width="240" height="126" rx="8" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <rect x="52" y="14" width="216" height="102" rx="3" fill={TEAL} />
+    <path className="rdbv-pulse" d="M142 34 L190 62 L142 90 Z" fill={CREAM} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+    {[74, 160, 246].map((cx, i) => (
       <g key={cx} className="rdbv-q1" style={{ animationDelay: `${i * 0.5}s` }}>
-        <path d={`M${cx - 30} 204 V190 a30 26 0 0 1 60 0 V204 Z`} fill={i === 1 ? CRIMSON : TEAL} stroke={NAVY} strokeWidth="5" />
-        <circle cx={cx} cy="162" r="18" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+        <path d={`M${cx - 38} 202 V196 a38 28 0 0 1 76 0 V202 Z`} fill={i === 1 ? CRIMSON : TEAL} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx={cx} cy="142" r="29" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+        <PieEye x={cx - 10} y={138} s={0.8} />
+        <PieEye x={cx + 10} y={138} s={0.8} />
+        <path d={`M${cx - 12} 153 Q${cx} 167 ${cx + 12} 153 Z`} fill={i === 1 ? NAVY : CRIMSON} stroke={NAVY} strokeWidth="4" strokeLinejoin="round" />
       </g>
     ))}
   </Svg>
@@ -573,9 +664,37 @@ const ModeMulti = () => (
   </Svg>
 );
 
-export const ModeArt: React.FC<{ mode: 'local' | 'host' | 'multi' }> = ({ mode }) => (
+/** Contra a IA: o robo segura as cartas e olha para os lados. */
+const ModeIa = () => (
+  <Svg label="Contra IA">
+    <path d="M86 204 V190 a74 34 0 0 1 148 0 V204 Z" fill={TEAL} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+    <path d="M160 40 V18" stroke={CREAM} strokeWidth="7" />
+    <circle className="rdbv-pulse" cx="160" cy="13" r="10" fill={CRIMSON} />
+    <rect x="66" y="78" width="24" height="44" rx="6" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+    <rect x="230" y="78" width="24" height="44" rx="6" fill={TEAL} stroke={NAVY} strokeWidth="5" />
+    <rect x="82" y="36" width="156" height="124" rx="18" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+    <rect x="98" y="52" width="124" height="58" rx="10" fill={NAVY} />
+    <g className="rdbv-eyes" fill={TEAL}>
+      <ellipse cx="132" cy="81" rx="12" ry="17" />
+      <ellipse cx="188" cy="81" rx="12" ry="17" />
+      <path d="M132 83 L148 68 V88 Z M188 83 L204 68 V88 Z" fill={NAVY} />
+    </g>
+    <path d="M118 124 H202 V130 a14 14 0 0 1 -14 14 H132 a14 14 0 0 1 -14 -14 Z" fill={CRIMSON} stroke={NAVY} strokeWidth="5" strokeLinejoin="round" />
+    <path d="M139 125 V143 M160 125 V143 M181 125 V143" stroke={NAVY} strokeWidth="4" />
+    {[-1, 1].map((lado) => (
+      <g key={lado} className="rdbv-card" style={{ animationDelay: lado === 1 ? '-2.2s' : '0s' }}>
+        <g transform={`translate(${160 + lado * 112} 160) rotate(${lado * 10})`}>
+          <rect x="-26" y="-36" width="52" height="72" rx="6" fill={CREAM} stroke={NAVY} strokeWidth="5" />
+          <text y="18" textAnchor="middle" fontFamily={ANTON} fontSize="48" fill={lado === 1 ? CRIMSON : TEAL}>{lado === 1 ? '!' : '?'}</text>
+        </g>
+      </g>
+    ))}
+  </Svg>
+);
+
+export const ModeArt: React.FC<{ mode: 'local' | 'host' | 'multi' | 'ia' }> = ({ mode }) => (
   <div className={`rdbv rdbv--vignette rdbv--mode-${mode}`}>
-    {mode === 'local' ? <ModeLocal /> : mode === 'host' ? <ModeHost /> : <ModeMulti />}
+    {mode === 'local' ? <ModeLocal /> : mode === 'host' ? <ModeHost /> : mode === 'ia' ? <ModeIa /> : <ModeMulti />}
   </div>
 );
 

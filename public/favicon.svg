@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="12" fill="#07080d" stroke="#f43f5e" stroke-width="3"/>
-  <circle cx="32" cy="32" r="22" fill="#17b8b8" fill-opacity="0.2" stroke="#22d3ee" stroke-width="2"/>
-  <text x="32" y="42" font-family="'Anton', Impact, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#fbbf24">B</text>
-  <circle cx="48" cy="16" r="5" fill="#f43f5e"/>
+  <rect width="64" height="64" rx="12" fill="#0a0b1e"/>
+  <path d="M12 33C6 27 5 18 9 11C17 12 23 16 27 23L32 8L37 23C41 16 47 12 55 11C59 18 58 27 52 33Z" fill="#e6194b"/>
+  <path d="M32 8L41 33H23Z" fill="#17b8b8"/>
+  <circle cx="9" cy="11" r="4.5" fill="#f5f2eb"/><circle cx="55" cy="11" r="4.5" fill="#f5f2eb"/><circle cx="32" cy="8" r="4.5" fill="#f5f2eb"/>
+  <path d="M12 33H52V41A20 18 0 0 1 12 41Z" fill="#f5f2eb"/>
+  <path d="M11 33H53" stroke="#0a0b1e" stroke-width="3"/>
+  <ellipse cx="24" cy="41" rx="3.5" ry="5" fill="#0a0b1e"/><ellipse cx="40" cy="41" rx="3.5" ry="5" fill="#0a0b1e"/>
+  <path d="M23 49H41A9 7 0 0 1 23 49Z" fill="#e6194b" stroke="#0a0b1e" stroke-width="2.5" stroke-linejoin="round"/>
 </svg>

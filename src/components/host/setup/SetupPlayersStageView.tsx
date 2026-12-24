@@ -1,3 +1,4 @@
+import { IconText } from '../../rdb/rdbIcons';
 import React from 'react';
 import { GameRoom, TeamId } from '../../../types/game';
 import { getActiveTeamIds, TEAM_META } from '../../../utils/teamUtils';
@@ -166,7 +167,7 @@ export const SetupPlayersStageView: React.FC<SetupPlayersStageViewProps> = ({
                     </button>
 
                     <span className="text-[10px] text-slate-400 hidden sm:inline">
-                      💡 Arraste o jogador direto para a equipe desejada
+                      <IconText icon="bulb">Arraste o jogador direto para a equipe desejada</IconText>
                     </span>
                   </div>
                 </div>
@@ -410,10 +411,10 @@ export const SetupPlayersStageView: React.FC<SetupPlayersStageViewProps> = ({
                                       {player.isVip && <Crown size={12} className="text-amber-300 shrink-0" />}
                                     </div>
                                     <div className="text-[10px] font-mono-code text-slate-400 flex items-center gap-1.5 flex-wrap">
-                                      <span>{player.id === room.startingPlayerId ? '🪙 Começa a partida' : 'Escalado'}</span>
-                                      {player.isMobile && (
+                                      <span>{player.id === room.startingPlayerId ? <IconText icon="coin">Começa a partida</IconText> : 'Escalado'}</span>
+                                      {(player.connectionType === 'mobile' || player.connectionType === 'master') && (
                                         <span className="text-[9px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1 py-0.2 rounded font-bold uppercase">
-                                          📱 Celular
+                                          <IconText icon="smartphone">Celular</IconText>
                                         </span>
                                       )}
                                     </div>

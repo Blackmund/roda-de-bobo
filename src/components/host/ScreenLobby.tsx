@@ -72,7 +72,7 @@ import {
 import { LobbyExtrasPanel } from './lobby/LobbyExtrasPanel';
 import { LobbyGameCard } from './lobby/LobbyGameCard';
 import { SurpriseArt } from '../art/GameCardArt';
-import { Dice, ChevronLeft, ChevronRight } from '../rdb/rdbIcons';
+import { Dice, ChevronLeft, ChevronRight, IconText } from '../rdb/rdbIcons';
 import { GameRoulette } from '../art/GameRoulette';
 
 interface ScreenLobbyProps {
@@ -511,7 +511,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
 
   const [activeModal, setActiveModal] = useState<'qr' | 'players' | 'history' | 'config' | null>(null);
   const [aiStatusLabel, setAiStatusLabel] = useState<string>(
-    '🟢 IA Gemini Conectada (Gerando temas em tempo real)'
+    'IA Gemini Conectada (Gerando temas em tempo real)'
   );
   const [clearedMemoryNotice, setClearedMemoryNotice] = useState(false);
   const editingPlayer = room.players.find((p) => p.id === editingAvatarPlayerId) || null;
@@ -522,7 +522,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
       if (cancelled) return;
       if (!available) {
         // Sem servidor proprio neste site: nao existe IA, so os bancos prontos (nada de "Gemini conectada").
-        setAiStatusLabel('🟡 Sem servidor de IA neste site: usando os bancos prontos');
+        setAiStatusLabel('Sem servidor de IA neste site: usando os bancos prontos');
         return;
       }
       fetch('/api/ai-status')
@@ -876,7 +876,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
                         : 'bg-white/[0.04] text-[#17B8B8]'
                     }`}
                   >
-                    📱 Conectar Celulares
+                    <IconText icon="smartphone">Conectar Celulares</IconText>
                   </button>
                   <button
                     type="button"
@@ -887,7 +887,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
                         : 'bg-white/[0.04] text-rose-300'
                     }`}
                   >
-                    👥 Jogadores ({room.players.length})
+                    <IconText icon="users">Jogadores ({room.players.length})</IconText>
                   </button>
                   <button
                     type="button"
@@ -898,7 +898,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
                         : 'bg-white/[0.04] text-amber-300'
                     }`}
                   >
-                    📜 Histórico ({room.sessionStats.totalMatches})
+                    <IconText icon="history">Histórico ({room.sessionStats.totalMatches})</IconText>
                   </button>
                   <button
                     type="button"
@@ -909,7 +909,7 @@ const ScreenLobbyComponent: React.FC<ScreenLobbyProps> = ({
                         : 'bg-white/[0.04] text-emerald-300'
                     }`}
                   >
-                    ⚙️ Config
+                    <IconText icon="settings">Config</IconText>
                   </button>
                 </div>
 
