@@ -57,9 +57,21 @@
 </g>
 <path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z">
 </path>
+<path d="M27 60 C31 73 40 80 50 80 C60 80 69 73 73 60 C73.6 72 64 84 50 84 C36 84 26.4 72 27 60 Z" stroke-width="7">
+</path>
 <path d="M25.4 44 C21 28 28 13 45 11 C60 7 77 13 76 30 C75.8 36 75.4 40 74.4 44 C71.6 40 71 36 69.6 31 C60 31 50 28 43 21.6 C40 27 33 30 30.4 33 C28.4 37 27.4 40 25.4 44 Z">
 </path>
 <path d="M47 16.4 C54 21 62 23.4 69 23.6" fill="none" stroke-width="7.2">
+</path>
+<path d="M20.6 50 C16.6 22 31 5.6 50 5.6 C69 5.6 83.4 22 79.4 50" fill="none" stroke-width="13.4">
+</path>
+<path d="M20.6 50 C16.6 22 31 5.6 50 5.6 C69 5.6 83.4 22 79.4 50" fill="none" stroke-width="8.4">
+</path>
+<rect x="12.4" y="40" width="13" height="21" rx="5">
+</rect>
+<rect x="74.6" y="40" width="13" height="21" rx="5">
+</rect>
+<path d="M16 45 V56 M84 45 V56" fill="none" stroke-width="7">
 </path>
 <g class="browL" style="transform-origin:40px 37px">
 <path d="M34 38.5 C37 34.5 42 34.5 45.6 37" fill="none" stroke-width="10">
@@ -87,7 +99,9 @@
 </g>
 <path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="7.8">
 </path>
-<path d="M37.6 63.6 C40 58.6 46 58 50 60 C54 58 60 58.6 62.4 63.6 C58 62.6 54 62.8 50 63 C46 62.8 42 62.6 37.6 63.6 Z" stroke-width="7">
+<path d="M36.6 63.4 C39.4 57.8 46 57.2 50 59.6 C54 57.2 60.6 57.8 63.4 63.4 C58 62.4 54 62.6 50 62.8 C46 62.6 42 62.4 36.6 63.4 Z" stroke-width="7">
+</path>
+<path d="M39 66 C43 64.4 57 64.4 61 66 C60 74 56 77.6 50 77.6 C44 77.6 40 74 39 66 Z" stroke-width="6">
 </path>
 <g class="shout" style="transform-origin:50px 64.6px">
 <g transform="translate(50 66.6) scale(0.74)">
@@ -97,8 +111,6 @@
 </path>
 </g>
 </g>
-<path d="M43 76.4 C46 74.8 54 74.8 57 76.4 C56 81.6 53 83.4 50 83.4 C47 83.4 44 81.6 43 76.4 Z" stroke-width="7">
-</path>
 </g>
 <g class="wag" style="transform-origin:14px 106px">
 <g transform="translate(-6 7)">
@@ -151,9 +163,21 @@
 </g>
 <path d="M26 43 C26 25 36 17 50 17 C64 17 74 25 74 43 C74 52 75.5 57 73 64 C70 74 60 80 50 80 C40 80 30 74 27 64 C24.5 57 26 52 26 43 Z" fill="#f5f2eb">
 </path>
+<path d="M27 60 C31 73 40 80 50 80 C60 80 69 73 73 60 C73.6 72 64 84 50 84 C36 84 26.4 72 27 60 Z" fill="#0a0b1e" stroke-width="2">
+</path>
 <path d="M25.4 44 C21 28 28 13 45 11 C60 7 77 13 76 30 C75.8 36 75.4 40 74.4 44 C71.6 40 71 36 69.6 31 C60 31 50 28 43 21.6 C40 27 33 30 30.4 33 C28.4 37 27.4 40 25.4 44 Z" fill="#0a0b1e">
 </path>
 <path d="M47 16.4 C54 21 62 23.4 69 23.6" fill="none" stroke="#f5f2eb" stroke-width="2.2">
+</path>
+<path d="M20.6 50 C16.6 22 31 5.6 50 5.6 C69 5.6 83.4 22 79.4 50" fill="none" stroke="#0a0b1e" stroke-width="8.4">
+</path>
+<path d="M20.6 50 C16.6 22 31 5.6 50 5.6 C69 5.6 83.4 22 79.4 50" fill="none" stroke="#17b8b8" stroke-width="3.4">
+</path>
+<rect x="12.4" y="40" width="13" height="21" rx="5" fill="#17b8b8">
+</rect>
+<rect x="74.6" y="40" width="13" height="21" rx="5" fill="#17b8b8">
+</rect>
+<path d="M16 45 V56 M84 45 V56" fill="none" stroke="#f5f2eb" stroke-width="2">
 </path>
 <g class="browL" style="transform-origin:40px 37px">
 <path d="M34 38.5 C37 34.5 42 34.5 45.6 37" fill="none" stroke-width="5">
@@ -181,7 +205,9 @@
 </g>
 <path transform="translate(0 1)" d="M50.6 46 C50.4 50 45.4 52.6 47 56 C48.4 58.6 53.6 58.4 54 55" fill="none" stroke-width="2.8">
 </path>
-<path d="M37.6 63.6 C40 58.6 46 58 50 60 C54 58 60 58.6 62.4 63.6 C58 62.6 54 62.8 50 63 C46 62.8 42 62.6 37.6 63.6 Z" fill="#0a0b1e" stroke-width="2">
+<path d="M36.6 63.4 C39.4 57.8 46 57.2 50 59.6 C54 57.2 60.6 57.8 63.4 63.4 C58 62.4 54 62.6 50 62.8 C46 62.6 42 62.4 36.6 63.4 Z" fill="#0a0b1e" stroke-width="2">
+</path>
+<path d="M39 66 C43 64.4 57 64.4 61 66 C60 74 56 77.6 50 77.6 C44 77.6 40 74 39 66 Z" fill="#f5f2eb" stroke-width="1">
 </path>
 <g class="shout" style="transform-origin:50px 64.6px">
 <g transform="translate(50 66.6) scale(0.74)">
@@ -191,8 +217,6 @@
 </path>
 </g>
 </g>
-<path d="M43 76.4 C46 74.8 54 74.8 57 76.4 C56 81.6 53 83.4 50 83.4 C47 83.4 44 81.6 43 76.4 Z" fill="#0a0b1e" stroke-width="2">
-</path>
 </g>
 <g class="wag" style="transform-origin:14px 106px">
 <g transform="translate(-6 7)">

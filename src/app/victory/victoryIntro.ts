@@ -1,9 +1,9 @@
 /**
- * Entrada da tela de vitoria, no tom de uma transmissao:
- *  1. apito de FIM DE JOGO em faixas do programa;
- *  2. o placar sobe do ultimo para o 2º (quem ainda nao apareceu e o campeao);
- *  3. a carta virada bate duas vezes (suspense) e vira no campeao;
- *  4. o fundo acende, o boneco sai pela borda da carta, o nome cai letra a letra e os pontos contam;
+ * Entrada da tela de vitoria, a escalacao:
+ *  1. apito de FIM DE JOGO em faixas do programa; a palavra gigante se abre atras da fileira;
+ *  2. os bonecos caem no lugar do ultimo para o 2º, cada um com a sua carta (o vazio no meio e do campeao);
+ *  3. a palavra pulsa duas vezes (suspense);
+ *  4. o campeao cai com tranco: a palavra pisca em creme, estrelas estouram e os pontos contam;
  *  5. as acoes e a faixa de numeros sobem; as medalhas chegam como conquista e assentam na faixa.
  *
  * Tudo em Web Animations sobre elementos marcados com data-vi, para poder pular a qualquer momento
@@ -86,7 +86,7 @@ export function runVictoryIntro(root: HTMLElement, cb: IntroCallbacks): VictoryI
    */
   const settle = () => {
     root.dataset.intro = 'off';
-    for (const key of ['overlay', 'back', 'toasts']) {
+    for (const key of ['overlay', 'stars', 'toasts']) {
       const el = q(key);
       if (el) el.style.display = 'none';
     }
@@ -117,27 +117,56 @@ export function runVictoryIntro(root: HTMLElement, cb: IntroCallbacks): VictoryI
     return { finish, cancel };
   }
 
-  /** O impacto da virada: moldura creme que se abre, clarao curto e um tranco na tela. */
-  const impact = (card: HTMLElement) => {
-    const ring = q('impact');
-    const flash = q('flash');
-    if (ring) {
-      const r = card.getBoundingClientRect();
-      const base = root.getBoundingClientRect();
-      Object.assign(ring.style, {
-        left: `${r.left - base.left}px`,
-        top: `${r.top - base.top}px`,
-        width: `${r.width}px`,
-        height: `${r.height}px`
-      });
-      play(ring, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 600 });
-    }
-    play(flash, [{ opacity: 0.8 }, { opacity: 0 }], { duration: 260, easing: 'linear' });
+  /** Tranco curto na tela inteira, para o pouso do campeao. */
+  const jolt = () =>
     play(
       root,
-      [{ translate: '0 0' }, { translate: '10px -6px' }, { translate: '-8px 5px' }, { translate: '5px 3px' }, { translate: '0 0' }],
+      [{ translate: '0 0' }, { translate: '10px -7px' }, { translate: '-8px 5px' }, { translate: '5px 3px' }, { translate: '0 0' }],
       { duration: 320, easing: 'steps(4, jump-none)', fill: 'none' }
     );
+
+  /** Um boneco cai do alto e amassa ao tocar o chao; a carta sobe logo depois e os pontos contam. */
+  const drop = (slot: HTMLElement, ms: number) => {
+    const fig = slot.querySelector<HTMLElement>('[data-vi="fig"]');
+    const tag = slot.querySelector<HTMLElement>('[data-vi="tag"]');
+    play(
+      fig,
+      [
+        { transform: 'translateY(-110vh)', opacity: 1, easing: IN },
+        { transform: 'translateY(0) scale(1.1, .86)', opacity: 1, offset: 0.62 },
+        { transform: 'translateY(-4%) scale(.97, 1.04)', opacity: 1, offset: 0.82 },
+        { transform: 'none', opacity: 1 }
+      ],
+      { duration: ms, easing: 'linear' }
+    );
+    play(tag, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], {
+      duration: 300,
+      delay: ms * 0.55
+    });
+    count(tag?.querySelector<HTMLElement>('[data-final]') ?? null, 420);
+  };
+
+  /** Estrelas chapadas que estouram em volta do campeao. */
+  const burst = (around: HTMLElement | null) => {
+    if (!around) return;
+    const r = around.getBoundingClientRect();
+    const base = root.getBoundingClientRect();
+    const cx = r.left - base.left + r.width / 2;
+    const cy = r.top - base.top + r.height * 0.35;
+    qa('star').forEach((star, i, all) => {
+      const ang = (Math.PI * 2 * i) / all.length - Math.PI / 2 + 0.3;
+      const dist = r.width * (0.75 + (i % 3) * 0.18);
+      Object.assign(star.style, { left: `${cx}px`, top: `${cy}px`, marginLeft: '-1.2vw', marginTop: '-1.2vw' });
+      play(
+        star,
+        [
+          { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(1) rotate(${i % 2 ? 140 : -140}deg)`, opacity: 1, offset: 0.7 },
+          { transform: `translate(${Math.cos(ang) * dist * 1.08}px, ${Math.sin(ang) * dist * 1.08 + 30}px) scale(.8) rotate(${i % 2 ? 180 : -180}deg)`, opacity: 0 }
+        ],
+        { duration: 900, easing: EASE }
+      );
+    });
   };
 
   const timeline = async () => {
@@ -156,7 +185,7 @@ export function runVictoryIntro(root: HTMLElement, cb: IntroCallbacks): VictoryI
       delay: 300,
       easing: POP
     });
-    await wait(1100);
+    await wait(1000);
     play(word, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-40px)', opacity: 0 }], { duration: 220, easing: IN });
     bands.forEach((b, i) =>
       play(b, [{ transform: 'skewX(-16deg) translateX(0)' }, { transform: 'skewX(-16deg) translateX(230%)' }], {
@@ -168,35 +197,36 @@ export function runVictoryIntro(root: HTMLElement, cb: IntroCallbacks): VictoryI
     play(q('skip-hint'), [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 300 });
     await wait(260);
 
-    // a carta entra virada; o titulo do placar aparece
-    const card = q('card');
-    play(card, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 380 });
-    play(q('rank-title'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 150 });
-    await wait(480);
+    // a palavra gigante se abre da esquerda para a direita; o cabecalho aparece
+    const big = q('bigword');
+    play(big, [{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], { duration: 520 });
+    play(q('kicker'), [{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 200 });
+    await wait(560);
 
-    // 2. placar do ultimo para o 2º; o ritmo acelera com muita gente
-    const rows = qa('row');
-    const losers = rows.filter((r) => r.dataset.winner !== 'true').reverse();
-    const winners = rows.filter((r) => r.dataset.winner === 'true');
-    const gap = Math.max(130, Math.min(380, 1700 / Math.max(1, losers.length)));
-    for (const [i, row] of losers.entries()) {
-      sounds.playTick();
-      play(row, [{ opacity: 0, transform: 'translateX(140px)' }, { opacity: 1, transform: 'none' }], { duration: 340 });
-      play(row.querySelector('[data-vi-pos]'), [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], {
-        duration: 300,
-        delay: 120,
-        easing: POP
-      });
-      count(row.querySelector<HTMLElement>('[data-final]'), 380);
-      // os dois ultimos antes do campeao ganham mais tempo
-      await wait(i >= losers.length - 2 ? gap + 140 : gap);
+    // 2. do ultimo para o 2º; o ritmo acelera com muita gente
+    const slots = Array.from(root.querySelectorAll<HTMLElement>('.vic-slot[data-rank]'));
+    const byRank = [...slots].sort((a, b) => Number(b.dataset.rank) - Number(a.dataset.rank));
+    const losers = byRank.filter((s) => s.dataset.winner !== 'true');
+    const winners = byRank.filter((s) => s.dataset.winner === 'true');
+    const rest = root.querySelector<HTMLElement>('.vic-slot--rest');
+    if (rest) {
+      play(rest, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 300 });
+      await wait(260);
     }
+    const gap = Math.max(170, Math.min(420, 1800 / Math.max(1, losers.length)));
+    for (const [i, slot] of losers.entries()) {
+      sounds.playTick();
+      drop(slot, 560);
+      // os dois ultimos antes do campeao ganham mais tempo
+      await wait(i >= losers.length - 2 ? gap + 160 : gap);
+    }
+    await wait(260);
 
-    // 3. suspense: a carta virada bate duas vezes
-    if (card) {
+    // 3. suspense: a palavra pulsa duas vezes no vazio do campeao
+    if (winners.length > 0) {
       sounds.playDrumroll(800);
       for (let k = 0; k < 2; k++) {
-        play(card, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], {
+        play(big, [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }], {
           duration: 300,
           easing: 'ease-in-out',
           fill: 'none'
@@ -204,61 +234,24 @@ export function runVictoryIntro(root: HTMLElement, cb: IntroCallbacks): VictoryI
         await wait(420);
       }
 
-      // a carta vira
-      sounds.playFlip();
-      const half = play(card, [{ transform: 'perspective(1600px) rotateY(0deg)' }, { transform: 'perspective(1600px) rotateY(90deg)' }], { duration: 200, easing: IN });
-      await half?.finished.catch(() => undefined);
-      if (stopped) throw new Stopped();
-      const back = q('back');
-      if (back) back.style.display = 'none';
-      play(card, [{ transform: 'perspective(1600px) rotateY(-90deg)' }, { transform: 'perspective(1600px) rotateY(0deg)' }], { duration: 420, easing: POP });
-      impact(card);
-    }
-
-    // 4. o campeao
-    sounds.playFanfare();
-    play(q('bg'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 700 });
-    play(
-      q('hero'),
-      [
-        { transform: 'translateY(70%) scale(.5)', opacity: 0 },
-        { transform: 'translateY(-6%) scale(1.08)', opacity: 1, offset: 0.6 },
-        { transform: 'none', opacity: 1 }
-      ],
-      { duration: 620 }
-    );
-    play(q('hero-ring'), [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], {
-      duration: 700,
-      delay: 120
-    });
-    play(q('kicker'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 300, delay: 180 });
-    qa('name-part').forEach((s, i) =>
-      play(s, [{ transform: 'translateY(-0.5em) rotate(-8deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], {
-        duration: 420,
-        delay: 260 + Math.min(i, 14) * 55,
-        easing: POP
-      })
-    );
-    play(q('wm'), [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }], {
-      duration: 500,
-      delay: 300,
-      easing: POP
-    });
-    await wait(420);
-    count(q('score'), 700);
-    await wait(700);
-    play(q('line'), [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 260 });
-
-    // a linha do campeao nasce do lado da carta e ocupa o topo do placar
-    winners.forEach((row, i) => {
-      play(row, [{ opacity: 0, transform: 'translateX(-260px)' }, { opacity: 1, transform: 'none' }], {
-        duration: 420,
-        delay: i * 80,
-        easing: POP
+      // 4. o campeao cai com tranco
+      winners.forEach((slot, i) => drop(slot, 520 + i * 60));
+      await wait(330);
+      sounds.playFanfare();
+      jolt();
+      play(q('flash'), [{ opacity: 0.7 }, { opacity: 0 }], { duration: 260, easing: 'linear' });
+      play(big, [{ color: 'var(--rdb-cream)', transform: 'scale(1.06)' }, { color: '', transform: 'none' }], {
+        duration: 620,
+        easing: EASE,
+        fill: 'none'
       });
-      count(row.querySelector<HTMLElement>('[data-final]'), 400);
-    });
-    await wait(320);
+      play(q('bg'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 700 });
+      burst(winners[Math.floor(winners.length / 2)].querySelector<HTMLElement>('[data-vi="fig"]'));
+      await wait(900);
+    } else {
+      play(q('bg'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+      await wait(300);
+    }
 
     // 5. acoes e faixa de numeros
     play(q('stats'), [{ transform: 'translateY(100%)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 });
